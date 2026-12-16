@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Receipt, Search, ShoppingCart, SlidersHorizontal, Store, X } from "lucide-react";
+import { Check, MapPin, Receipt, Search, ShoppingCart, SlidersHorizontal, Store, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/AppShell";
@@ -14,7 +14,7 @@ import { groupByMonth, inRange, localDay, PERIOD_PRESETS, presetRange, type Peri
 import { useGroceryHistory, useHousehold, useMemberNames, usePurchases } from "@/lib/queries";
 import { useAppStore } from "@/lib/store";
 import type { GroceryItem, Purchase } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { cn, mapsUrl } from "@/lib/utils";
 
 type Kind = "groceries" | "purchases";
 
@@ -31,9 +31,10 @@ interface Filters {
   member: string;
   min: string;
   max: string;
+  location: string;
 }
 
-const EMPTY: Filters = { preset: "thisMonth", from: "", to: "", query: "", store: "", category: "", member: "", min: "", max: "" };
+const EMPTY: Filters = { preset: "thisMonth", from: "", to: "", query: "", store: "", category: "", member: "", min: "", max: "", location: "" };
 
 /** Parses a price filter, accepting Arabic-Indic digits and the Arabic decimal mark. */
 function num(v: string): number | null {
@@ -99,6 +100,7 @@ export default function HistoryPage() {
   const min = num(f.min);
   const max = num(f.max);
   const q = f.query.trim().toLowerCase();
+  const loc = f.location.trim().toLowerCase();
 
   const groceryDate = groceryDay; // module-level, stable
   const groceryRows = useMemo(
@@ -118,7 +120,8 @@ export default function HistoryPage() {
     () =>
       (purchases.data ?? []).filter((p) => {
         if (!inRange(p.purchased_on, range)) return false;
-        if (q && ![p.title, p.store, p.category, p.notes].some((v) => v?.toLowerCase().includes(q))) return false;
+        if (q && ![p.title, p.store, p.category, p.notes, p.location_name].some((v) => v?.toLowerCase().includes(q))) return false;
+        if (loc && !p.location_name?.toLowerCase().includes(loc)) return false;
         if (f.store && p.store !== f.store) return false;
         if (f.category && p.category !== f.category) return false;
         if (f.member && p.created_by !== f.member) return false;
@@ -126,7 +129,7 @@ export default function HistoryPage() {
         if (max != null && p.amount > max) return false;
         return true;
       }),
-    [purchases.data, range, q, f.store, f.category, f.member, min, max],
+    [purchases.data, range, q, loc, f.store, f.category, f.member, min, max],
   );
 
   const distinct = (values: (string | null)[]) =>
@@ -146,7 +149,7 @@ export default function HistoryPage() {
     kind === "groceries"
       ? groceryRows.reduce((s, i) => s + (i.price ?? 0), 0)
       : purchaseRows.reduce((s, p) => s + p.amount, 0);
-  const extraFilters = [f.store, f.category, f.member, f.min, f.max].filter(Boolean).length;
+  const extraFilters = [f.store, f.category, f.member, f.min, f.max, kind === "purchases" ? f.location : ""].filter(Boolean).length;
 
   return (
     <>
@@ -215,6 +218,10 @@ export default function HistoryPage() {
             <div className="grid grid-cols-2 gap-2">
               <Select label={t("purchase.store")} value={f.store} onChange={(v) => set("store", v)} options={stores} />
               <Select label={t("purchase.category")} value={f.category} onChange={(v) => set("category", v)} options={categories} />
+              <label className="col-span-2 grid gap-1.5 text-sm">
+                <span className="text-muted-foreground">{t("history.location")}</span>
+                <Input dir="auto" value={f.location} onChange={(e) => set("location", e.target.value)} />
+              </label>
             </div>
           )}
           <Select
@@ -320,6 +327,17 @@ export default function HistoryPage() {
               </>
             )}
             {p.category && <span dir="auto"> · {p.category}</span>}
+            {p.location_name || p.latitude != null ? (
+              <a
+                href={mapsUrl(p.location_name, p.latitude, p.longitude) ?? undefined}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-0.5 text-primary"
+              >
+                {" · "}
+                <MapPin className="size-3" /> <span dir="auto">{p.location_name ?? t("purchase.openInMaps")}</span>
+              </a>
+            ) : null}
           </p>
         </div>
         <p className="font-semibold whitespace-nowrap">{fmt.money(p.amount, p.currency)}</p>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Receipt, Search, ShieldPlus, Store, Trash2 } from "lucide-react";
+import { Apple, LocateFixed, MapPin, Plus, Receipt, Search, ShieldPlus, Store, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -17,6 +17,7 @@ import { todayISO } from "@/lib/dates";
 import { useFormat } from "@/lib/format";
 import { useDeletePurchase, usePurchases, useSavePurchase, type PurchaseInput } from "@/lib/queries";
 import type { Purchase } from "@/lib/types";
+import { mapsUrl } from "@/lib/utils";
 
 const empty = (): PurchaseInput => ({
   title: "",
@@ -25,6 +26,9 @@ const empty = (): PurchaseInput => ({
   amount: 0,
   category: "",
   notes: "",
+  location_name: "",
+  latitude: null,
+  longitude: null,
 });
 
 function PurchaseDialog({ purchase, open, onClose }: { purchase: Purchase | null; open: boolean; onClose: () => void }) {
@@ -36,6 +40,30 @@ function PurchaseDialog({ purchase, open, onClose }: { purchase: Purchase | null
   const [amount, setAmount] = useState(purchase ? String(purchase.amount) : "");
   const [files, setFiles] = useState<File[]>([]);
   const set = <K extends keyof PurchaseInput>(k: K, v: PurchaseInput[K]) => setValues((s) => ({ ...s, [k]: v }));
+  const [locating, setLocating] = useState(false);
+  const [locError, setLocError] = useState<string | null>(null);
+
+  function useCurrentLocation() {
+    if (!navigator.geolocation) return setLocError(t("purchase.locationUnavailable"));
+    setLocating(true);
+    setLocError(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setValues((s) => ({
+          ...s,
+          latitude: Math.round(pos.coords.latitude * 1e6) / 1e6,
+          longitude: Math.round(pos.coords.longitude * 1e6) / 1e6,
+        }));
+        setLocating(false);
+      },
+      () => {
+        setLocError(t("purchase.locationUnavailable"));
+        setLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 10_000 },
+    );
+  }
+  const mapLink = mapsUrl(values.location_name || null, values.latitude, values.longitude);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -48,6 +76,9 @@ function PurchaseDialog({ purchase, open, onClose }: { purchase: Purchase | null
         amount: Number(amount) || 0,
         category: values.category?.trim() || null,
         notes: values.notes?.trim() || null,
+        location_name: values.location_name?.trim() || null,
+        latitude: values.latitude,
+        longitude: values.longitude,
       },
       files,
     });
@@ -89,6 +120,49 @@ function PurchaseDialog({ purchase, open, onClose }: { purchase: Purchase | null
               <Input id="p-category" dir="auto" value={values.category ?? ""} onChange={(e) => set("category", e.target.value)} />
             </Field>
           </div>
+          <Field label={t("purchase.location")} htmlFor="p-location">
+            <div className="flex gap-2">
+              <Input
+                id="p-location"
+                dir="auto"
+                placeholder={t("purchase.locationPlaceholder")}
+                value={values.location_name ?? ""}
+                onChange={(e) => set("location_name", e.target.value)}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-lg"
+                className="shrink-0"
+                aria-label={t("purchase.useMyLocation")}
+                title={t("purchase.useMyLocation")}
+                disabled={locating}
+                onClick={useCurrentLocation}
+              >
+                <LocateFixed />
+              </Button>
+            </div>
+            {(values.latitude != null || locError || mapLink) && (
+              <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                {values.latitude != null && (
+                  <span dir="ltr">
+                    {values.latitude}, {values.longitude}
+                  </span>
+                )}
+                {mapLink && (
+                  <a href={mapLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary underline">
+                    <MapPin className="size-3" /> {t("purchase.openInMaps")}
+                  </a>
+                )}
+                {values.latitude != null && (
+                  <button type="button" className="underline" onClick={() => setValues((s) => ({ ...s, latitude: null, longitude: null }))}>
+                    {t("purchase.clearPin")}
+                  </button>
+                )}
+                {locError && <span className="text-destructive">{locError}</span>}
+              </p>
+            )}
+          </Field>
           <Field label={t("purchase.notes")} htmlFor="p-notes">
             <Textarea id="p-notes" dir="auto" rows={2} value={values.notes ?? ""} onChange={(e) => set("notes", e.target.value)} />
           </Field>
@@ -142,7 +216,9 @@ export default function PurchasesPage() {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return data ?? [];
-    return (data ?? []).filter((p) => [p.title, p.store, p.category, p.notes].some((f) => f?.toLowerCase().includes(q)));
+    return (data ?? []).filter((p) =>
+      [p.title, p.store, p.category, p.notes, p.location_name].some((f) => f?.toLowerCase().includes(q)),
+    );
   }, [data, query]);
 
   return (
@@ -178,13 +254,26 @@ export default function PurchasesPage() {
                   <Receipt className="size-5" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p dir="auto" className="truncate text-start font-medium">{p.title}</p>
+                  <p className="flex items-center gap-1.5">
+                    <span dir="auto" className="truncate text-start font-medium">{p.title}</span>
+                    {p.source === "apple_pay" && (
+                      <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-secondary px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                        <Apple className="size-3" /> Pay
+                      </span>
+                    )}
+                  </p>
                   <p className="flex items-center gap-1 truncate text-xs text-muted-foreground">
                     {fmt.date(p.purchased_on)}
                     {p.store && (
                       <>
                         {" · "}
                         <Store className="size-3" /> <span dir="auto">{p.store}</span>
+                      </>
+                    )}
+                    {p.location_name && (
+                      <>
+                        {" · "}
+                        <MapPin className="size-3" /> <span dir="auto">{p.location_name}</span>
                       </>
                     )}
                   </p>

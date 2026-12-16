@@ -12,6 +12,12 @@ export interface Purchase {
   id: string; household_id: string; title: string; store: string | null; purchased_on: string
   amount: number; currency: string; category: string | null; notes: string | null
   created_by: string | null; created_at: string
+  source: "manual" | "apple_pay" | string; external_ref: string | null
+  location_name: string | null; latitude: number | null; longitude: number | null
+}
+
+export interface ApiToken {
+  id: string; name: string; created_at: string; last_used_at: string | null; revoked_at: string | null
 }
 
 export interface Attachment {

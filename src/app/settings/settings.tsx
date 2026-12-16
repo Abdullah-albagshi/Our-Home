@@ -2,6 +2,7 @@
 
 import { Check, Copy, LogOut, Palette, Smartphone, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { ApplePaySettings } from "@/components/ApplePaySettings";
 import { PageHeader } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -104,6 +105,8 @@ export default function SettingsPage() {
             </div>
           </CardContent>
         </Card>
+
+        <ApplePaySettings />
 
         <Card>
           <CardHeader className="flex items-center gap-2 font-semibold">

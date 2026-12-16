@@ -4,7 +4,7 @@ import { QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/re
 import { useEffect } from "react";
 import { useUserId } from "./auth";
 import { db, RECEIPTS_BUCKET, supabase } from "./supabase";
-import type { Attachment, GroceryItem, Household, Member, Purchase, Warranty } from "./types";
+import type { ApiToken, Attachment, GroceryItem, Household, Member, Purchase, Warranty } from "./types";
 
 export const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
@@ -21,6 +21,7 @@ export const qk = {
   warranties: (householdId: string) => ["warranties", householdId] as const,
   attachments: (owner: AttachmentOwner) => ["attachments", owner.kind, owner.id] as const,
   fileUrl: (path: string) => ["file-url", path] as const,
+  apiTokens: (userId: string | null) => ["api-tokens", userId] as const,
 };
 
 export type AttachmentOwner = { kind: "purchase" | "warranty"; id: string };
@@ -330,7 +331,10 @@ export function usePurchases() {
   });
 }
 
-export type PurchaseInput = Pick<Purchase, "title" | "store" | "purchased_on" | "amount" | "category" | "notes">;
+export type PurchaseInput = Pick<
+  Purchase,
+  "title" | "store" | "purchased_on" | "amount" | "category" | "notes" | "location_name" | "latitude" | "longitude"
+>;
 
 export function useSavePurchase() {
   const household = useHousehold();
@@ -438,5 +442,61 @@ export function useDeleteWarranty() {
       if (error) throw error;
     },
     onSettled: () => client.invalidateQueries({ queryKey: qk.warranties(household.id) }),
+  });
+}
+
+// ---------------------------------------------------------------- Apple Pay keys
+
+async function sha256Hex(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** The signed-in user's Shortcut keys (hashes are never read back). */
+export function useApiTokens() {
+  const userId = useUserId();
+  return useQuery({
+    queryKey: qk.apiTokens(userId),
+    enabled: !!userId,
+    queryFn: async () => {
+      const { data, error } = await db()
+        .from("api_tokens")
+        .select("id, name, created_at, last_used_at, revoked_at")
+        .eq("user_id", userId!)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data as ApiToken[];
+    },
+  });
+}
+
+/** Creates a key and returns it once; only its SHA-256 hash is stored. */
+export function useCreateApiToken() {
+  const household = useHousehold();
+  const userId = useUserId();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (name: string) => {
+      const bytes = crypto.getRandomValues(new Uint8Array(32));
+      const token = "hk_" + btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      const { error } = await db()
+        .from("api_tokens")
+        .insert({ household_id: household.id, user_id: userId, name, token_hash: await sha256Hex(token) });
+      if (error) throw error;
+      return token;
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: qk.apiTokens(userId) }),
+  });
+}
+
+export function useRevokeApiToken() {
+  const userId = useUserId();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await db().from("api_tokens").update({ revoked_at: new Date().toISOString() }).eq("id", id);
+      if (error) throw error;
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: qk.apiTokens(userId) }),
   });
 }
