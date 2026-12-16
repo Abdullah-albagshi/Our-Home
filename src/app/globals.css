@@ -70,6 +70,33 @@
   input[type="date"]::-webkit-calendar-picker-indicator {
     filter: invert(1);
   }
+  /* iPhone zooms the page into any field whose text is under 16px. */
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
+  /* iOS date fields ignore height and collapse when empty. */
+  input[type="date"] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-height: 2.5rem;
+    display: flex;
+    align-items: center;
+  }
+  input[type="date"]::-webkit-date-and-time-value {
+    text-align: start;
+  }
+  /* No spinner arrows on number fields; they eat the space of short fields. */
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
 }
 
 .pb-safe {

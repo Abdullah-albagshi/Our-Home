@@ -74,11 +74,11 @@ export default function GroceriesPage() {
           min={0}
           step="any"
           placeholder={t("grocery.qty")}
-          className="w-20"
+          className="w-24 shrink-0 text-center"
           value={qty}
           onChange={(e) => setQty(e.target.value)}
         />
-        <Button type="submit" size="icon" aria-label={t("common.add")} disabled={!name.trim()}>
+        <Button type="submit" size="icon-lg" className="shrink-0" aria-label={t("common.add")} disabled={!name.trim()}>
           <Plus />
         </Button>
       </form>
