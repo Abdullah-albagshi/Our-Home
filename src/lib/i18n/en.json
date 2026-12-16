@@ -1,6 +1,6 @@
 {
   "appName": "Our Home",
-  "tabs": { "groceries": "Groceries", "purchases": "Purchases", "warranties": "Warranties", "settings": "Settings" },
+  "tabs": { "groceries": "Groceries", "purchases": "Purchases", "warranties": "Warranties", "settings": "Settings" , "history": "History" },
   "auth": {
     "signIn": "Sign in", "signUp": "Create account", "signOut": "Sign out",
     "email": "Email", "password": "Password",
@@ -48,5 +48,6 @@
     "save": "Save", "cancel": "Cancel", "delete": "Delete", "confirmDelete": "Delete this?", "add": "Add",
     "loading": "Loading…", "error": "Something went wrong", "retry": "Try again", "search": "Search…",
     "notConfigured": "Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY (see README)."
-  }
+  },
+  "history": {"any": "Any", "filters": "Filters", "from": "From", "to": "To", "clearFilters": "Clear filters", "period": {"thisMonth": "This month", "lastMonth": "Last month", "last3Months": "Last 3 months", "thisYear": "This year", "all": "All time", "custom": "Custom"}, "addedBy": "Added by", "boughtOrAddedBy": "Bought or added by", "boughtBy": "bought by {{name}}", "minPrice": "Min price", "maxPrice": "Max price", "results_one": "{{count}} item", "results_other": "{{count}} items", "priced": "{{count}} of {{total}} have a price", "emptyTitle": "Nothing here", "emptySubtitle": "No items match these filters. Try a wider period."}
 }

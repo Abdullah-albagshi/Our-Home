@@ -15,6 +15,8 @@ export const qk = {
   membership: (userId: string | null) => ["membership", userId] as const,
   members: (householdId: string) => ["members", householdId] as const,
   groceries: (householdId: string) => ["groceries", householdId] as const,
+  // Under the groceries key, so realtime and mutations that refresh the list refresh history too.
+  groceryHistory: (householdId: string) => ["groceries", householdId, "history"] as const,
   purchases: (householdId: string) => ["purchases", householdId] as const,
   warranties: (householdId: string) => ["warranties", householdId] as const,
   attachments: (owner: AttachmentOwner) => ["attachments", owner.kind, owner.id] as const,
@@ -126,9 +128,28 @@ export function useGroceries() {
         .from("grocery_items")
         .select("*")
         .eq("household_id", household.id)
+        .is("archived_at", null)
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data as GroceryItem[];
+    },
+  });
+}
+
+/** Every bought grocery item, cleared (archived) ones included, newest first. */
+export function useGroceryHistory() {
+  const household = useHousehold();
+  return useQuery({
+    queryKey: qk.groceryHistory(household.id),
+    queryFn: async () => {
+      const { data, error } = await db()
+        .from("grocery_items")
+        .select("*")
+        .eq("household_id", household.id)
+        .eq("checked", true)
+        .order("checked_at", { ascending: false, nullsFirst: false });
+      if (error) throw error;
+      return (data as GroceryItem[]).map((i) => ({ ...i, price: i.price == null ? null : Number(i.price) }));
     },
   });
 }
@@ -217,11 +238,13 @@ export function useClearChecked() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async () => {
+      // Archive rather than delete, so the items stay in History.
       const { error } = await db()
         .from("grocery_items")
-        .delete()
+        .update({ archived_at: new Date().toISOString() })
         .eq("household_id", household.id)
-        .eq("checked", true);
+        .eq("checked", true)
+        .is("archived_at", null);
       if (error) throw error;
     },
     onSettled: () => client.invalidateQueries({ queryKey: qk.groceries(household.id) }),

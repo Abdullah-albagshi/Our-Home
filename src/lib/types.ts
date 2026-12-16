@@ -5,6 +5,7 @@ export interface GroceryItem {
   id: string; household_id: string; name: string; quantity: number | null; unit: string | null
   category: string | null; note: string | null; checked: boolean; price: number | null
   added_by: string | null; checked_by: string | null; created_at: string; checked_at: string | null
+  archived_at: string | null
 }
 
 export interface Purchase {

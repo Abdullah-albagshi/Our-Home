@@ -1,6 +1,6 @@
 "use client";
 
-import { Receipt, Settings, ShieldCheck, ShoppingCart } from "lucide-react";
+import { History, Receipt, Settings, ShieldCheck, ShoppingCart } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -13,6 +13,7 @@ const TABS = [
   { href: "/groceries", key: "tabs.groceries", icon: ShoppingCart },
   { href: "/purchases", key: "tabs.purchases", icon: Receipt },
   { href: "/warranties", key: "tabs.warranties", icon: ShieldCheck },
+  { href: "/history", key: "tabs.history", icon: History },
   { href: "/settings", key: "tabs.settings", icon: Settings },
 ] as const;
 
@@ -27,7 +28,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <ThemeBackdrop />
       <main className="flex-1 px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-28">{children}</main>
       <nav className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur">
-        <ul className="mx-auto grid max-w-2xl grid-cols-4">
+        <ul className="mx-auto grid max-w-2xl grid-cols-5">
           {TABS.map(({ href, key, icon: Icon }) => {
             const active = pathname.startsWith(href);
             return (

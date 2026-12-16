@@ -1,6 +1,6 @@
 {
   "appName": "بيتنا",
-  "tabs": { "groceries": "المقاضي", "purchases": "المشتريات", "warranties": "الضمانات", "settings": "الإعدادات" },
+  "tabs": { "groceries": "المقاضي", "purchases": "المشتريات", "warranties": "الضمانات", "settings": "الإعدادات" , "history": "السجل" },
   "auth": {
     "signIn": "تسجيل الدخول", "signUp": "إنشاء حساب", "signOut": "تسجيل الخروج",
     "email": "البريد الإلكتروني", "password": "كلمة المرور",
@@ -51,5 +51,6 @@
     "save": "حفظ", "cancel": "إلغاء", "delete": "حذف", "confirmDelete": "حذف هذا العنصر؟", "add": "إضافة",
     "loading": "جارٍ التحميل…", "error": "حدث خطأ", "retry": "حاول مجدداً", "search": "بحث…",
     "notConfigured": "لم يتم إعداد Supabase. أضف NEXT_PUBLIC_SUPABASE_URL و NEXT_PUBLIC_SUPABASE_ANON_KEY (راجع README)."
-  }
+  },
+  "history": {"any": "الكل", "filters": "تصفية", "from": "من", "to": "إلى", "clearFilters": "مسح التصفية", "period": {"thisMonth": "هذا الشهر", "lastMonth": "الشهر الماضي", "last3Months": "آخر ٣ أشهر", "thisYear": "هذه السنة", "all": "كل الوقت", "custom": "مخصص"}, "addedBy": "أضافه", "boughtOrAddedBy": "اشتراه أو أضافه", "boughtBy": "اشتراه {{name}}", "minPrice": "أقل سعر", "maxPrice": "أعلى سعر", "results_zero": "لا توجد عناصر", "results_one": "عنصر واحد", "results_two": "عنصران", "results_few": "{{count}} عناصر", "results_many": "{{count}} عنصراً", "results_other": "{{count}} عنصر", "priced": "{{count}} من {{total}} لها سعر", "emptyTitle": "لا يوجد شيء", "emptySubtitle": "لا توجد عناصر تطابق التصفية. جرّب فترة أطول."}
 }
