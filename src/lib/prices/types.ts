@@ -1,0 +1,52 @@
+export type StoreId = "panda" | "danube" | "tamimi" | "othaim" | "farm";
+export type Lang = "ar" | "en";
+
+/** How the app gets a store's prices. */
+export type StoreMode =
+  | "search" // live product search on the store's website
+  | "link" // the store has product pages but no public search: paste a product link once
+  | "flyer"; // no online catalog: show the store's weekly offers flyer
+
+export interface StoreInfo {
+  id: StoreId;
+  name: { en: string; ar: string };
+  mode: StoreMode;
+  /** Where the user can see the weekly offers (flyer stores) or browse the shop. */
+  url: string;
+  /** Brand colour for the small store badge. */
+  color: string;
+}
+
+export const STORES: StoreInfo[] = [
+  { id: "panda", name: { en: "Panda", ar: "بنده" }, mode: "search", url: "https://panda.sa", color: "#00843d" },
+  { id: "danube", name: { en: "Danube", ar: "الدانوب" }, mode: "search", url: "https://danube.sa", color: "#e30613" },
+  { id: "tamimi", name: { en: "Tamimi", ar: "التميمي" }, mode: "link", url: "https://www.tamimimarkets.com", color: "#c8102e" },
+  { id: "othaim", name: { en: "Othaim", ar: "العثيم" }, mode: "flyer", url: "https://www.othaimmarkets.com/en/offers", color: "#f58220" },
+  { id: "farm", name: { en: "Al Mazraa", ar: "المزرعة" }, mode: "flyer", url: "https://farm.com.sa/ar/Offers_Regions/1", color: "#2e7d32" },
+];
+
+export const storeInfo = (id: StoreId) => STORES.find((s) => s.id === id)!;
+
+export interface StoreProduct {
+  store: StoreId;
+  /** Store's own product id, stable across searches. */
+  id: string;
+  name: string;
+  brand?: string;
+  /** Pack size as the store writes it, e.g. "30 pcs" or "1.75 L". */
+  size?: string;
+  price: number;
+  /** Price before discount, when the product is on sale. */
+  regularPrice?: number;
+  inStock: boolean;
+  url: string;
+  image?: string;
+  barcode?: string;
+}
+
+export interface StoreResult {
+  store: StoreId;
+  ok: boolean;
+  products: StoreProduct[];
+  error?: string;
+}

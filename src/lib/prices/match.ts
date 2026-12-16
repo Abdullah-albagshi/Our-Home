@@ -1,0 +1,66 @@
+import type { StoreProduct } from "./types";
+import { latinDigits } from "./util";
+
+/** Folds Arabic spelling variants so "البيض" and "بيض" or "أ/ا" compare equal. */
+export function normalizeText(s: string): string {
+  return latinDigits(s)
+    .toLowerCase()
+    .replace(/[ً-ْـ]/g, "") // harakat and tatweel
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه")
+    .replace(/[^\p{L}\p{N}\s.]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function tokens(s: string): string[] {
+  return normalizeText(s)
+    .split(" ")
+    .map((w) => (w.startsWith("ال") && w.length > 4 ? w.slice(2) : w))
+    .map((w) => (w.length > 3 && /^[a-z]+s$/.test(w) ? w.slice(0, -1) : w)) // eggs → egg
+    .filter((w) => w.length > 1);
+}
+
+/**
+ * How well a product name answers a search, 0..1. Whole-word hits count fully,
+ * partial hits (بيض inside بيضاء) count a little, so real eggs rank above white beans.
+ */
+export function matchScore(query: string, name: string): number {
+  const q = tokens(query);
+  if (!q.length) return 0;
+  const n = tokens(name);
+  let score = 0;
+  for (const w of q) {
+    if (n.includes(w)) score += 1;
+    else if (n.some((t) => t.startsWith(w) || w.startsWith(t))) score += 0.6;
+    else if (n.some((t) => t.includes(w))) score += 0.2;
+  }
+  // Prefer names whose first words are the search, and shorter names (fewer extras).
+  const lead = n.slice(0, 3).some((t) => t === q[0]) ? 0.05 : 0;
+  return Math.min(1, score / q.length + lead - Math.min(0.05, n.length * 0.003));
+}
+
+export function rankProducts(query: string, products: StoreProduct[], min = 0.5): StoreProduct[] {
+  return products
+    .map((p) => ({ p, s: matchScore(query, `${p.brand ?? ""} ${p.name}`) }))
+    .filter((x) => x.s >= min)
+    .sort((a, b) => b.s - a.s || Number(b.p.inStock) - Number(a.p.inStock) || a.p.price - b.p.price)
+    .map((x) => x.p);
+}
+
+/** Parses "30 pcs", "1.75 L", "500 غرام" into a base amount (pieces, ml or g). */
+export function parseSize(size?: string): { amount: number; unit: "pcs" | "ml" | "g" } | null {
+  if (!size) return null;
+  const m = normalizeText(size).match(/([\d.]+)\s*([a-z؀-ۿ]+)?/);
+  if (!m) return null;
+  const n = Number(m[1]);
+  const u = m[2] ?? "";
+  if (!Number.isFinite(n) || n <= 0) return null;
+  if (/^(l|ltr|liter|litre|لتر)$/.test(u)) return { amount: n * 1000, unit: "ml" };
+  if (/^(ml|مل)$/.test(u)) return { amount: n, unit: "ml" };
+  if (/^(kg|كجم|كيلو|كغ|كيلوغرام)$/.test(u)) return { amount: n * 1000, unit: "g" };
+  if (/^(g|gm|gr|غ|غرام|جرام|جم)$/.test(u)) return { amount: n, unit: "g" };
+  if (/^(pc|pcs|pieces|piece|حبه|قطعه|حبات|بيضه)$/.test(u) || !u) return { amount: n, unit: "pcs" };
+  return null;
+}
