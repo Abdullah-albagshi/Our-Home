@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { ThemeBackdrop, ThemeBadge } from "@/components/ThemeDecor";
 import { useHousehold, useRealtimeSync } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +24,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-2xl flex-col">
+      <ThemeBackdrop />
       <main className="flex-1 px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-28">{children}</main>
       <nav className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur">
         <ul className="mx-auto grid max-w-2xl grid-cols-4">
@@ -53,7 +55,9 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
   return (
     <header className="mb-4 flex items-end justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-bold">{title}</h1>
+        <h1 className="flex items-center gap-2 text-2xl font-bold">
+          {title} <ThemeBadge />
+        </h1>
         {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
       </div>
       {action}

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Field } from "@/components/Field";
 import { LanguageToggle } from "@/components/LanguageToggle";
+import { ThemeBackdrop } from "@/components/ThemeDecor";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -41,6 +42,7 @@ export function AuthScreen() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 p-6">
+      <ThemeBackdrop />
       <div className="flex justify-end">
         <LanguageToggle />
       </div>
