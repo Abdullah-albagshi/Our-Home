@@ -1,0 +1,99 @@
+/** Notification texts, in the language each device chose (Arabic default). */
+
+export type PushLocale = "ar" | "en";
+
+export interface PushPayload {
+  title: string;
+  body: string;
+  /** Page to open when the notification is tapped. */
+  url: string;
+  /** Notifications with the same tag replace each other instead of piling up. */
+  tag?: string;
+}
+
+const list = (items: string[], locale: PushLocale) => {
+  const shown = items.slice(0, 4);
+  const more = items.length - shown.length;
+  const joined = shown.join(locale === "ar" ? "، " : ", ");
+  if (more <= 0) return joined;
+  return locale === "ar" ? `${joined} و${more} أخرى` : `${joined} and ${more} more`;
+};
+
+export const messages = {
+  groceryAdded: (l: PushLocale, who: string, names: string[]): PushPayload => ({
+    title: l === "ar" ? `🛒 ${who} أضاف للمقاضي` : `🛒 ${who} added to groceries`,
+    body: list(names, l),
+    url: "/groceries",
+    tag: "groceries",
+  }),
+  todoAssigned: (l: PushLocale, who: string, title: string, forAnyone: boolean): PushPayload => ({
+    title:
+      l === "ar"
+        ? forAnyone
+          ? `📝 مهمة جديدة من ${who}`
+          : `📝 ${who} أسند لك مهمة`
+        : forAnyone
+          ? `📝 New to-do from ${who}`
+          : `📝 ${who} gave you a to-do`,
+    body: title,
+    url: "/todos",
+  }),
+  todoDone: (l: PushLocale, who: string, title: string): PushPayload => ({
+    title: l === "ar" ? `✅ ${who} أنجز مهمة` : `✅ ${who} finished a to-do`,
+    body: title,
+    url: "/todos",
+  }),
+  todoDue: (l: PushLocale, titles: string[], overdue: boolean): PushPayload => ({
+    title:
+      l === "ar"
+        ? overdue
+          ? "⏰ مهام متأخرة"
+          : "⏰ مهام اليوم"
+        : overdue
+          ? "⏰ Overdue to-dos"
+          : "⏰ To-dos due today",
+    body: list(titles, l),
+    url: "/todos",
+    tag: "todos-due",
+  }),
+  warrantyEnding: (l: PushLocale, product: string, days: number): PushPayload => ({
+    title: l === "ar" ? "🛡️ ضمان قارب على الانتهاء" : "🛡️ Warranty ending soon",
+    body:
+      l === "ar"
+        ? days === 0
+          ? `ضمان ${product} ينتهي اليوم`
+          : days === 1
+            ? `ضمان ${product} ينتهي غداً`
+            : `ضمان ${product} ينتهي بعد ${days} يوماً`
+        : days === 0
+          ? `${product}'s warranty ends today`
+          : days === 1
+            ? `${product}'s warranty ends tomorrow`
+            : `${product}'s warranty ends in ${days} days`,
+    url: "/warranties",
+  }),
+  billDue: (l: PushLocale, name: string, days: number, amount: string | null): PushPayload => ({
+    title: l === "ar" ? "🧾 فاتورة مستحقة" : "🧾 Bill due",
+    body:
+      (l === "ar"
+        ? days === 0
+          ? `${name} مستحقة اليوم`
+          : `${name} مستحقة بعد ${days} أيام`
+        : days === 0
+          ? `${name} is due today`
+          : `${name} is due in ${days} days`) + (amount ? ` · ${amount}` : ""),
+    url: "/bills",
+  }),
+  maintenanceDue: (l: PushLocale, titles: string[]): PushPayload => ({
+    title: l === "ar" ? "🔧 صيانة اليوم" : "🔧 Home upkeep due",
+    body: list(titles, l),
+    url: "/maintenance",
+    tag: "maintenance-due",
+  }),
+  test: (l: PushLocale): PushPayload => ({
+    title: l === "ar" ? "🔔 الإشعارات تعمل" : "🔔 Notifications are on",
+    body: l === "ar" ? "هذا إشعار تجريبي من بيتنا." : "This is a test notification from Our Home.",
+    url: "/settings",
+    tag: "test",
+  }),
+};

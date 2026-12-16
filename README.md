@@ -49,6 +49,20 @@ Import the GitHub repo in [Vercel](https://vercel.com/new), add the two `NEXT_PU
 3. The second person enters the code under **Join my family’s home**.
 4. Then in Supabase **Authentication → Providers → Email**, turn off **Allow new users to sign up**, so nobody else can create an account.
 
+### Push notifications (iPhone and Android)
+
+Notifications go to phones that turned them on in **Settings → Notifications**: groceries your family adds, to-dos given to you or finished, to-dos due today, and warranties ending in 30, 7 and 1 days (a daily job at 8 AM Riyadh time, `vercel.json`).
+
+1. Run `npx web-push generate-vapid-keys` once.
+2. In Vercel → Project → Settings → Environment Variables, add:
+   - `NEXT_PUBLIC_VAPID_PUBLIC_KEY` – the public key
+   - `VAPID_PRIVATE_KEY` – the private key
+   - `VAPID_SUBJECT` – `mailto:` plus your email
+   - `SUPABASE_SERVICE_ROLE_KEY` – Supabase → Project Settings → API → `service_role` key (server only, never `NEXT_PUBLIC_`)
+   - `CRON_SECRET` – any long random string (Vercel sends it to the daily job)
+3. Redeploy.
+4. On iPhone (iOS 16.4+), add the app to the Home Screen first, open it from there, then turn notifications on in Settings. Do it on each phone.
+
 ### Install on your phone
 
 - **iPhone:** open the site in Safari → Share → *Add to Home Screen*.

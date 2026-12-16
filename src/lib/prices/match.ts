@@ -33,17 +33,43 @@ export function matchScore(query: string, name: string): number {
   let score = 0;
   for (const w of q) {
     if (n.includes(w)) score += 1;
-    else if (n.some((t) => t.startsWith(w) || w.startsWith(t))) score += 0.6;
-    else if (n.some((t) => t.includes(w))) score += 0.2;
+    // A short word inside a longer one is usually another product ("ماي" in "مايونيز").
+    else if (w.length >= 4 && n.some((t) => t.startsWith(w) || (t.length >= 4 && w.startsWith(t)))) score += 0.6;
+    else if (n.some((t) => t.includes(w))) score += 0.15;
   }
   // Prefer names whose first words are the search, and shorter names (fewer extras).
   const lead = n.slice(0, 3).some((t) => t === q[0]) ? 0.05 : 0;
   return Math.min(1, score / q.length + lead - Math.min(0.05, n.length * 0.003));
 }
 
-export function rankProducts(query: string, products: StoreProduct[], min = 0.5): StoreProduct[] {
+export interface RankOptions {
+  /** Words that mark a different product (chocolate eggs, mayonnaise for water…). */
+  exclude?: string[];
+  /** The usual pack size; products sold in another unit (grams vs pieces) rank lower. */
+  size?: string;
+  min?: number;
+}
+
+export function hasExcluded(name: string, exclude: string[] = []): boolean {
+  if (!exclude.length) return false;
+  const n = ` ${normalizeText(name)} `;
+  return exclude.some((w) => {
+    const x = normalizeText(w);
+    return x && (n.includes(` ${x} `) || n.includes(` ال${x} `) || n.includes(` ${x}`) || (x.length >= 4 && n.includes(x)));
+  });
+}
+
+export function rankProducts(query: string, products: StoreProduct[], opts: RankOptions | number = {}): StoreProduct[] {
+  const { exclude = [], size, min = 0.5 } = typeof opts === "number" ? { min: opts } : opts;
+  const want = parseSize(size);
   return products
-    .map((p) => ({ p, s: matchScore(query, `${p.brand ?? ""} ${p.name}`) }))
+    .filter((p) => !hasExcluded(p.name, exclude))
+    .map((p) => {
+      let s = matchScore(query, `${p.brand ?? ""} ${p.name}`);
+      const got = want && parseSize(p.size);
+      if (want && got && got.unit !== want.unit) s -= 0.3;
+      return { p, s };
+    })
     .filter((x) => x.s >= min)
     .sort((a, b) => b.s - a.s || Number(b.p.inStock) - Number(a.p.inStock) || a.p.price - b.p.price)
     .map((x) => x.p);

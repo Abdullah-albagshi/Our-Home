@@ -1,0 +1,90 @@
+import { adminClient, findSubscriptions, pushConfigError, sendPush } from "@/lib/push/server";
+import { messages } from "@/lib/push/messages";
+
+/**
+ * Tells the rest of the household about something the signed-in user just did.
+ *
+ *   POST /api/push/notify
+ *   Authorization: Bearer <Supabase access token>
+ *   { "event": "grocery_added", "names": ["Milk", "Eggs"] }
+ *   { "event": "todo_assigned", "todoId": "…" }
+ *   { "event": "todo_done", "todoId": "…" }
+ *   { "event": "test" }                     // only to the caller's own devices
+ */
+export async function POST(request: Request) {
+  const configError = pushConfigError();
+  if (configError) return Response.json({ ok: false, error: configError }, { status: 503 });
+
+  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim();
+  if (!token) return Response.json({ ok: false, error: "Not signed in" }, { status: 401 });
+
+  const admin = adminClient();
+  const { data: userData, error: userError } = await admin.auth.getUser(token);
+  if (userError || !userData.user) return Response.json({ ok: false, error: "Not signed in" }, { status: 401 });
+  const userId = userData.user.id;
+
+  const { data: member } = await admin
+    .from("members")
+    .select("household_id, display_name")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (!member) return Response.json({ ok: false, error: "No household" }, { status: 403 });
+  const householdId = member.household_id as string;
+  const who = (member.display_name as string) || "…";
+
+  let body: Record<string, unknown>;
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ ok: false, error: "Body must be JSON" }, { status: 400 });
+  }
+
+  switch (body.event) {
+    case "test": {
+      const subs = await findSubscriptions(admin, householdId, null, { onlyUsers: [userId] });
+      return Response.json({ ok: true, ...(await sendPush(admin, subs, messages.test)) });
+    }
+
+    case "grocery_added": {
+      const names = (Array.isArray(body.names) ? body.names : [])
+        .filter((n): n is string => typeof n === "string" && n.trim() !== "")
+        .map((n) => n.trim().slice(0, 80))
+        .slice(0, 20);
+      if (!names.length) return Response.json({ ok: true, sent: 0 });
+      const subs = await findSubscriptions(admin, householdId, "groceries", { exceptUser: userId });
+      return Response.json({ ok: true, ...(await sendPush(admin, subs, (l) => messages.groceryAdded(l, who, names))) });
+    }
+
+    case "todo_assigned":
+    case "todo_done": {
+      if (typeof body.todoId !== "string") return Response.json({ ok: false, error: "todoId missing" }, { status: 400 });
+      const { data: todo } = await admin
+        .from("todos")
+        .select("title, assignee, created_by, household_id")
+        .eq("id", body.todoId)
+        .eq("household_id", householdId)
+        .maybeSingle();
+      if (!todo) return Response.json({ ok: false, error: "Not found" }, { status: 404 });
+
+      if (body.event === "todo_assigned") {
+        // Assigned to someone else: tell them. For anyone: tell everyone else.
+        if (todo.assignee === userId) return Response.json({ ok: true, sent: 0 });
+        const subs = todo.assignee
+          ? await findSubscriptions(admin, householdId, "todos", { onlyUsers: [todo.assignee] })
+          : await findSubscriptions(admin, householdId, "todos", { exceptUser: userId });
+        return Response.json({
+          ok: true,
+          ...(await sendPush(admin, subs, (l) => messages.todoAssigned(l, who, todo.title, !todo.assignee))),
+        });
+      }
+
+      // Done: tell whoever asked for it, when that's someone else.
+      if (!todo.created_by || todo.created_by === userId) return Response.json({ ok: true, sent: 0 });
+      const subs = await findSubscriptions(admin, householdId, "todos", { onlyUsers: [todo.created_by] });
+      return Response.json({ ok: true, ...(await sendPush(admin, subs, (l) => messages.todoDone(l, who, todo.title))) });
+    }
+
+    default:
+      return Response.json({ ok: false, error: "Unknown event" }, { status: 400 });
+  }
+}

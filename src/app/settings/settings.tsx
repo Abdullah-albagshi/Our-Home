@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { AccountSettings } from "@/components/AccountSettings";
 import { ApplePaySettings } from "@/components/ApplePaySettings";
 import { HomeSettings } from "@/components/HomeSettings";
+import { NotificationSettings } from "@/components/NotificationSettings";
 import { PageHeader } from "@/components/AppShell";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -99,6 +100,8 @@ export default function SettingsPage() {
         </Card>
 
         <HomeSettings />
+
+        <NotificationSettings />
 
         <ApplePaySettings />
 

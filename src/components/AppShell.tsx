@@ -3,12 +3,14 @@
 import { ChevronLeft, House, LayoutGrid, ListTodo, Receipt, ShoppingCart } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ThemeBackdrop, ThemeBadge } from "@/components/ThemeDecor";
 import { OnboardingTour } from "@/components/Onboarding";
 import { useHomeRealtimeSync, useRestockRecurring } from "@/lib/home-queries";
+import { syncPush } from "@/lib/push/client";
 import { useHousehold, useRealtimeSync } from "@/lib/queries";
+import { useAppStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 // "More" also lights up for the pages it links to.
@@ -32,6 +34,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   useRealtimeSync(household.id);
   useHomeRealtimeSync();
   useRestockRecurring();
+  // Keep this phone's notification subscription (and its language) up to date.
+  const locale = useAppStore((s) => s.locale);
+  useEffect(() => {
+    void syncPush(locale);
+  }, [locale]);
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-2xl flex-col">
@@ -47,14 +54,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                   href={href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex flex-col items-center gap-1 pt-2 text-xs transition-colors active:scale-95",
+                    "flex flex-col items-center gap-1 px-0.5 pt-2 text-xs leading-tight transition-colors active:scale-95",
                     active ? "text-primary" : "text-muted-foreground hover:text-foreground",
                   )}
                 >
                   <span className={cn("rounded-full px-4 py-0.5 transition-colors", active && "bg-primary/12")}>
                     <Icon className="size-5" />
                   </span>
-                  {t(key)}
+                  <span className="max-w-full truncate">{t(key)}</span>
                 </Link>
               </li>
             );
