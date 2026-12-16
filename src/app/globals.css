@@ -4,6 +4,26 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
+ * Official Saudi riyal sign (U+20C1). Most phones don't have it in their fonts yet, so this
+ * font (OFL, from @emran-alhaddad/saudi-riyal-font) draws only that one character and is listed
+ * first in every font stack. unicode-range keeps it from touching any other text.
+ */
+@font-face {
+  font-family: "Riyal";
+  src: url("/fonts/riyal/riyal-regular.woff2") format("woff2");
+  font-weight: 100 599;
+  font-display: swap;
+  unicode-range: U+20C1;
+}
+@font-face {
+  font-family: "Riyal";
+  src: url("/fonts/riyal/riyal-bold.woff2") format("woff2");
+  font-weight: 600 900;
+  font-display: swap;
+  unicode-range: U+20C1;
+}
+
+/*
  * Themes. Each sets the shadcn tokens; the picker in Settings switches
  * <html data-theme>. Dark themes also get the .dark class (see src/lib/themes.ts).
  * The character-inspired ones use colours only, no character names or artwork.
@@ -185,7 +205,7 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --font-sans: var(--font-geist-sans), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Riyal", var(--font-geist-sans), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
@@ -193,7 +213,12 @@
     @apply border-border outline-ring/50;
   }
   html[lang="ar"] body {
-    font-family: var(--font-arabic), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+    font-family: "Riyal", var(--font-arabic), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  }
+  /* Never let one wide element make the whole app scroll sideways on a phone. */
+  html,
+  body {
+    overflow-x: clip;
   }
   body {
     @apply bg-background text-foreground antialiased;

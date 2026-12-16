@@ -41,12 +41,22 @@ export function savedLocale(): AppLocale {
   return saved === "ar" || saved === "en" ? saved : deviceLocale();
 }
 
+/** Official Saudi riyal sign. Rendered with the bundled Riyal font until devices ship it. */
+export const RIYAL = "\u20C1";
+
 /** Locale-aware formatting. Latin digits in both languages keep prices easy to compare. */
 export function formatters(locale: AppLocale) {
   const tag = locale === "ar" ? "ar-SA-u-nu-latn-ca-gregory" : "en-SA";
   return {
-    money: (n: number, currency = "SAR") =>
-      new Intl.NumberFormat(tag, { style: "currency", currency, maximumFractionDigits: 2 }).format(n),
+    money: (n: number, currency = "SAR") => {
+      if (currency !== "SAR") {
+        return new Intl.NumberFormat(tag, { style: "currency", currency, maximumFractionDigits: 2 }).format(n);
+      }
+      // Official Saudi riyal sign (U+20C1), drawn by the bundled Riyal font (see globals.css).
+      // Arabic puts it after the amount, English before, like other currency signs.
+      const amount = new Intl.NumberFormat(tag, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+      return locale === "ar" ? `${amount}\u00A0${RIYAL}` : `${RIYAL}\u00A0${amount}`;
+    },
     date: (iso: string) =>
       new Intl.DateTimeFormat(tag, { dateStyle: "medium" }).format(new Date(iso + "T00:00:00")),
   };
