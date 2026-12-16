@@ -3,14 +3,21 @@ export interface Member { household_id: string; user_id: string; display_name: s
 
 export interface GroceryItem {
   id: string; household_id: string; name: string; quantity: number | null; unit: string | null
-  category: string | null; note: string | null; checked: boolean
+  category: string | null; note: string | null; checked: boolean; price: number | null
   added_by: string | null; checked_by: string | null; created_at: string; checked_at: string | null
+  archived_at: string | null
 }
 
 export interface Purchase {
   id: string; household_id: string; title: string; store: string | null; purchased_on: string
   amount: number; currency: string; category: string | null; notes: string | null
   created_by: string | null; created_at: string
+  source: "manual" | "apple_pay" | string; external_ref: string | null
+  location_name: string | null; latitude: number | null; longitude: number | null
+}
+
+export interface ApiToken {
+  id: string; name: string; created_at: string; last_used_at: string | null; revoked_at: string | null
 }
 
 export interface Attachment {

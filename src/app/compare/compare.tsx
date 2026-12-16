@@ -27,11 +27,8 @@ export function ComparePage() {
   const picks = usePicks((s) => s.picks);
   const [picking, setPicking] = useState<{ row: Row; store: StoreId } | null>(null);
 
-  // Items still to buy. (Lists with a history keep bought items around; skip those too.)
-  const items = useMemo(
-    () => (groceries.data ?? []).filter((i) => !i.checked && !(i as { archived_at?: string | null }).archived_at),
-    [groceries.data],
-  );
+  // Items still to buy (the list query already leaves out archived ones).
+  const items = useMemo(() => (groceries.data ?? []).filter((i) => !i.checked), [groceries.data]);
   const searches = usePriceSearches(
     items.map((i) => i.name),
     locale,

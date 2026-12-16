@@ -3,6 +3,7 @@
 import { Loader2, type LucideIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
+import { errorMessage } from "@/lib/utils";
 
 export function LoadingState() {
   const { t } = useTranslation();
@@ -12,12 +13,6 @@ export function LoadingState() {
       <span>{t("common.loading")}</span>
     </div>
   );
-}
-
-/** Supabase errors are plain objects with a message, not Error instances. */
-function errorMessage(error: unknown): string {
-  if (error && typeof error === "object" && "message" in error) return String((error as { message: unknown }).message);
-  return String(error);
 }
 
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
