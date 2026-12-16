@@ -1,0 +1,236 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Themes. Each sets the shadcn tokens; the picker in Settings switches
+ * <html data-theme>. Dark themes also get the .dark class (see src/lib/themes.ts).
+ * The character-inspired ones use colours only, no character names or artwork.
+ */
+
+/* Warm (default): cream paper, terracotta, honey. */
+:root,
+[data-theme="warm"] {
+  --radius: 0.75rem;
+  --background: #faf5ee;
+  --foreground: #2d241e;
+  --card: #fffdf9;
+  --card-foreground: #2d241e;
+  --popover: #fffdf9;
+  --popover-foreground: #2d241e;
+  --primary: #c4511a;
+  --primary-foreground: #ffffff;
+  --secondary: #f1e8dc;
+  --secondary-foreground: #2d241e;
+  --muted: #f1e8dc;
+  --muted-foreground: #7a6a5d;
+  --accent: #f6e3c8;
+  --accent-foreground: #2d241e;
+  --destructive: #c8372d;
+  --success: #2f8f4e;
+  --warning: #b7791f;
+  --border: #e6d9c8;
+  --input: #e2d3c0;
+  --ring: #c4511a;
+}
+
+/* Beagle: comic-strip paper, black ink, red doghouse, yellow bird. */
+[data-theme="beagle"] {
+  --radius: 0.5rem;
+  --background: #fffdf6;
+  --foreground: #161616;
+  --card: #ffffff;
+  --card-foreground: #161616;
+  --popover: #ffffff;
+  --popover-foreground: #161616;
+  --primary: #d62828;
+  --primary-foreground: #ffffff;
+  --secondary: #fff1b8;
+  --secondary-foreground: #161616;
+  --muted: #f3f0e6;
+  --muted-foreground: #5c5c5c;
+  --accent: #ffe680;
+  --accent-foreground: #161616;
+  --destructive: #b3261e;
+  --success: #2b8a3e;
+  --warning: #b8860b;
+  --border: #2a2a2a;
+  --input: #2a2a2a;
+  --ring: #161616;
+}
+
+/* Honey: honey pot gold with a red shirt accent. */
+[data-theme="honey"] {
+  --radius: 1rem;
+  --background: #fff7e3;
+  --foreground: #3a2a0c;
+  --card: #fffcf2;
+  --card-foreground: #3a2a0c;
+  --popover: #fffcf2;
+  --popover-foreground: #3a2a0c;
+  --primary: #e8a317;
+  --primary-foreground: #2e1f02;
+  --secondary: #fbe7b5;
+  --secondary-foreground: #3a2a0c;
+  --muted: #f8edd0;
+  --muted-foreground: #7d6634;
+  --accent: #fbe0a0;
+  --accent-foreground: #3a2a0c;
+  --destructive: #c8102e;
+  --success: #3d8b37;
+  --warning: #b5650d;
+  --border: #f0d898;
+  --input: #ead08a;
+  --ring: #c8102e;
+}
+
+/* Blossom: soft pink with a mint accent. */
+[data-theme="blossom"] {
+  --radius: 1.25rem;
+  --background: #fff4f7;
+  --foreground: #3b1d2a;
+  --card: #ffffff;
+  --card-foreground: #3b1d2a;
+  --popover: #ffffff;
+  --popover-foreground: #3b1d2a;
+  --primary: #d6336c;
+  --primary-foreground: #ffffff;
+  --secondary: #fde2ea;
+  --secondary-foreground: #3b1d2a;
+  --muted: #fbe9ef;
+  --muted-foreground: #85606f;
+  --accent: #d5f2ed;
+  --accent-foreground: #1f3d38;
+  --destructive: #c92a2a;
+  --success: #2b8a6e;
+  --warning: #b7701f;
+  --border: #f5d0dc;
+  --input: #f0c2d2;
+  --ring: #d6336c;
+}
+
+/* Reef (dark): deep ocean with clownfish orange. */
+[data-theme="reef"] {
+  --radius: 0.75rem;
+  --background: #071a2c;
+  --foreground: #eaf4fb;
+  --card: #0d2740;
+  --card-foreground: #eaf4fb;
+  --popover: #0d2740;
+  --popover-foreground: #eaf4fb;
+  --primary: #ff7a1a;
+  --primary-foreground: #1e0c00;
+  --secondary: #133352;
+  --secondary-foreground: #eaf4fb;
+  --muted: #133352;
+  --muted-foreground: #8fb0c9;
+  --accent: #133352;
+  --accent-foreground: #eaf4fb;
+  --destructive: #ff5c6c;
+  --success: #3ecf8e;
+  --warning: #f5c024;
+  --border: #1c4064;
+  --input: #1c4064;
+  --ring: #3fb8e8;
+}
+
+/* Night (dark): neutral dark with teal. */
+[data-theme="night"] {
+  --radius: 0.75rem;
+  --background: #0a0d0d;
+  --foreground: #f1f4f4;
+  --card: #141919;
+  --card-foreground: #f1f4f4;
+  --popover: #141919;
+  --popover-foreground: #f1f4f4;
+  --primary: #14b8a6;
+  --primary-foreground: #04201d;
+  --secondary: #1c2323;
+  --secondary-foreground: #f1f4f4;
+  --muted: #1c2323;
+  --muted-foreground: #95a3a1;
+  --accent: #1c2323;
+  --accent-foreground: #f1f4f4;
+  --destructive: #ff5c6c;
+  --success: #3ecf8e;
+  --warning: #f5a524;
+  --border: #283131;
+  --input: #283131;
+  --ring: #14b8a6;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: var(--font-geist-sans), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html[lang="ar"] body {
+    font-family: var(--font-arabic), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .dark input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+  }
+  /* iPhone zooms the page into any field whose text is under 16px. */
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
+  /* iOS date fields ignore height and collapse when empty. */
+  input[type="date"] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-height: 2.5rem;
+    display: flex;
+    align-items: center;
+  }
+  input[type="date"]::-webkit-date-and-time-value {
+    text-align: start;
+  }
+  /* No spinner arrows on number fields; they eat the space of short fields. */
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+}
+
+.pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
+}
