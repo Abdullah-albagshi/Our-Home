@@ -139,3 +139,33 @@ describe("closestToSize", () => {
     expect(closestToSize(list)?.id).toBe("eggs 6");
   });
 });
+
+describe("search accuracy", () => {
+  const mk = (name: string, size?: string): StoreProduct => ({ store: "panda", id: name, name, size, price: 5, inStock: true, url: "" });
+
+  it("treats ماي as water, not mayonnaise", () => {
+    expect(matchCatalog("ماي")?.id).toBe("water");
+    expect(matchCatalog("موية")?.id).toBe("water");
+    expect(searchTermFor("ماي", "ar")).toBe("مياه شرب");
+    const water = CATALOG.find((c) => c.id === "water")!;
+    const ranked = rankProducts("ماي", [mk("هاينز مايونيز 225 مل"), mk("نوفا مياه شرب 330 مل × 40")], { exclude: water.exclude });
+    expect(ranked.map((p) => p.name)).toEqual([]);
+    expect(rankProducts("مياه شرب", [mk("تريفا مايونيز 300مل"), mk("نوفا مياه شرب 40 حبة")], { exclude: water.exclude }).map((p) => p.name)).toEqual(["نوفا مياه شرب 40 حبة"]);
+  });
+
+  it("drops chocolate eggs from an eggs search", () => {
+    const eggs = CATALOG.find((c) => c.id === "eggs")!;
+    const ranked = rankProducts("بيض", [mk("أوزمو بيض وجوه 20 جم", "20 جرام"), mk("كيندر جوي بيض شوكولاتة"), mk("فقيه بيض ابيض كبير 30 حبة", "30 قطعة")], {
+      exclude: eggs.exclude,
+      size: eggs.size,
+    });
+    expect(ranked.map((p) => p.id)).toEqual(["فقيه بيض ابيض كبير 30 حبة"]);
+  });
+
+  it("has a big catalog across categories with Saudi brands", () => {
+    expect(CATALOG.length).toBeGreaterThan(250);
+    for (const id of ["halloumi", "macaroni", "pepsi", "coca_cola", "alrayan_water", "almarai_milk", "nadec_milk", "alyoum_chicken", "aldoha_rice", "lays", "mars", "goody_tuna", "nada_yogurt", "alsafi_milk"])
+      expect(CATALOG.some((c) => c.id === id)).toBe(true);
+    expect(new Set(CATALOG.map((c) => c.category)).size).toBeGreaterThanOrEqual(18);
+  });
+});

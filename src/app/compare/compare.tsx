@@ -70,9 +70,9 @@ export function ComparePage() {
         title={t("compare.title")}
         subtitle={t("compare.subtitle")}
         action={
-          <Button variant="ghost" size="sm" asChild>
+          <Button variant="ghost" size="icon" asChild aria-label={t("compare.back")}>
             <Link href="/groceries">
-              <ArrowLeft className="rtl:rotate-180" /> {t("compare.back")}
+              <ArrowLeft className="rtl:rotate-180" />
             </Link>
           </Button>
         }
@@ -85,8 +85,8 @@ export function ComparePage() {
       ) : !items.length ? (
         <EmptyState icon={ShoppingCart} title={t("compare.emptyTitle")} subtitle={t("compare.emptySubtitle")} />
       ) : (
-        <div className="grid gap-4">
-          <Card className="gap-3 p-4">
+        <div className="grid min-w-0 gap-4">
+          <Card className="min-w-0 gap-3 p-3">
             <div className="flex items-center justify-between">
               <h2 className="font-semibold">{t("compare.totals")}</h2>
               {loading && (
@@ -102,7 +102,7 @@ export function ComparePage() {
                   <li
                     key={s.store}
                     className={cn(
-                      "flex items-center justify-between gap-3 rounded-lg border px-3 py-2",
+                      "flex min-w-0 items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5",
                       best?.store === s.store && "border-primary bg-primary/5",
                     )}
                   >
@@ -114,7 +114,7 @@ export function ComparePage() {
                     </div>
                     <div className="flex items-center gap-2">
                       {best?.store === s.store && <Trophy className="size-4 text-primary" />}
-                      <span className="text-lg font-semibold tabular-nums">{fmt.money(s.total)}</span>
+                      <span className="font-semibold tabular-nums">{fmt.money(s.total)}</span>
                     </div>
                   </li>
                 ))}
@@ -154,52 +154,57 @@ export function ComparePage() {
 
           <p className="text-xs text-muted-foreground">{t("compare.tapToPick")}</p>
 
-          <ul className="grid gap-2">
+          <ul className="grid min-w-0 gap-2">
             {rows.map((row) => {
-              const known = activeStores.map((s) => row.prices[s].price).filter((p): p is number => p != null);
-              const min = known.length ? Math.min(...known) : null;
+              const known = activeStores
+                .map((s) => ({ s, p: row.prices[s].price }))
+                .filter((x): x is { s: StoreId; p: number } => x.p != null);
+              const cheapestPrice = known.length ? Math.min(...known.map((x) => x.p)) : null;
+              const cheapestAt = known.find((x) => x.p === cheapestPrice)?.s;
               return (
-                <li key={row.item.id} className="rounded-lg border bg-card px-3 py-2.5">
-                  <p dir="auto" className="mb-2 truncate text-start font-medium">
-                    {row.item.name}
-                    {row.qty !== 1 && <span className="text-muted-foreground"> {t("compare.qty", { qty: row.qty })}</span>}
-                  </p>
-                  <div className="flex gap-2 overflow-x-auto pb-1">
+                <li key={row.item.id} className="min-w-0 rounded-lg border bg-card p-2.5">
+                  <div className="mb-2 flex items-start justify-between gap-2">
+                    <p dir="auto" className="min-w-0 flex-1 truncate text-start font-medium">
+                      {row.item.name}
+                      {row.qty !== 1 && <span className="text-muted-foreground"> {t("compare.qty", { qty: row.qty })}</span>}
+                    </p>
+                    {cheapestPrice != null && cheapestAt && (
+                      <div className="shrink-0 text-end leading-tight">
+                        <p className="font-semibold tabular-nums">{fmt.money(cheapestPrice * row.qty)}</p>
+                        <StoreBadge store={cheapestAt} className="text-xs font-normal text-muted-foreground" />
+                      </div>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5">
                     {STORES.map((s) => {
                       const p = row.prices[s.id];
-                      const cheapest = p.price != null && p.price === min && known.length > 1;
+                      const cheapest = p.price != null && p.price === cheapestPrice && known.length > 1;
+                      const none = picks[pickKey(row.item.name, s.id)]?.kind === "none";
                       return (
                         <button
                           key={s.id}
                           type="button"
                           onClick={() => setPicking({ row, store: s.id })}
                           className={cn(
-                            "flex min-w-24 shrink-0 flex-col items-start rounded-md border px-2.5 py-1.5 text-start text-xs transition-colors hover:bg-accent",
+                            "flex min-w-0 flex-col items-start gap-0.5 rounded-md border px-2 py-1.5 text-start text-[11px] leading-tight transition-colors hover:bg-accent",
                             cheapest && "border-primary bg-primary/10",
-                            !activeStores.includes(s.id) && "opacity-60",
+                            p.price == null && "border-dashed text-muted-foreground",
                           )}
                         >
-                          <StoreBadge store={s.id} />
-                          {row.loading && s.mode === "search" && !p.price ? (
-                            <Loader2 className="mt-1 size-3.5 animate-spin text-muted-foreground" />
+                          <StoreBadge store={s.id} className="w-full truncate" />
+                          {row.loading && s.mode === "search" && p.price == null ? (
+                            <Loader2 className="size-3.5 animate-spin" />
                           ) : p.price != null ? (
-                            <>
-                              <span className="mt-0.5 text-sm font-semibold tabular-nums">{fmt.money(p.price * row.qty)}</span>
+                            <span className="flex w-full flex-wrap items-baseline gap-x-1">
+                              <span className="text-sm font-semibold tabular-nums text-foreground">{fmt.money(p.price * row.qty)}</span>
                               {p.product?.regularPrice && (
                                 <span className="text-muted-foreground line-through tabular-nums">
                                   {fmt.money(p.product.regularPrice * row.qty)}
                                 </span>
                               )}
-                              {p.source && <span className="text-muted-foreground">{t(`compare.${p.source}`)}</span>}
-                            </>
-                          ) : (
-                            <span className="mt-0.5 text-muted-foreground">
-                              {picks[pickKey(row.item.name, s.id)]?.kind === "none"
-                                ? t("compare.notSold")
-                                : s.mode === "search"
-                                  ? t("compare.notFound")
-                                  : "+"}
                             </span>
+                          ) : (
+                            <span>{none ? t("compare.notSold") : s.mode === "search" ? t("compare.notFound") : t("compare.addPrice")}</span>
                           )}
                         </button>
                       );

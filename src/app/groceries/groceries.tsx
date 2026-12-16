@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/AppShell";
+import { CommonItemsSheet } from "@/components/CommonItemsSheet";
 import { GrocerySuggestions } from "@/components/GrocerySuggestions";
 import { EmptyState, ErrorState, LoadingState } from "@/components/States";
 import { Button } from "@/components/ui/button";
@@ -140,6 +141,7 @@ export default function GroceriesPage() {
           </Button>
         </div>
         <GrocerySuggestions text={name} onPick={(n) => setName(n)} />
+        {!name.trim() && <CommonItemsSheet existing={open.map((i) => i.name)} />}
       </form>
 
       {isPending ? (

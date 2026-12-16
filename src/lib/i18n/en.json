@@ -108,6 +108,14 @@
     "installIos": "On iPhone: open in Safari, tap Share, then “Add to Home Screen”.",
     "installAndroid": "On Android: open the browser menu and tap “Install app”."
   },
+  "catalog": {
+    "open": "Common items",
+    "title": "Common items",
+    "search": "Search items…",
+    "onList": "On your list",
+    "add_one": "Add {{count}} item",
+    "add_other": "Add {{count}} items"
+  },
   "compare": {
     "title": "Compare prices",
     "subtitle": "Live prices for your list from store websites",
@@ -128,6 +136,7 @@
     "storeFailed": "{{store}} didn't answer. Showing saved prices.",
     "notFound": "Not found",
     "notSold": "Not sold here",
+    "addPrice": "+ price",
     "tapToPick": "Tap a price to pick the exact product.",
     "pickTitle": "{{item}} at {{store}}",
     "searchResults": "Products found",
