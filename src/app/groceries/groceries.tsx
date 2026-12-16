@@ -13,11 +13,49 @@ import {
   useClearChecked,
   useDeleteGrocery,
   useGroceries,
+  useHousehold,
   useMemberNames,
+  useSetGroceryPrice,
   useToggleGrocery,
 } from "@/lib/queries";
+import { useFormat } from "@/lib/format";
 import type { GroceryItem } from "@/lib/types";
 import { cn } from "@/lib/utils";
+
+/** Price paid for a bought item; saves when the field loses focus or on Enter.
+ *  Keyed on the saved price, so a change from another phone resets the field. */
+function PriceInput({ item }: { item: GroceryItem }) {
+  const { t } = useTranslation();
+  const setPrice = useSetGroceryPrice();
+  const [value, setValue] = useState(item.price != null ? String(item.price) : "");
+
+  function save() {
+    // Accept Arabic-Indic digits and the Arabic decimal mark from Arabic keyboards.
+    const cleaned = value
+      .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+      .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+      .replace(/[٫,]/g, ".")
+      .trim();
+    const price = cleaned === "" ? null : Number(cleaned);
+    if (price !== null && (!Number.isFinite(price) || price < 0)) return setValue(item.price != null ? String(item.price) : "");
+    if (price !== item.price) setPrice.mutate({ id: item.id, price });
+  }
+
+  return (
+    <Input
+      type="text"
+      inputMode="decimal"
+      dir="ltr"
+      aria-label={t("grocery.price")}
+      placeholder={t("grocery.price")}
+      className="h-9 w-24 shrink-0 text-center"
+      value={value}
+      onChange={(e) => setValue(e.target.value)}
+      onBlur={save}
+      onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+    />
+  );
+}
 
 function Row({ item, names }: { item: GroceryItem; names: Map<string, string> }) {
   const { t } = useTranslation();
@@ -35,6 +73,7 @@ function Row({ item, names }: { item: GroceryItem; names: Map<string, string> })
         </p>
         {who && <p className="text-xs text-muted-foreground">{t("grocery.addedBy", { name: who })}</p>}
       </div>
+      {item.checked && <PriceInput key={`${item.id}:${item.price}`} item={item} />}
       <Button variant="ghost" size="icon" className="text-muted-foreground" onClick={() => del.mutate(item.id)}>
         <Trash2 />
       </Button>
@@ -48,6 +87,8 @@ export default function GroceriesPage() {
   const names = useMemberNames();
   const add = useAddGrocery();
   const clear = useClearChecked();
+  const household = useHousehold();
+  const fmt = useFormat();
   const [name, setName] = useState("");
   const [qty, setQty] = useState("");
 
@@ -62,6 +103,8 @@ export default function GroceriesPage() {
 
   const open = data?.filter((i) => !i.checked) ?? [];
   const done = data?.filter((i) => i.checked) ?? [];
+  const priced = done.filter((i) => i.price != null);
+  const total = priced.reduce((sum, i) => sum + Number(i.price), 0);
 
   return (
     <>
@@ -101,6 +144,11 @@ export default function GroceriesPage() {
               <div className="flex items-center justify-between">
                 <h2 className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
                   <Check className="size-4" /> {t("grocery.bought", { count: done.length })}
+                  {priced.length > 0 && (
+                    <span className="text-foreground">
+                      · {t("grocery.total", { amount: fmt.money(total, household.currency) })}
+                    </span>
+                  )}
                 </h2>
                 <Button variant="ghost" size="sm" onClick={() => clear.mutate()} disabled={clear.isPending}>
                   {t("grocery.clearChecked")}

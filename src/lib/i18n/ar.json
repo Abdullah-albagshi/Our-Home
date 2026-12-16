@@ -16,7 +16,8 @@
   "grocery": {
     "placeholder": "أضف غرضاً…", "qty": "الكمية", "clearChecked": "حذف المشترى",
     "emptyTitle": "القائمة فارغة", "emptySubtitle": "أضف ما تحتاجه بالأعلى، وسيظهر فوراً على جوالات الجميع.",
-    "bought": "تم شراؤه ({{count}})", "addedBy": "أضافه {{name}}"
+    "bought": "تم شراؤه ({{count}})", "addedBy": "أضافه {{name}}",
+    "price": "السعر", "total": "المجموع {{amount}}"
   },
   "purchase": {
     "new": "مشتريات جديدة", "edit": "تعديل المشتريات", "title": "ماذا اشتريت؟", "store": "المتجر", "date": "التاريخ",

@@ -16,7 +16,8 @@
   "grocery": {
     "placeholder": "Add an item…", "qty": "Qty", "clearChecked": "Clear bought items",
     "emptyTitle": "The list is empty", "emptySubtitle": "Add what you need above. It shows up on everyone’s phone instantly.",
-    "bought": "Bought ({{count}})", "addedBy": "Added by {{name}}"
+    "bought": "Bought ({{count}})", "addedBy": "Added by {{name}}",
+    "price": "Price", "total": "Total {{amount}}"
   },
   "purchase": {
     "new": "New purchase", "edit": "Edit purchase", "title": "What did you buy?", "store": "Store", "date": "Date",

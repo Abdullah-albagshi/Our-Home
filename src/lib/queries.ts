@@ -180,6 +180,26 @@ export function useToggleGrocery() {
   });
 }
 
+export function useSetGroceryPrice() {
+  const household = useHousehold();
+  const client = useQueryClient();
+  const key = qk.groceries(household.id);
+  return useMutation({
+    mutationFn: async (v: { id: string; price: number | null }) => {
+      const { error } = await db().from("grocery_items").update({ price: v.price }).eq("id", v.id);
+      if (error) throw error;
+    },
+    onMutate: async (v) => {
+      await client.cancelQueries({ queryKey: key });
+      const prev = client.getQueryData<GroceryItem[]>(key);
+      client.setQueryData<GroceryItem[]>(key, (list) => list?.map((i) => (i.id === v.id ? { ...i, price: v.price } : i)));
+      return { prev };
+    },
+    onError: (_e, _v, ctx) => client.setQueryData(key, ctx?.prev),
+    onSettled: () => client.invalidateQueries({ queryKey: key }),
+  });
+}
+
 export function useDeleteGrocery() {
   const household = useHousehold();
   const client = useQueryClient();

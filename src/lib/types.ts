@@ -3,7 +3,7 @@ export interface Member { household_id: string; user_id: string; display_name: s
 
 export interface GroceryItem {
   id: string; household_id: string; name: string; quantity: number | null; unit: string | null
-  category: string | null; note: string | null; checked: boolean
+  category: string | null; note: string | null; checked: boolean; price: number | null
   added_by: string | null; checked_by: string | null; created_at: string; checked_at: string | null
 }
 
