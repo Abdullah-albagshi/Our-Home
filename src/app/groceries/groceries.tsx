@@ -1,87 +1,23 @@
 "use client";
 
-import { Check, Plus, Scale, ShoppingCart, Trash2 } from "lucide-react";
+import { Check, Plus, Scale, ShoppingCart } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/AppShell";
+import { GroceryRow } from "@/components/GroceryRow";
 import { GrocerySuggestions } from "@/components/GrocerySuggestions";
 import { EmptyState, ErrorState, LoadingState } from "@/components/States";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import {
   useAddGrocery,
   useClearChecked,
-  useDeleteGrocery,
   useGroceries,
   useHousehold,
   useMemberNames,
-  useSetGroceryPrice,
-  useToggleGrocery,
 } from "@/lib/queries";
 import { useFormat } from "@/lib/format";
-import type { GroceryItem } from "@/lib/types";
-import { cn } from "@/lib/utils";
-
-/** Price paid for a bought item; saves when the field loses focus or on Enter.
- *  Keyed on the saved price, so a change from another phone resets the field. */
-function PriceInput({ item }: { item: GroceryItem }) {
-  const { t } = useTranslation();
-  const setPrice = useSetGroceryPrice();
-  const [value, setValue] = useState(item.price != null ? String(item.price) : "");
-
-  function save() {
-    // Accept Arabic-Indic digits and the Arabic decimal mark from Arabic keyboards.
-    const cleaned = value
-      .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
-      .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
-      .replace(/[٫,]/g, ".")
-      .trim();
-    const price = cleaned === "" ? null : Number(cleaned);
-    if (price !== null && (!Number.isFinite(price) || price < 0)) return setValue(item.price != null ? String(item.price) : "");
-    if (price !== item.price) setPrice.mutate({ id: item.id, price });
-  }
-
-  return (
-    <Input
-      type="text"
-      inputMode="decimal"
-      dir="ltr"
-      aria-label={t("grocery.price")}
-      placeholder={t("grocery.price")}
-      className="h-9 w-24 shrink-0 text-center"
-      value={value}
-      onChange={(e) => setValue(e.target.value)}
-      onBlur={save}
-      onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-    />
-  );
-}
-
-function Row({ item, names }: { item: GroceryItem; names: Map<string, string> }) {
-  const { t } = useTranslation();
-  const toggle = useToggleGrocery();
-  const del = useDeleteGrocery();
-  const who = item.added_by ? names.get(item.added_by) : undefined;
-  return (
-    <li className="flex items-center gap-3 rounded-lg border bg-card px-3 py-2.5">
-      <Checkbox className="size-5" checked={item.checked} onCheckedChange={() => toggle.mutate(item)} />
-      {/* dir="auto" lets each item render in its own language's direction */}
-      <div className="min-w-0 flex-1" onClick={() => toggle.mutate(item)}>
-        <p dir="auto" className={cn("truncate text-start", item.checked && "text-muted-foreground line-through")}>
-          {item.name}
-          {item.quantity != null && <span className="text-muted-foreground"> ×{item.quantity}</span>}
-        </p>
-        {who && <p className="text-xs text-muted-foreground">{t("grocery.addedBy", { name: who })}</p>}
-      </div>
-      {item.checked && <PriceInput key={`${item.id}:${item.price}`} item={item} />}
-      <Button variant="ghost" size="icon" className="text-muted-foreground" onClick={() => del.mutate(item.id)}>
-        <Trash2 />
-      </Button>
-    </li>
-  );
-}
 
 export default function GroceriesPage() {
   const { t } = useTranslation();
@@ -152,7 +88,7 @@ export default function GroceriesPage() {
         <div className="grid gap-6">
           <ul className="grid gap-2">
             {open.map((i) => (
-              <Row key={i.id} item={i} names={names} />
+              <GroceryRow key={i.id} item={i} names={names} />
             ))}
           </ul>
           {done.length > 0 && (
@@ -172,7 +108,7 @@ export default function GroceriesPage() {
               </div>
               <ul className="grid gap-2">
                 {done.map((i) => (
-                  <Row key={i.id} item={i} names={names} />
+                  <GroceryRow key={i.id} item={i} names={names} />
                 ))}
               </ul>
             </section>

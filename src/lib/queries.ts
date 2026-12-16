@@ -222,6 +222,32 @@ export function useSetGroceryPrice() {
   });
 }
 
+/** Edit a list entry's name, quantity or price (the ⋯ menu on each row). */
+export function useUpdateGrocery() {
+  const household = useHousehold();
+  const client = useQueryClient();
+  const key = qk.groceries(household.id);
+  return useMutation({
+    mutationFn: async (v: { id: string; name: string; quantity: number | null; price: number | null }) => {
+      const { error } = await db()
+        .from("grocery_items")
+        .update({ name: v.name, quantity: v.quantity, price: v.price })
+        .eq("id", v.id);
+      if (error) throw error;
+    },
+    onMutate: async (v) => {
+      await client.cancelQueries({ queryKey: key });
+      const prev = client.getQueryData<GroceryItem[]>(key);
+      client.setQueryData<GroceryItem[]>(key, (list) =>
+        list?.map((i) => (i.id === v.id ? { ...i, name: v.name, quantity: v.quantity, price: v.price } : i)),
+      );
+      return { prev };
+    },
+    onError: (_e, _v, ctx) => client.setQueryData(key, ctx?.prev),
+    onSettled: () => client.invalidateQueries({ queryKey: key }),
+  });
+}
+
 export function useDeleteGrocery() {
   const household = useHousehold();
   const client = useQueryClient();
@@ -230,6 +256,15 @@ export function useDeleteGrocery() {
       const { error } = await db().from("grocery_items").delete().eq("id", id);
       if (error) throw error;
     },
+    // Remove the row at once so a swipe feels instant; roll back if the delete fails.
+    onMutate: async (id) => {
+      const key = qk.groceries(household.id);
+      await client.cancelQueries({ queryKey: key });
+      const prev = client.getQueryData<GroceryItem[]>(key);
+      client.setQueryData<GroceryItem[]>(key, (list) => list?.filter((i) => i.id !== id));
+      return { prev };
+    },
+    onError: (_e, _id, ctx) => client.setQueryData(qk.groceries(household.id), ctx?.prev),
     onSettled: () => client.invalidateQueries({ queryKey: qk.groceries(household.id) }),
   });
 }
