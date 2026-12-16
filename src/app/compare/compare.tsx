@@ -38,7 +38,7 @@ export function ComparePage() {
     const q = searches[idx];
     const results = q?.data?.results;
     const prices = Object.fromEntries(
-      STORES.map((s) => [s.id, resolvePrice(picks[pickKey(item.name, s.id)], results?.find((r) => r.store === s.id))]),
+      STORES.map((s) => [s.id, resolvePrice(picks[pickKey(item.name, s.id)], results?.find((r) => r.store === s.id), item.name)]),
     ) as Record<StoreId, ResolvedPrice>;
     return { item, qty: item.quantity && item.quantity > 0 ? item.quantity : 1, prices, results, loading: !!q?.isPending };
   });

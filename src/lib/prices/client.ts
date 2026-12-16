@@ -3,8 +3,8 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { searchTermFor } from "../grocery-catalog";
-import { normalizeText } from "./match";
+import { matchCatalog, searchTermFor } from "../grocery-catalog";
+import { closestToSize, normalizeText } from "./match";
 import type { Lang, StoreId, StoreProduct, StoreResult } from "./types";
 
 /**
@@ -90,13 +90,13 @@ export interface ResolvedPrice {
  * The price to use for an item at a store: the user's pick (refreshed from today's search
  * when the same product shows up), else the best search match, else nothing.
  */
-export function resolvePrice(pick: Pick | undefined, result: StoreResult | undefined): ResolvedPrice {
+export function resolvePrice(pick: Pick | undefined, result: StoreResult | undefined, itemName = ""): ResolvedPrice {
   if (pick?.kind === "none") return { price: null };
   if (pick?.kind === "manual") return { price: pick.price, source: "manual" };
   if (pick?.kind === "product") {
     const live = result?.products.find((p) => p.id === pick.product.id);
     return live ? { price: live.price, product: live, source: "picked" } : { price: pick.product.price, product: pick.product, source: "saved" };
   }
-  const best = result?.products.find((p) => p.inStock) ?? result?.products[0];
+  const best = result && closestToSize(result.products, matchCatalog(itemName)?.size);
   return best ? { price: best.price, product: best, source: "auto" } : { price: null };
 }

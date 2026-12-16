@@ -127,3 +127,15 @@ describe("grocery catalog", () => {
     expect(searchTermFor("something odd", "en")).toBe("something odd");
   });
 });
+
+import { closestToSize } from "./match";
+
+describe("closestToSize", () => {
+  const mk = (name: string, size: string | undefined, price: number): StoreProduct => ({ store: "panda", id: name, name, size, price, inStock: true, url: "" });
+  it("prefers the usual pack size", () => {
+    const list = [mk("eggs 6", "6 قطع", 5.99), mk("eggs 10", "10 قطع", 6.75), mk("eggs 30", "30 قطعة", 12.99)];
+    expect(closestToSize(list, "30 pcs")?.id).toBe("eggs 30");
+    expect(closestToSize([mk("بيض ١٥بيضة", undefined, 12)], "30 pcs")?.id).toBe("بيض ١٥بيضة");
+    expect(closestToSize(list)?.id).toBe("eggs 6");
+  });
+});

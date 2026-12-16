@@ -61,6 +61,29 @@ export function parseSize(size?: string): { amount: number; unit: "pcs" | "ml" |
   if (/^(ml|مل)$/.test(u)) return { amount: n, unit: "ml" };
   if (/^(kg|كجم|كيلو|كغ|كيلوغرام)$/.test(u)) return { amount: n * 1000, unit: "g" };
   if (/^(g|gm|gr|غ|غرام|جرام|جم)$/.test(u)) return { amount: n, unit: "g" };
-  if (/^(pc|pcs|pieces|piece|حبه|قطعه|حبات|بيضه)$/.test(u) || !u) return { amount: n, unit: "pcs" };
+  if (/^(pc|pcs|pieces|piece|حبه|قطعه|قطع|حبات|بيضه|بيضات)$/.test(u) || !u) return { amount: n, unit: "pcs" };
   return null;
+}
+
+/**
+ * Among ranked products, the one whose pack is closest to the size the user usually buys
+ * (e.g. a 30-egg tray rather than a 6-pack). Falls back to the first in-stock match.
+ */
+export function closestToSize(products: StoreProduct[], target?: string): StoreProduct | undefined {
+  const inStock = products.filter((p) => p.inStock);
+  const pool = inStock.length ? inStock : products;
+  const want = parseSize(target);
+  if (!want) return pool[0];
+  let best: StoreProduct | undefined;
+  let bestDiff = Infinity;
+  for (const p of pool.slice(0, 8)) {
+    const got = parseSize(p.size) ?? parseSize(p.name.match(/[\d.٠-٩]+\s*\S+$/)?.[0]);
+    if (!got || got.unit !== want.unit) continue;
+    const diff = Math.abs(Math.log(got.amount / want.amount));
+    if (diff < bestDiff) {
+      best = p;
+      bestDiff = diff;
+    }
+  }
+  return best ?? pool[0];
 }
