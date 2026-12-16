@@ -26,7 +26,7 @@ Same choices as my other projects:
 ### 1. Supabase (free)
 
 1. Create a project at [supabase.com](https://supabase.com).
-2. Open **SQL Editor**, paste all of `supabase/migrations/0001_init.sql` and run it. This creates the tables, the sharing rules, the private `receipts` storage bucket and turns on live sync.
+2. Open **SQL Editor** and run each file in `supabase/migrations` in order (`0001_init.sql`, then `0002_grants.sql`). This creates the tables, the sharing rules, the private `receipts` storage bucket and turns on live sync.
 3. **Authentication → URL Configuration**: set *Site URL* to your Vercel URL (and add `http://localhost:3000` to redirect URLs for local dev).
 4. **Project Settings → API**: copy the project URL and the anon / publishable key.
 

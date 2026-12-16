@@ -14,12 +14,18 @@ export function LoadingState() {
   );
 }
 
+/** Supabase errors are plain objects with a message, not Error instances. */
+function errorMessage(error: unknown): string {
+  if (error && typeof error === "object" && "message" in error) return String((error as { message: unknown }).message);
+  return String(error);
+}
+
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const { t } = useTranslation();
   return (
     <div className="flex flex-col items-center gap-3 py-16 text-center">
       <p className="font-medium">{t("common.error")}</p>
-      <p className="text-sm text-muted-foreground">{error instanceof Error ? error.message : String(error)}</p>
+      <p className="text-sm text-muted-foreground">{errorMessage(error)}</p>
       {onRetry && (
         <Button variant="secondary" onClick={onRetry}>
           {t("common.retry")}
