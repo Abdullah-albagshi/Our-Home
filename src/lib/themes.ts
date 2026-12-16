@@ -5,7 +5,22 @@
 export const THEMES = [
   // swatch: [background, primary, accent] for the picker preview
   { id: "warm", mode: "light", swatch: ["#faf5ee", "#c4511a", "#e9a23b"] },
-  { id: "beagle", mode: "light", swatch: ["#fffdf6", "#d62828", "#ffd23f"] },
+  {
+    id: "beagle",
+    mode: "light",
+    swatch: ["#fffdf6", "#d62828", "#ffd23f"],
+    // Pictures you supplied, clipped into public/themes/beagle/.
+    art: {
+      corner: "/themes/beagle/doghouse.png",
+      badge: "/themes/beagle/bird-song.png",
+      scatter: [
+        "/themes/beagle/walking.png",
+        "/themes/beagle/bird-crown.png",
+        "/themes/beagle/heart.png",
+        "/themes/beagle/sitting.png",
+      ],
+    },
+  },
   { id: "honey", mode: "light", swatch: ["#fff7e3", "#e8a317", "#c8102e"] },
   { id: "blossom", mode: "light", swatch: ["#fff4f7", "#d6336c", "#8fd3c8"] },
   { id: "reef", mode: "dark", swatch: ["#071a2c", "#ff7a1a", "#3fb8e8"] },
@@ -13,6 +28,18 @@ export const THEMES = [
 ] as const;
 
 export type ThemeId = (typeof THEMES)[number]["id"];
+
+/** Optional pictures for a theme: one in the corner, one beside page titles, a few in the background. */
+export interface ThemeArt {
+  corner?: string;
+  badge?: string;
+  scatter?: readonly string[];
+}
+
+export function themeArt(id: ThemeId): ThemeArt | undefined {
+  const theme = themeById(id);
+  return "art" in theme ? theme.art : undefined;
+}
 export const DEFAULT_THEME: ThemeId = "warm";
 export const THEME_STORAGE_KEY = "theme";
 

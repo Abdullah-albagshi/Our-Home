@@ -21,7 +21,7 @@ import {
   Waves,
 } from "lucide-react";
 import { useAppStore } from "@/lib/store";
-import { themeById, type ThemeId } from "@/lib/themes";
+import { themeArt, themeById, type ThemeId } from "@/lib/themes";
 import { cn } from "@/lib/utils";
 
 /**
@@ -84,12 +84,19 @@ const SPOTS: [number, number, number, number][] = [
   [94, 38, 22, -6],
 ];
 
+// Where background pictures go: spread out and away from the bottom-corner picture.
+const PICTURE_SPOTS: [number, number, number, number][] = [
+  [12, 2, 0, -8],
+  [30, 76, 0, 10],
+  [52, 4, 0, 6],
+  [70, 70, 0, -10],
+];
+
 /** Scattered motifs behind the app, plus the theme's own picture if it has one. */
 export function ThemeBackdrop() {
   const theme = themeById(useAppStore((s) => s.theme));
   const motifs = MOTIFS[theme.id];
-  // Optional `art` on a theme in src/lib/themes.ts: a picture of your own in public/themes/.
-  const art = (theme as { art?: string }).art;
+  const art = themeArt(theme.id);
 
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
@@ -104,10 +111,23 @@ export function ThemeBackdrop() {
           />
         );
       })}
-      {art && (
-        // Your own picture for the theme, bottom corner above the tab bar.
+      {art?.scatter?.map((src, i) => {
+        const [top, left, , rotate] = PICTURE_SPOTS[i % PICTURE_SPOTS.length];
+        return (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            key={src}
+            src={src}
+            alt=""
+            className="absolute w-20 opacity-25"
+            style={{ top: `${top}%`, left: `${left}%`, rotate: `${rotate}deg` }}
+          />
+        );
+      })}
+      {art?.corner && (
+        // The theme's main picture, in the bottom corner above the tab bar.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={art} alt="" className="absolute end-2 bottom-20 w-36 max-w-[35vw] opacity-90" />
+        <img src={art.corner} alt="" className="absolute end-2 bottom-20 w-24 max-w-[28vw]" />
       )}
     </div>
   );
@@ -117,6 +137,9 @@ export function ThemeBackdrop() {
 export function ThemeBadge() {
   const theme = themeById(useAppStore((s) => s.theme));
   const motifs = MOTIFS[theme.id].slice(0, 3);
+  const badge = themeArt(theme.id)?.badge;
+  // eslint-disable-next-line @next/next/no-img-element
+  if (badge) return <img src={badge} alt="" aria-hidden className="h-9 w-auto" />;
   return (
     <span aria-hidden className="inline-flex items-center gap-0.5">
       {motifs.map(({ icon: Icon, color }, i) => (
