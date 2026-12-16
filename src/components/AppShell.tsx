@@ -1,20 +1,28 @@
 "use client";
 
-import { History, Receipt, Settings, ShieldCheck, ShoppingCart } from "lucide-react";
+import { ChevronLeft, House, LayoutGrid, ListTodo, Receipt, ShoppingCart } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ThemeBackdrop, ThemeBadge } from "@/components/ThemeDecor";
+import { OnboardingTour } from "@/components/Onboarding";
+import { useHomeRealtimeSync, useRestockRecurring } from "@/lib/home-queries";
 import { useHousehold, useRealtimeSync } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
+// "More" also lights up for the pages it links to.
 const TABS = [
-  { href: "/groceries", key: "tabs.groceries", icon: ShoppingCart },
-  { href: "/purchases", key: "tabs.purchases", icon: Receipt },
-  { href: "/warranties", key: "tabs.warranties", icon: ShieldCheck },
-  { href: "/history", key: "tabs.history", icon: History },
-  { href: "/settings", key: "tabs.settings", icon: Settings },
+  { href: "/home", key: "tabs.home", icon: House, also: [] },
+  { href: "/groceries", key: "tabs.groceries", icon: ShoppingCart, also: ["/compare", "/recurring"] },
+  { href: "/todos", key: "tabs.todos", icon: ListTodo, also: [] },
+  { href: "/purchases", key: "tabs.purchases", icon: Receipt, also: [] },
+  {
+    href: "/more",
+    key: "tabs.more",
+    icon: LayoutGrid,
+    also: ["/warranties", "/bills", "/maintenance", "/budgets", "/history", "/search", "/settings"],
+  },
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -22,6 +30,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const household = useHousehold();
   useRealtimeSync(household.id);
+  useHomeRealtimeSync();
+  useRestockRecurring();
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-2xl flex-col">
@@ -29,18 +39,21 @@ export function AppShell({ children }: { children: ReactNode }) {
       <main className="flex-1 px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-28">{children}</main>
       <nav className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur">
         <ul className="mx-auto grid max-w-2xl grid-cols-5">
-          {TABS.map(({ href, key, icon: Icon }) => {
-            const active = pathname.startsWith(href);
+          {TABS.map(({ href, key, icon: Icon, also }) => {
+            const active = [href, ...also].some((p) => pathname.startsWith(p));
             return (
               <li key={href}>
                 <Link
                   href={href}
+                  aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex flex-col items-center gap-1 pt-2 text-xs transition-colors",
+                    "flex flex-col items-center gap-1 pt-2 text-xs transition-colors active:scale-95",
                     active ? "text-primary" : "text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  <Icon className="size-5" />
+                  <span className={cn("rounded-full px-4 py-0.5 transition-colors", active && "bg-primary/12")}>
+                    <Icon className="size-5" />
+                  </span>
                   {t(key)}
                 </Link>
               </li>
@@ -48,14 +61,32 @@ export function AppShell({ children }: { children: ReactNode }) {
           })}
         </ul>
       </nav>
+      <OnboardingTour />
     </div>
   );
 }
 
-export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: ReactNode; action?: ReactNode }) {
+export function PageHeader({
+  title,
+  subtitle,
+  action,
+  back,
+}: {
+  title: string;
+  subtitle?: ReactNode;
+  action?: ReactNode;
+  /** Shows a back arrow to this page (for pages opened from More). */
+  back?: string;
+}) {
+  const { t } = useTranslation();
   return (
     <header className="mb-4 flex items-end justify-between gap-3">
       <div>
+        {back && (
+          <Link href={back} className="mb-1 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+            <ChevronLeft className="size-4 rtl:rotate-180" /> {t("common.back")}
+          </Link>
+        )}
         <h1 className="flex items-center gap-2 text-2xl font-bold">
           {title} <ThemeBadge />
         </h1>

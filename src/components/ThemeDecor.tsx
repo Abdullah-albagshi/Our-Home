@@ -94,7 +94,7 @@ const PICTURE_SPOTS: [number, number, number, number][] = [
 
 /** Scattered motifs behind the app, plus the theme's own picture if it has one. */
 export function ThemeBackdrop() {
-  const theme = themeById(useAppStore((s) => s.theme));
+  const theme = themeById(useAppStore((s) => s.resolved));
   const motifs = MOTIFS[theme.id];
   const art = themeArt(theme.id);
 
@@ -135,7 +135,7 @@ export function ThemeBackdrop() {
 
 /** A small cluster of the theme's motifs beside page titles. */
 export function ThemeBadge() {
-  const theme = themeById(useAppStore((s) => s.theme));
+  const theme = themeById(useAppStore((s) => s.resolved));
   const motifs = MOTIFS[theme.id].slice(0, 3);
   const badge = themeArt(theme.id)?.badge;
   // eslint-disable-next-line @next/next/no-img-element

@@ -1,25 +1,33 @@
 "use client";
 
-import { QueryClientProvider, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
+import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+import { Toaster } from "sonner";
 import { useEffect, type ReactNode } from "react";
 import { I18nextProvider, useTranslation } from "react-i18next";
 import { AppShell } from "@/components/AppShell";
-import { AuthScreen } from "@/components/AuthScreen";
+import { AuthScreen, NewPasswordScreen } from "@/components/AuthScreen";
 import { HouseholdSetup } from "@/components/HouseholdSetup";
 import { ErrorState, LoadingState } from "@/components/States";
 import { useAuth } from "@/lib/auth";
+import { capturePendingJoinCode } from "@/lib/invite";
 import i18n from "@/lib/i18n";
 import { queryClient, useMembership } from "@/lib/queries";
 import { useAppStore } from "@/lib/store";
+import { themeById } from "@/lib/themes";
 import { cloudEnabled } from "@/lib/supabase";
 
 function Gate({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
-  const { session, ready, init } = useAuth();
+  const { session, ready, init, recovering } = useAuth();
   const client = useQueryClient();
   const membership = useMembership();
 
-  useEffect(() => init(), [init]);
+  useEffect(() => {
+    capturePendingJoinCode();
+    return init();
+  }, [init]);
   // Drop cached data from a previous account on sign-out.
   useEffect(() => {
     if (ready && !session) client.clear();
@@ -28,10 +36,34 @@ function Gate({ children }: { children: ReactNode }) {
   if (!cloudEnabled) return <p className="p-6 text-center text-warning">{t("common.notConfigured")}</p>;
   if (!ready) return <LoadingState />;
   if (!session) return <AuthScreen />;
+  if (recovering) return <NewPasswordScreen />;
   if (membership.isPending) return <LoadingState />;
   if (membership.isError) return <ErrorState error={membership.error} onRetry={() => membership.refetch()} />;
   if (!membership.data) return <HouseholdSetup />;
   return <AppShell>{children}</AppShell>;
+}
+
+// Lists are saved on the phone so the app opens instantly and still shows data without signal.
+const PERSISTED = new Set(["membership", "members", "groceries", "purchases", "warranties", "bills", "maintenance_tasks", "budgets", "recurring_groceries", "todos"]);
+const persister = createSyncStoragePersister({
+  storage: typeof window === "undefined" ? undefined : window.localStorage,
+  key: "home-cache",
+});
+
+function AppToaster() {
+  const locale = useAppStore((s) => s.locale);
+  const dark = useAppStore((s) => themeById(s.resolved).mode === "dark");
+  return (
+    <Toaster
+      position="top-center"
+      dir={locale === "ar" ? "rtl" : "ltr"}
+      theme={dark ? "dark" : "light"}
+      richColors
+      closeButton
+      offset="max(env(safe-area-inset-top), 12px)"
+      toastOptions={{ className: "font-[inherit]" }}
+    />
+  );
 }
 
 export function Providers({ children }: { children: ReactNode }) {
@@ -44,10 +76,21 @@ export function Providers({ children }: { children: ReactNode }) {
   }, [hydrate]);
 
   return (
-    <QueryClientProvider client={queryClient}>
+    <PersistQueryClientProvider
+      client={queryClient}
+      persistOptions={{
+        persister,
+        maxAge: 7 * 24 * 60 * 60_000,
+        buster: "v1",
+        dehydrateOptions: {
+          shouldDehydrateQuery: (q) => q.state.status === "success" && PERSISTED.has(String(q.queryKey[0])),
+        },
+      }}
+    >
       <I18nextProvider i18n={i18n}>
         <Gate>{children}</Gate>
+        <AppToaster />
       </I18nextProvider>
-    </QueryClientProvider>
+    </PersistQueryClientProvider>
   );
 }

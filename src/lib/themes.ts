@@ -29,6 +29,20 @@ export const THEMES = [
 
 export type ThemeId = (typeof THEMES)[number]["id"];
 
+/** What the user picked: a theme, or "auto" to follow the phone's light/dark setting. */
+export type ThemePref = ThemeId | "auto";
+export const AUTO_LIGHT: ThemeId = "warm";
+export const AUTO_DARK: ThemeId = "night";
+
+export function prefersDark(): boolean {
+  return typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches;
+}
+
+export function resolveTheme(pref: ThemePref): ThemeId {
+  if (pref === "auto") return prefersDark() ? AUTO_DARK : AUTO_LIGHT;
+  return pref;
+}
+
 /** Optional pictures for a theme: one in the corner, one beside page titles, a few in the background. */
 export interface ThemeArt {
   corner?: string;
@@ -48,9 +62,9 @@ export function themeById(id: string | null | undefined) {
 }
 
 /** Sets data-theme, the dark class (for shadcn's dark: variants) and the status-bar colour. */
-export function applyTheme(id: ThemeId) {
+export function applyTheme(pref: ThemePref) {
   if (typeof document === "undefined") return;
-  const theme = themeById(id);
+  const theme = themeById(resolveTheme(pref));
   const root = document.documentElement;
   root.dataset.theme = theme.id;
   root.classList.toggle("dark", theme.mode === "dark");
@@ -58,9 +72,9 @@ export function applyTheme(id: ThemeId) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme.swatch[0]);
 }
 
-export function savedTheme(): ThemeId {
+export function savedTheme(): ThemePref {
   const saved = typeof localStorage !== "undefined" ? localStorage.getItem(THEME_STORAGE_KEY) : null;
-  return themeById(saved).id;
+  return saved === "auto" ? "auto" : themeById(saved).id;
 }
 
 /**
@@ -69,7 +83,9 @@ export function savedTheme(): ThemeId {
  */
 export const themeBootScript = `(function(){try{
 var t=${JSON.stringify(Object.fromEntries(THEMES.map((t) => [t.id, [t.mode, t.swatch[0]]])))};
-var id=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});if(!t[id])id=${JSON.stringify(DEFAULT_THEME)};
+var id=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});
+if(id==="auto")id=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?${JSON.stringify(AUTO_DARK)}:${JSON.stringify(AUTO_LIGHT)};
+if(!t[id])id=${JSON.stringify(DEFAULT_THEME)};
 var r=document.documentElement;r.dataset.theme=id;r.classList.toggle("dark",t[id][0]==="dark");r.style.colorScheme=t[id][0];
 var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t[id][1]);
 }catch(e){}})();`;
