@@ -1,9 +1,11 @@
 "use client";
 
-import { Check, Plus, ShoppingCart, Trash2 } from "lucide-react";
+import { Check, Plus, Scale, ShoppingCart, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/AppShell";
+import { GrocerySuggestions } from "@/components/GrocerySuggestions";
 import { EmptyState, ErrorState, LoadingState } from "@/components/States";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -108,22 +110,36 @@ export default function GroceriesPage() {
 
   return (
     <>
-      <PageHeader title={t("tabs.groceries")} />
-      <form onSubmit={submit} className="sticky top-0 z-10 -mx-4 mb-4 flex gap-2 bg-background/95 px-4 py-2 backdrop-blur">
-        <Input dir="auto" placeholder={t("grocery.placeholder")} value={name} onChange={(e) => setName(e.target.value)} />
-        <Input
-          type="number"
-          inputMode="decimal"
-          min={0}
-          step="any"
-          placeholder={t("grocery.qty")}
-          className="w-24 shrink-0 text-center"
-          value={qty}
-          onChange={(e) => setQty(e.target.value)}
-        />
-        <Button type="submit" size="icon-lg" className="shrink-0" aria-label={t("common.add")} disabled={!name.trim()}>
-          <Plus />
-        </Button>
+      <PageHeader
+        title={t("tabs.groceries")}
+        action={
+          open.length > 0 && (
+            <Button variant="secondary" size="sm" asChild>
+              <Link href="/compare">
+                <Scale /> {t("compare.open")}
+              </Link>
+            </Button>
+          )
+        }
+      />
+      <form onSubmit={submit} className="sticky top-0 z-10 -mx-4 mb-4 grid gap-2 bg-background/95 px-4 py-2 backdrop-blur">
+        <div className="flex gap-2">
+          <Input dir="auto" placeholder={t("grocery.placeholder")} value={name} onChange={(e) => setName(e.target.value)} />
+          <Input
+            type="number"
+            inputMode="decimal"
+            min={0}
+            step="any"
+            placeholder={t("grocery.qty")}
+            className="w-24 shrink-0 text-center"
+            value={qty}
+            onChange={(e) => setQty(e.target.value)}
+          />
+          <Button type="submit" size="icon-lg" className="shrink-0" aria-label={t("common.add")} disabled={!name.trim()}>
+            <Plus />
+          </Button>
+        </div>
+        <GrocerySuggestions text={name} onPick={(n) => setName(n)} />
       </form>
 
       {isPending ? (

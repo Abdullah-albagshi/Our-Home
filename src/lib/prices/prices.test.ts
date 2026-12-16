@@ -1,0 +1,141 @@
+import { describe, expect, it } from "vitest";
+import { bestSplit, cheapestStore, storeTotals, type BasketLine } from "./compare";
+import { danubeApiUrl, parseDanube } from "./danube";
+import { matchScore, normalizeText, parseSize, rankProducts } from "./match";
+import { parsePanda } from "./panda";
+import { parseTamimiProduct } from "./tamimi";
+import type { StoreProduct } from "./types";
+
+describe("parsePanda", () => {
+  const products = [
+    {
+      id: 45613,
+      name: "Fakieh Large Eggs 30pcs",
+      brand: { name: "Fakieh" },
+      varieties: [
+        { id: 33016, price: "12.99", undiscounted_price: "21.99", size: "30", unit: "Pieces", barcode: "440004293950", availability: 1 },
+      ],
+    },
+    { id: 2, name: "Saha [Omega 3] Eggs", varieties: [{ id: 7, price: "36.99", undiscounted_price: "36.99", size: "30", unit: "Pieces" }] },
+  ];
+  const chunk = JSON.stringify(`2d:{"ids":"1, 2","products":${JSON.stringify(products)},"total":2}`);
+  const html = `<html><script>self.__next_f.push([1,${chunk}])</script></html>`;
+
+  it("reads products, sale price and barcode from the Next.js payload", () => {
+    const out = parsePanda(html, "en");
+    expect(out).toHaveLength(2);
+    expect(out[0]).toMatchObject({ store: "panda", id: "33016", price: 12.99, regularPrice: 21.99, size: "30 Pieces", barcode: "440004293950" });
+    expect(out[1].name).toBe("Saha [Omega 3] Eggs");
+    expect(out[1].regularPrice).toBeUndefined();
+  });
+
+  it("returns nothing for a page without products", () => {
+    expect(parsePanda("<html></html>", "ar")).toEqual([]);
+  });
+});
+
+describe("Danube", () => {
+  it("builds a word-by-word search", () => {
+    expect(decodeURIComponent(danubeApiUrl("حليب طازج"))).toContain("q[name_cont_all][]=حليب&q[name_cont_all][]=طازج");
+  });
+
+  it("parses the product API", () => {
+    const json = JSON.stringify({
+      products: [
+        { id: 6526, slug: "fakieh-eggs", name: "بيض", full_name: "فقيه بيض طازج ٣٠بيضة", full_name_en: "Fakieh Fresh Eggs 30pcs", brand_en: "Fakieh", price: "21.95", original_price: "24.95", in_stock: true, pack_size: "٣٠", pack_unit: "حبة" },
+      ],
+    });
+    const [p] = parseDanube(json, "en");
+    expect(p).toMatchObject({ id: "6526", name: "Fakieh Fresh Eggs 30pcs", price: 21.95, regularPrice: 24.95, size: "30 حبة", url: "https://danube.sa/en/products/fakieh-eggs" });
+    expect(parseDanube(json, "ar")[0].name).toBe("فقيه بيض طازج ٣٠بيضة");
+  });
+});
+
+describe("parseTamimiProduct", () => {
+  it("reads the price attributes", () => {
+    const html = `<title>Eggs Large - 30 pcs | Tamimi Markets</title><div data-cnstrc-item-id="211503" data-cnstrc-item-name="Eggs Large" data-cnstrc-item-price="16.99"></div><span>⃁22.50</span><span>⃁16.99</span>`;
+    const p = parseTamimiProduct(html, "https://www.tamimimarkets.com/products/eggs-large-211503");
+    expect(p).toMatchObject({ id: "211503", name: "Eggs Large", size: "30 pcs", price: 16.99, regularPrice: 22.5 });
+  });
+});
+
+describe("matching", () => {
+  it("folds Arabic spelling", () => {
+    expect(normalizeText("البيضة أ")).toBe("البيضه ا");
+  });
+
+  it("ranks real eggs above white beans", () => {
+    expect(matchScore("بيض", "فقيه بيض طازج ٣٠ بيضة")).toBeGreaterThan(matchScore("بيض", "فاصوليا بيضاء"));
+    expect(matchScore("eggs", "Fakieh Large Eggs 30pcs")).toBe(1);
+  });
+
+  it("drops weak matches", () => {
+    const mk = (name: string, price: number): StoreProduct => ({ store: "danube", id: name, name, price, inStock: true, url: "" });
+    const ranked = rankProducts("fresh milk", [mk("Kinder Bueno Milk Chocolate", 3), mk("Almarai Fresh Milk 1L", 7), mk("Toothpaste", 5)]);
+    expect(ranked.map((p) => p.name)).toEqual(["Almarai Fresh Milk 1L"]);
+    expect(rankProducts("fresh milk", [mk("Toothpaste", 1)])).toEqual([]);
+  });
+
+  it("parses pack sizes", () => {
+    expect(parseSize("1.75 L")).toEqual({ amount: 1750, unit: "ml" });
+    expect(parseSize("٥٠٠ غرام")).toEqual({ amount: 500, unit: "g" });
+    expect(parseSize("30 Pieces")).toEqual({ amount: 30, unit: "pcs" });
+  });
+});
+
+describe("basket comparison", () => {
+  const lines: BasketLine[] = [
+    { key: "eggs", quantity: 1, prices: { panda: 12.99, danube: 21.95 } },
+    { key: "milk", quantity: 2, prices: { panda: 7.5, danube: 7 } },
+    { key: "rice", quantity: 1, prices: { panda: null, danube: 40 } },
+  ];
+
+  it("totals each store and lists missing items", () => {
+    const [panda, danube] = storeTotals(lines, ["panda", "danube"]);
+    expect(panda).toMatchObject({ total: 27.99, found: 2, missing: ["rice"] });
+    expect(danube).toMatchObject({ total: 75.95, found: 3, missing: [] });
+  });
+
+  it("prefers the store that has everything", () => {
+    expect(cheapestStore(storeTotals(lines, ["panda", "danube"]))?.store).toBe("danube");
+  });
+
+  it("splits the basket between two stores", () => {
+    const plan = bestSplit(lines, ["panda", "danube"]);
+    expect(plan).toMatchObject({ total: 66.99, assign: { eggs: "panda", milk: "danube", rice: "danube" }, missing: [] });
+  });
+});
+
+import { CATALOG, matchCatalog, searchTermFor, suggestCatalog } from "../grocery-catalog";
+
+describe("grocery catalog", () => {
+  it("has unique ids and positive prices", () => {
+    expect(new Set(CATALOG.map((c) => c.id)).size).toBe(CATALOG.length);
+    expect(CATALOG.every((c) => c.price > 0)).toBe(true);
+  });
+
+  it("suggests in both languages", () => {
+    expect(suggestCatalog("بيض")[0].id).toBe("eggs");
+    expect(suggestCatalog("eg")[0].id).toBe("eggs");
+    expect(suggestCatalog("حليب").map((c) => c.id)).toContain("milk");
+  });
+
+  it("matches list entries back to the catalog", () => {
+    expect(matchCatalog("البيض")?.id).toBe("eggs");
+    expect(matchCatalog("Eggs")?.id).toBe("eggs");
+    expect(searchTermFor("طماطم", "ar")).toBe("طماطم");
+    expect(searchTermFor("something odd", "en")).toBe("something odd");
+  });
+});
+
+import { closestToSize } from "./match";
+
+describe("closestToSize", () => {
+  const mk = (name: string, size: string | undefined, price: number): StoreProduct => ({ store: "panda", id: name, name, size, price, inStock: true, url: "" });
+  it("prefers the usual pack size", () => {
+    const list = [mk("eggs 6", "6 قطع", 5.99), mk("eggs 10", "10 قطع", 6.75), mk("eggs 30", "30 قطعة", 12.99)];
+    expect(closestToSize(list, "30 pcs")?.id).toBe("eggs 30");
+    expect(closestToSize([mk("بيض ١٥بيضة", undefined, 12)], "30 pcs")?.id).toBe("بيض ١٥بيضة");
+    expect(closestToSize(list)?.id).toBe("eggs 6");
+  });
+});
