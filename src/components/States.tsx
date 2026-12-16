@@ -3,6 +3,7 @@
 import { Loader2, type LucideIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
+import { errorMessage } from "@/lib/utils";
 
 export function LoadingState() {
   const { t } = useTranslation();
@@ -19,7 +20,7 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
   return (
     <div className="flex flex-col items-center gap-3 py-16 text-center">
       <p className="font-medium">{t("common.error")}</p>
-      <p className="text-sm text-muted-foreground">{error instanceof Error ? error.message : String(error)}</p>
+      <p className="text-sm text-muted-foreground">{errorMessage(error)}</p>
       {onRetry && (
         <Button variant="secondary" onClick={onRetry}>
           {t("common.retry")}
