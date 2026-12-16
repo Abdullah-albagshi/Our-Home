@@ -3,6 +3,7 @@
 import { QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useUserId } from "./auth";
+import { notifyHousehold } from "./push/client";
 import { db, RECEIPTS_BUCKET, supabase } from "./supabase";
 import type { ApiToken, Attachment, GroceryItem, Household, Member, Purchase, Warranty } from "./types";
 
@@ -22,6 +23,7 @@ export const qk = {
   attachments: (owner: AttachmentOwner) => ["attachments", owner.kind, owner.id] as const,
   fileUrl: (path: string) => ["file-url", path] as const,
   apiTokens: (userId: string | null) => ["api-tokens", userId] as const,
+  todos: (householdId: string) => ["todos", householdId] as const,
 };
 
 export type AttachmentOwner = { kind: "purchase" | "warranty"; id: string };
@@ -104,6 +106,7 @@ export function useRealtimeSync(householdId: string) {
       grocery_items: qk.groceries(householdId),
       purchases: qk.purchases(householdId),
       warranties: qk.warranties(householdId),
+      todos: qk.todos(householdId),
     };
     let channel = supabase.channel(`household:${householdId}`);
     for (const [table, key] of Object.entries(map)) {
@@ -155,6 +158,19 @@ export function useGroceryHistory() {
   });
 }
 
+// Items added in quick succession go out as one notification ("Milk, Eggs, Bread").
+let pendingGroceries: string[] = [];
+let groceryTimer: ReturnType<typeof setTimeout> | undefined;
+function notifyGroceryAdded(name: string) {
+  pendingGroceries.push(name);
+  clearTimeout(groceryTimer);
+  groceryTimer = setTimeout(() => {
+    const names = pendingGroceries;
+    pendingGroceries = [];
+    void notifyHousehold({ event: "grocery_added", names });
+  }, 8_000);
+}
+
 export function useAddGrocery() {
   const household = useHousehold();
   const userId = useUserId();
@@ -165,6 +181,7 @@ export function useAddGrocery() {
         .from("grocery_items")
         .insert({ household_id: household.id, name: v.name, quantity: v.quantity, added_by: userId });
       if (error) throw error;
+      notifyGroceryAdded(v.name);
     },
     onSettled: () => client.invalidateQueries({ queryKey: qk.groceries(household.id) }),
   });

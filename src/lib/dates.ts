@@ -31,3 +31,9 @@ export function daysUntil(iso: string): number {
   const ms = parse(iso).getTime() - parse(todayISO()).getTime()
   return Math.round(ms / 86_400_000)
 }
+
+export function addDays(iso: string, days: number): string {
+  const d = parse(iso)
+  d.setDate(d.getDate() + days)
+  return toISO(d)
+}

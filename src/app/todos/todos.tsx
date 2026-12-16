@@ -1,0 +1,313 @@
+"use client";
+
+import { CalendarDays, Flag, ListTodo, Plus, Trash2, UserRound } from "lucide-react";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { PageHeader } from "@/components/AppShell";
+import { Field } from "@/components/Field";
+import { EmptyState, ErrorState, LoadingState } from "@/components/States";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
+import { useUserId } from "@/lib/auth";
+import { addDays, daysUntil, todayISO } from "@/lib/dates";
+import { useFormat } from "@/lib/format";
+import { useMemberNames, useMembers } from "@/lib/queries";
+import {
+  sortTodos,
+  useClearDoneTodos,
+  useDeleteTodo,
+  useSaveTodo,
+  useTodos,
+  useToggleTodo,
+  type Todo,
+  type TodoPriority,
+} from "@/lib/todos";
+import { cn, errorMessage } from "@/lib/utils";
+
+type Filter = "open" | "mine" | "done";
+
+function TodoDialog({ todo, onClose }: { todo: Todo | null; onClose: () => void }) {
+  const { t } = useTranslation();
+  const save = useSaveTodo();
+  const del = useDeleteTodo();
+  const members = useMembers();
+  const [title, setTitle] = useState(todo?.title ?? "");
+  const [notes, setNotes] = useState(todo?.notes ?? "");
+  const [due, setDue] = useState(todo?.due_date ?? "");
+  const [assignee, setAssignee] = useState(todo?.assignee ?? "anyone");
+  const [priority, setPriority] = useState<TodoPriority>(todo?.priority ?? 1);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    await save.mutateAsync({
+      id: todo?.id,
+      previousAssignee: todo?.assignee ?? null,
+      values: {
+        title: title.trim(),
+        notes: notes.trim() || null,
+        due_date: due || null,
+        assignee: assignee === "anyone" ? null : assignee,
+        priority,
+      },
+    });
+    onClose();
+  }
+
+  const quickDates = [
+    { label: t("todo.today"), value: todayISO() },
+    { label: t("todo.tomorrow"), value: addDays(todayISO(), 1) },
+    { label: t("todo.nextWeek"), value: addDays(todayISO(), 7) },
+  ];
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{todo ? t("todo.edit") : t("todo.new")}</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={submit} className="grid gap-4">
+          <Field label={t("todo.title")} htmlFor="t-title">
+            <Input
+              id="t-title"
+              dir="auto"
+              required
+              autoFocus={!todo}
+              placeholder={t("todo.titlePlaceholder")}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+          </Field>
+          <Field label={t("todo.assignee")}>
+            <Tabs value={assignee} onValueChange={setAssignee}>
+              <TabsList className="h-auto w-full flex-wrap">
+                <TabsTrigger value="anyone">{t("todo.anyone")}</TabsTrigger>
+                {members.data?.map((m) => (
+                  <TabsTrigger key={m.user_id} value={m.user_id} dir="auto">
+                    {m.display_name}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+          </Field>
+          <Field label={t("todo.due")} htmlFor="t-due">
+            <div className="flex flex-wrap gap-2">
+              {quickDates.map((q) => (
+                <Button
+                  key={q.label}
+                  type="button"
+                  size="sm"
+                  variant={due === q.value ? "default" : "secondary"}
+                  onClick={() => setDue(due === q.value ? "" : q.value)}
+                >
+                  {q.label}
+                </Button>
+              ))}
+            </div>
+            <div className="flex items-center gap-2">
+              <Input id="t-due" type="date" className="flex-1" value={due} onChange={(e) => setDue(e.target.value)} />
+              {due && (
+                <Button type="button" variant="ghost" size="sm" onClick={() => setDue("")}>
+                  {t("todo.noDate")}
+                </Button>
+              )}
+            </div>
+          </Field>
+          <Field label={t("todo.priority")}>
+            <Tabs value={String(priority)} onValueChange={(v) => setPriority(Number(v) as TodoPriority)}>
+              <TabsList className="w-full">
+                <TabsTrigger value="0">{t("todo.low")}</TabsTrigger>
+                <TabsTrigger value="1">{t("todo.normal")}</TabsTrigger>
+                <TabsTrigger value="2">{t("todo.high")}</TabsTrigger>
+              </TabsList>
+            </Tabs>
+          </Field>
+          <Field label={t("todo.notes")} htmlFor="t-notes">
+            <Textarea id="t-notes" dir="auto" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
+          </Field>
+          {save.error && <p className="text-sm text-destructive">{errorMessage(save.error)}</p>}
+          <DialogFooter className="gap-2 sm:justify-between">
+            {todo && (
+              <Button
+                type="button"
+                variant="ghost"
+                className="text-destructive"
+                onClick={async () => {
+                  if (!confirm(t("common.confirmDelete"))) return;
+                  await del.mutateAsync(todo.id);
+                  onClose();
+                }}
+              >
+                <Trash2 /> {t("common.delete")}
+              </Button>
+            )}
+            <Button type="submit" disabled={save.isPending || !title.trim()}>
+              {t("common.save")}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function DueBadge({ date }: { date: string }) {
+  const { t } = useTranslation();
+  const fmt = useFormat();
+  const days = daysUntil(date);
+  const label =
+    days < 0
+      ? t("todo.overdue", { count: -days })
+      : days === 0
+        ? t("todo.today")
+        : days === 1
+          ? t("todo.tomorrow")
+          : fmt.date(date);
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1",
+        days < 0 && "font-medium text-destructive",
+        days === 0 && "font-medium text-warning",
+      )}
+    >
+      <CalendarDays className="size-3.5" /> {label}
+    </span>
+  );
+}
+
+function Row({ todo, names, onOpen }: { todo: Todo; names: Map<string, string>; onOpen: () => void }) {
+  const { t } = useTranslation();
+  const toggle = useToggleTodo();
+  const who = todo.assignee ? names.get(todo.assignee) : null;
+  const doneBy = todo.done_by ? names.get(todo.done_by) : null;
+  return (
+    <li className="flex items-start gap-3 rounded-lg border bg-card px-3 py-3">
+      <Checkbox
+        className="mt-0.5 size-5"
+        checked={todo.done}
+        aria-label={todo.title}
+        onCheckedChange={() => toggle.mutate(todo)}
+      />
+      <button type="button" className="min-w-0 flex-1 text-start" onClick={onOpen}>
+        <p
+          dir="auto"
+          className={cn("text-start font-medium break-words", todo.done && "text-muted-foreground line-through")}
+        >
+          {todo.priority === 2 && !todo.done && <Flag className="me-1 inline size-4 fill-destructive text-destructive" />}
+          {todo.title}
+        </p>
+        {todo.notes && !todo.done && (
+          <p dir="auto" className="line-clamp-2 text-start text-sm text-muted-foreground">
+            {todo.notes}
+          </p>
+        )}
+        <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          {todo.done ? (
+            doneBy && <span>{t("todo.doneBy", { name: doneBy })}</span>
+          ) : (
+            <>
+              {todo.due_date && <DueBadge date={todo.due_date} />}
+              <span className="inline-flex items-center gap-1">
+                <UserRound className="size-3.5" />
+                <span dir="auto">{who ?? t("todo.anyone")}</span>
+              </span>
+              {todo.priority === 0 && <span>{t("todo.low")}</span>}
+            </>
+          )}
+        </p>
+      </button>
+    </li>
+  );
+}
+
+export default function TodosPage() {
+  const { t } = useTranslation();
+  const userId = useUserId();
+  const { data, isPending, error, refetch } = useTodos();
+  const names = useMemberNames();
+  const clear = useClearDoneTodos();
+  const [filter, setFilter] = useState<Filter>("open");
+  const [editing, setEditing] = useState<Todo | "new" | null>(null);
+
+  const open = sortTodos(data?.filter((x) => !x.done) ?? []);
+  const mine = open.filter((x) => x.assignee === userId || !x.assignee);
+  const done = (data?.filter((x) => x.done) ?? []).sort((a, b) => ((a.done_at ?? "") < (b.done_at ?? "") ? 1 : -1));
+  const shown = filter === "open" ? open : filter === "mine" ? mine : done;
+  const overdue = open.filter((x) => x.due_date && x.due_date < todayISO()).length;
+
+  return (
+    <>
+      <PageHeader
+        title={t("tabs.todos")}
+        subtitle={
+          data
+            ? overdue
+              ? t("todo.summaryOverdue", { count: open.length, overdue })
+              : t("todo.summary", { count: open.length })
+            : undefined
+        }
+      />
+      <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)} className="mb-4">
+        <TabsList className="w-full">
+          <TabsTrigger value="open">
+            {t("todo.filterOpen")} {open.length > 0 && <Badge variant="secondary">{open.length}</Badge>}
+          </TabsTrigger>
+          <TabsTrigger value="mine">
+            {t("todo.filterMine")} {mine.length > 0 && <Badge variant="secondary">{mine.length}</Badge>}
+          </TabsTrigger>
+          <TabsTrigger value="done">{t("todo.filterDone")}</TabsTrigger>
+        </TabsList>
+      </Tabs>
+      {isPending ? (
+        <LoadingState />
+      ) : error ? (
+        <ErrorState error={error} onRetry={refetch} />
+      ) : !shown.length ? (
+        <EmptyState
+          icon={ListTodo}
+          title={filter === "done" ? t("todo.emptyDoneTitle") : t("todo.emptyTitle")}
+          subtitle={filter === "done" ? t("todo.emptyDoneSubtitle") : t("todo.emptySubtitle")}
+        />
+      ) : (
+        <div className="grid gap-3">
+          <ul className="grid gap-2">
+            {shown.map((todo) => (
+              <Row key={todo.id} todo={todo} names={names} onOpen={() => setEditing(todo)} />
+            ))}
+          </ul>
+          {filter === "done" && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="justify-self-center text-muted-foreground"
+              disabled={clear.isPending}
+              onClick={() => confirm(t("todo.clearDoneConfirm")) && clear.mutate()}
+            >
+              <Trash2 /> {t("todo.clearDone")}
+            </Button>
+          )}
+        </div>
+      )}
+      <Button
+        size="icon"
+        className="fixed end-5 bottom-24 z-30 size-14 rounded-full shadow-lg"
+        aria-label={t("todo.new")}
+        onClick={() => setEditing("new")}
+      >
+        <Plus className="size-6" />
+      </Button>
+      {editing && (
+        <TodoDialog
+          key={editing === "new" ? "new" : editing.id}
+          todo={editing === "new" ? null : editing}
+          onClose={() => setEditing(null)}
+        />
+      )}
+    </>
+  );
+}
