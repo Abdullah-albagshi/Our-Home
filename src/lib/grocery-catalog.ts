@@ -98,7 +98,7 @@ const ROWS: string[] = [
   "dates_sukkari|Sukkari dates|تمر سكري|fruits|1 kg|30|تمر سكري|sukkari dates|سكري|",
   "ajwa|Ajwa dates|تمر عجوة|fruits|1 kg|60|عجوة|ajwa dates||",
   "figs|Figs|تين|fruits|500 g|15|تين|figs||مربى",
-  "eggs|Eggs|بيض|dairy|30 pcs|22|بيض|eggs|بيضة;بيضات|كيندر;شوكولاتة;شوكولاته;جم;غرام;مكرونة;معكرونة;نودلز;بسكويت;كيك;وجوه;مفاجأة;حلوى;جوي",
+  "eggs|Eggs|بيض|dairy|30 pcs|22|بيض|eggs|بيضة;بيضات|كيندر;شوكل;شكول;جم;غرام;مكرونة;معكرونة;نودلز;بسكويت;كيك;وجوه;مفاجأة;حلوى;جوي",
   "milk|Fresh milk|حليب طازج|dairy|2 L|11|حليب طازج|fresh milk|حليب;لبن حليب|شوكولاتة;بسكويت;ويفر;نكهة;بودرة;مجفف;كاكاو;فراولة;موز",
   "almarai_milk|Almarai fresh milk|حليب المراعي|dairy|2 L|11|المراعي حليب طازج|almarai fresh milk|المراعي|نكهة;شوكولاتة",
   "nadec_milk|Nadec fresh milk|حليب نادك|dairy|1.75 L|11|نادك حليب طازج|nadec fresh milk|نادك|نكهة;شوكولاتة",
