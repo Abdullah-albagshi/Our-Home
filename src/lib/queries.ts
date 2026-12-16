@@ -1,0 +1,399 @@
+"use client";
+
+import { QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { useUserId } from "./auth";
+import { db, RECEIPTS_BUCKET, supabase } from "./supabase";
+import type { Attachment, GroceryItem, Household, Member, Purchase, Warranty } from "./types";
+
+export const queryClient = new QueryClient({
+  defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
+});
+
+/** Central registry of query keys so invalidation stays consistent. */
+export const qk = {
+  membership: (userId: string | null) => ["membership", userId] as const,
+  members: (householdId: string) => ["members", householdId] as const,
+  groceries: (householdId: string) => ["groceries", householdId] as const,
+  purchases: (householdId: string) => ["purchases", householdId] as const,
+  warranties: (householdId: string) => ["warranties", householdId] as const,
+  attachments: (owner: AttachmentOwner) => ["attachments", owner.kind, owner.id] as const,
+  fileUrl: (path: string) => ["file-url", path] as const,
+};
+
+export type AttachmentOwner = { kind: "purchase" | "warranty"; id: string };
+
+// ---------------------------------------------------------------- household
+
+export function useMembership() {
+  const userId = useUserId();
+  return useQuery({
+    queryKey: qk.membership(userId),
+    enabled: !!userId && !!supabase,
+    queryFn: async () => {
+      const { data, error } = await db()
+        .from("members")
+        .select("household_id, user_id, display_name, households(id, name, join_code, currency)")
+        .eq("user_id", userId!)
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) return null;
+      const { households, ...member } = data as unknown as Member & { households: Household };
+      return { member, household: households };
+    },
+  });
+}
+
+/** The signed-in user's household. Only call below the HouseholdGate. */
+export function useHousehold(): Household {
+  const { data } = useMembership();
+  if (!data) throw new Error("useHousehold used outside a household");
+  return data.household;
+}
+
+export function useMembers() {
+  const household = useHousehold();
+  return useQuery({
+    queryKey: qk.members(household.id),
+    queryFn: async () => {
+      const { data, error } = await db().from("members").select("*").eq("household_id", household.id);
+      if (error) throw error;
+      return data as Member[];
+    },
+  });
+}
+
+/** user id → display name, for "added by" labels. */
+export function useMemberNames() {
+  const { data } = useMembers();
+  return new Map((data ?? []).map((m) => [m.user_id, m.display_name]));
+}
+
+export function useCreateHousehold() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { name: string; displayName: string }) => {
+      const { error } = await db().rpc("create_household", { p_name: v.name, p_display_name: v.displayName });
+      if (error) throw error;
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: ["membership"] }),
+  });
+}
+
+export function useJoinHousehold() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { code: string; displayName: string }) => {
+      const { error } = await db().rpc("join_household", { p_code: v.code, p_display_name: v.displayName });
+      if (error) throw error;
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: ["membership"] }),
+  });
+}
+
+/** Live sync: any change by another member refreshes the affected list. */
+export function useRealtimeSync(householdId: string) {
+  const client = useQueryClient();
+  useEffect(() => {
+    if (!supabase) return;
+    const filter = `household_id=eq.${householdId}`;
+    const map: Record<string, readonly unknown[]> = {
+      grocery_items: qk.groceries(householdId),
+      purchases: qk.purchases(householdId),
+      warranties: qk.warranties(householdId),
+    };
+    let channel = supabase.channel(`household:${householdId}`);
+    for (const [table, key] of Object.entries(map)) {
+      channel = channel.on("postgres_changes", { event: "*", schema: "public", table, filter }, () =>
+        client.invalidateQueries({ queryKey: key }),
+      );
+    }
+    channel.subscribe();
+    return () => {
+      void supabase?.removeChannel(channel);
+    };
+  }, [client, householdId]);
+}
+
+// ---------------------------------------------------------------- groceries
+
+export function useGroceries() {
+  const household = useHousehold();
+  return useQuery({
+    queryKey: qk.groceries(household.id),
+    queryFn: async () => {
+      const { data, error } = await db()
+        .from("grocery_items")
+        .select("*")
+        .eq("household_id", household.id)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data as GroceryItem[];
+    },
+  });
+}
+
+export function useAddGrocery() {
+  const household = useHousehold();
+  const userId = useUserId();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { name: string; quantity: number | null }) => {
+      const { error } = await db()
+        .from("grocery_items")
+        .insert({ household_id: household.id, name: v.name, quantity: v.quantity, added_by: userId });
+      if (error) throw error;
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: qk.groceries(household.id) }),
+  });
+}
+
+export function useToggleGrocery() {
+  const household = useHousehold();
+  const userId = useUserId();
+  const client = useQueryClient();
+  const key = qk.groceries(household.id);
+  return useMutation({
+    mutationFn: async (item: GroceryItem) => {
+      const checked = !item.checked;
+      const { error } = await db()
+        .from("grocery_items")
+        .update({
+          checked,
+          checked_by: checked ? userId : null,
+          checked_at: checked ? new Date().toISOString() : null,
+        })
+        .eq("id", item.id);
+      if (error) throw error;
+    },
+    // Optimistic: tick instantly, roll back on failure.
+    onMutate: async (item) => {
+      await client.cancelQueries({ queryKey: key });
+      const prev = client.getQueryData<GroceryItem[]>(key);
+      client.setQueryData<GroceryItem[]>(key, (list) =>
+        list?.map((i) => (i.id === item.id ? { ...i, checked: !i.checked, checked_by: userId } : i)),
+      );
+      return { prev };
+    },
+    onError: (_e, _item, ctx) => client.setQueryData(key, ctx?.prev),
+    onSettled: () => client.invalidateQueries({ queryKey: key }),
+  });
+}
+
+export function useDeleteGrocery() {
+  const household = useHousehold();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await db().from("grocery_items").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: qk.groceries(household.id) }),
+  });
+}
+
+export function useClearChecked() {
+  const household = useHousehold();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const { error } = await db()
+        .from("grocery_items")
+        .delete()
+        .eq("household_id", household.id)
+        .eq("checked", true);
+      if (error) throw error;
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: qk.groceries(household.id) }),
+  });
+}
+
+// ---------------------------------------------------------------- attachments
+
+export function useAttachments(owner: AttachmentOwner | null) {
+  return useQuery({
+    queryKey: owner ? qk.attachments(owner) : ["attachments", "none"],
+    enabled: !!owner,
+    queryFn: async () => {
+      const col = owner!.kind === "purchase" ? "purchase_id" : "warranty_id";
+      const { data, error } = await db().from("attachments").select("*").eq(col, owner!.id).order("created_at");
+      if (error) throw error;
+      return data as Attachment[];
+    },
+  });
+}
+
+/** Short-lived signed URL for a private receipt file. */
+export function useFileUrl(path: string) {
+  return useQuery({
+    queryKey: qk.fileUrl(path),
+    staleTime: 50 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await db().storage.from(RECEIPTS_BUCKET).createSignedUrl(path, 60 * 60);
+      if (error) throw error;
+      return data.signedUrl;
+    },
+  });
+}
+
+async function uploadFiles(householdId: string, userId: string | null, owner: AttachmentOwner, files: File[]) {
+  for (const file of files) {
+    const ext = file.name.split(".").pop() || "jpg";
+    const path = `${householdId}/${owner.kind}s/${owner.id}/${crypto.randomUUID()}.${ext}`;
+    const up = await db().storage.from(RECEIPTS_BUCKET).upload(path, file, { contentType: file.type });
+    if (up.error) throw up.error;
+    const { error } = await db()
+      .from("attachments")
+      .insert({
+        household_id: householdId,
+        [owner.kind === "purchase" ? "purchase_id" : "warranty_id"]: owner.id,
+        storage_path: path,
+        file_name: file.name,
+        mime_type: file.type,
+        created_by: userId,
+      });
+    if (error) throw error;
+  }
+}
+
+export function useDeleteAttachment() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (a: Attachment) => {
+      await db().storage.from(RECEIPTS_BUCKET).remove([a.storage_path]);
+      const { error } = await db().from("attachments").delete().eq("id", a.id);
+      if (error) throw error;
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: ["attachments"] }),
+  });
+}
+
+// ---------------------------------------------------------------- purchases
+
+export function usePurchases() {
+  const household = useHousehold();
+  return useQuery({
+    queryKey: qk.purchases(household.id),
+    queryFn: async () => {
+      const { data, error } = await db()
+        .from("purchases")
+        .select("*")
+        .eq("household_id", household.id)
+        .order("purchased_on", { ascending: false })
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data as Purchase[]).map((p) => ({ ...p, amount: Number(p.amount) }));
+    },
+  });
+}
+
+export type PurchaseInput = Pick<Purchase, "title" | "store" | "purchased_on" | "amount" | "category" | "notes">;
+
+export function useSavePurchase() {
+  const household = useHousehold();
+  const userId = useUserId();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { id?: string; values: PurchaseInput; files: File[] }) => {
+      let id = v.id;
+      if (id) {
+        const { error } = await db().from("purchases").update(v.values).eq("id", id);
+        if (error) throw error;
+      } else {
+        const { data, error } = await db()
+          .from("purchases")
+          .insert({ ...v.values, household_id: household.id, currency: household.currency, created_by: userId })
+          .select("id")
+          .single();
+        if (error) throw error;
+        id = data.id as string;
+      }
+      if (v.files.length) await uploadFiles(household.id, userId, { kind: "purchase", id }, v.files);
+      return id;
+    },
+    onSettled: () => {
+      client.invalidateQueries({ queryKey: qk.purchases(household.id) });
+      client.invalidateQueries({ queryKey: ["attachments"] });
+    },
+  });
+}
+
+export function useDeletePurchase() {
+  const household = useHousehold();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { data } = await db().from("attachments").select("storage_path").eq("purchase_id", id);
+      if (data?.length) await db().storage.from(RECEIPTS_BUCKET).remove(data.map((a) => a.storage_path));
+      const { error } = await db().from("purchases").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: qk.purchases(household.id) }),
+  });
+}
+
+// ---------------------------------------------------------------- warranties
+
+export function useWarranties() {
+  const household = useHousehold();
+  return useQuery({
+    queryKey: qk.warranties(household.id),
+    queryFn: async () => {
+      const { data, error } = await db()
+        .from("warranties")
+        .select("*")
+        .eq("household_id", household.id)
+        .order("end_date", { ascending: true });
+      if (error) throw error;
+      return data as Warranty[];
+    },
+  });
+}
+
+export type WarrantyInput = Pick<
+  Warranty,
+  "product" | "brand" | "serial_number" | "start_date" | "duration_months" | "end_date" | "provider" | "notes" | "purchase_id"
+>;
+
+export function useSaveWarranty() {
+  const household = useHousehold();
+  const userId = useUserId();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { id?: string; values: WarrantyInput; files: File[] }) => {
+      let id = v.id;
+      if (id) {
+        const { error } = await db().from("warranties").update(v.values).eq("id", id);
+        if (error) throw error;
+      } else {
+        const { data, error } = await db()
+          .from("warranties")
+          .insert({ ...v.values, household_id: household.id, created_by: userId })
+          .select("id")
+          .single();
+        if (error) throw error;
+        id = data.id as string;
+      }
+      if (v.files.length) await uploadFiles(household.id, userId, { kind: "warranty", id }, v.files);
+      return id;
+    },
+    onSettled: () => {
+      client.invalidateQueries({ queryKey: qk.warranties(household.id) });
+      client.invalidateQueries({ queryKey: ["attachments"] });
+    },
+  });
+}
+
+export function useDeleteWarranty() {
+  const household = useHousehold();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { data } = await db().from("attachments").select("storage_path").eq("warranty_id", id);
+      if (data?.length) await db().storage.from(RECEIPTS_BUCKET).remove(data.map((a) => a.storage_path));
+      const { error } = await db().from("warranties").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: qk.warranties(household.id) }),
+  });
+}
