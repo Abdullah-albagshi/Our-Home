@@ -1,0 +1,48 @@
+/**
+ * App themes. Colours live in globals.css under [data-theme="<id>"]; this list
+ * drives the picker in Settings and the browser/status-bar colour.
+ */
+export const THEMES = [
+  // swatch: [background, primary, accent] for the picker preview
+  { id: "warm", mode: "light", swatch: ["#faf5ee", "#c4511a", "#e9a23b"] },
+  { id: "beagle", mode: "light", swatch: ["#fffdf6", "#d62828", "#ffd23f"] },
+  { id: "honey", mode: "light", swatch: ["#fff7e3", "#e8a317", "#c8102e"] },
+  { id: "blossom", mode: "light", swatch: ["#fff4f7", "#d6336c", "#8fd3c8"] },
+  { id: "reef", mode: "dark", swatch: ["#071a2c", "#ff7a1a", "#3fb8e8"] },
+  { id: "night", mode: "dark", swatch: ["#0a0d0d", "#14b8a6", "#1c2323"] },
+] as const;
+
+export type ThemeId = (typeof THEMES)[number]["id"];
+export const DEFAULT_THEME: ThemeId = "warm";
+export const THEME_STORAGE_KEY = "theme";
+
+export function themeById(id: string | null | undefined) {
+  return THEMES.find((t) => t.id === id) ?? THEMES.find((t) => t.id === DEFAULT_THEME)!;
+}
+
+/** Sets data-theme, the dark class (for shadcn's dark: variants) and the status-bar colour. */
+export function applyTheme(id: ThemeId) {
+  if (typeof document === "undefined") return;
+  const theme = themeById(id);
+  const root = document.documentElement;
+  root.dataset.theme = theme.id;
+  root.classList.toggle("dark", theme.mode === "dark");
+  root.style.colorScheme = theme.mode;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme.swatch[0]);
+}
+
+export function savedTheme(): ThemeId {
+  const saved = typeof localStorage !== "undefined" ? localStorage.getItem(THEME_STORAGE_KEY) : null;
+  return themeById(saved).id;
+}
+
+/**
+ * Runs in <head> before the page paints, so a saved dark theme doesn't flash
+ * the default light one first. Kept in sync with applyTheme by hand.
+ */
+export const themeBootScript = `(function(){try{
+var t=${JSON.stringify(Object.fromEntries(THEMES.map((t) => [t.id, [t.mode, t.swatch[0]]])))};
+var id=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});if(!t[id])id=${JSON.stringify(DEFAULT_THEME)};
+var r=document.documentElement;r.dataset.theme=id;r.classList.toggle("dark",t[id][0]==="dark");r.style.colorScheme=t[id][0];
+var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t[id][1]);
+}catch(e){}})();`;

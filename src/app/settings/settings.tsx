@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, LogOut, Smartphone, Users } from "lucide-react";
+import { Check, Copy, LogOut, Palette, Smartphone, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -10,10 +10,12 @@ import { signOut, useAuth } from "@/lib/auth";
 import type { AppLocale } from "@/lib/i18n";
 import { useHousehold, useMembers } from "@/lib/queries";
 import { useAppStore } from "@/lib/store";
+import { THEMES } from "@/lib/themes";
+import { cn } from "@/lib/utils";
 
 export default function SettingsPage() {
   const { t } = useTranslation();
-  const { locale, setLocale } = useAppStore();
+  const { locale, setLocale, theme, setTheme } = useAppStore();
   const household = useHousehold();
   const members = useMembers();
   const email = useAuth((s) => s.session?.user.email);
@@ -22,6 +24,44 @@ export default function SettingsPage() {
     <>
       <PageHeader title={t("tabs.settings")} subtitle={email} />
       <div className="grid gap-4">
+        <Card>
+          <CardHeader className="flex items-center gap-2 font-semibold">
+            <Palette className="size-4" /> {t("settings.theme")}
+          </CardHeader>
+          <CardContent>
+            <div role="radiogroup" aria-label={t("settings.theme")} className="grid grid-cols-3 gap-2">
+              {THEMES.map((th) => {
+                const selected = th.id === theme;
+                return (
+                  <button
+                    key={th.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => setTheme(th.id)}
+                    className={cn(
+                      "relative flex flex-col items-center gap-2 rounded-lg border p-3 text-sm transition-colors",
+                      selected ? "border-primary ring-2 ring-primary/40" : "hover:bg-secondary",
+                    )}
+                  >
+                    <span
+                      className="flex h-10 w-full items-center justify-center gap-1 rounded-md border"
+                      style={{ background: th.swatch[0] }}
+                    >
+                      <span className="size-4 rounded-full" style={{ background: th.swatch[1] }} />
+                      <span className="size-4 rounded-full" style={{ background: th.swatch[2] }} />
+                    </span>
+                    {t(`settings.themes.${th.id}`)}
+                    {selected && (
+                      <Check className="absolute end-1.5 top-1.5 size-3.5 rounded-full bg-primary p-0.5 text-primary-foreground" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+
         <Card>
           <CardHeader className="font-semibold">{t("settings.language")}</CardHeader>
           <CardContent>

@@ -36,6 +36,8 @@
     "linkedPurchase": "From purchase: {{title}}"
   },
   "settings": {
+    "theme": "Theme",
+    "themes": { "warm": "Warm", "beagle": "Beagle", "honey": "Honey", "blossom": "Blossom", "reef": "Reef", "night": "Night" },
     "language": "Language", "home": "Home", "members": "Members",
     "shareCode": "Share this code so your family can join:", "install": "Install on your phone",
     "installIos": "On iPhone: open in Safari, tap Share, then “Add to Home Screen”.",
