@@ -3,29 +3,29 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Palette follows episodic (deep navy surfaces, violet primary), mapped onto shadcn tokens. */
+/* Dark neutral surfaces with a teal primary, mapped onto shadcn tokens. */
 :root {
   --radius: 0.75rem;
-  --background: #0b0b12;
-  --foreground: #f2f2f7;
-  --card: #15151f;
-  --card-foreground: #f2f2f7;
-  --popover: #15151f;
-  --popover-foreground: #f2f2f7;
-  --primary: #7c5cff;
-  --primary-foreground: #ffffff;
-  --secondary: #1e1e2b;
-  --secondary-foreground: #f2f2f7;
-  --muted: #1e1e2b;
-  --muted-foreground: #9a9ab0;
-  --accent: #1e1e2b;
-  --accent-foreground: #f2f2f7;
+  --background: #0a0d0d;
+  --foreground: #f1f4f4;
+  --card: #141919;
+  --card-foreground: #f1f4f4;
+  --popover: #141919;
+  --popover-foreground: #f1f4f4;
+  --primary: #14b8a6;
+  --primary-foreground: #04201d;
+  --secondary: #1c2323;
+  --secondary-foreground: #f1f4f4;
+  --muted: #1c2323;
+  --muted-foreground: #95a3a1;
+  --accent: #1c2323;
+  --accent-foreground: #f1f4f4;
   --destructive: #ff5c6c;
   --success: #3ecf8e;
   --warning: #f5a524;
-  --border: #2a2a3a;
-  --input: #2a2a3a;
-  --ring: #7c5cff;
+  --border: #283131;
+  --input: #283131;
+  --ring: #14b8a6;
 }
 
 @theme inline {
