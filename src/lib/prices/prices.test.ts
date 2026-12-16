@@ -174,7 +174,7 @@ describe("milk search", () => {
   it("drops flavoured milk", () => {
     const milk = CATALOG.find((c) => c.id === "milk")!;
     const mk = (name: string): StoreProduct => ({ store: "panda", id: name, name, price: 2, inStock: true, url: "" });
-    const ranked = rankProducts("حليب طازج", [mk("نادك حليب طازج شوكلاته 200مل"), mk("نادك حليب طازج بالمانجو 200مل"), mk("المراعي حليب طازج كامل الدسم 2 لتر")], { exclude: milk.exclude });
+    const ranked = rankProducts("حليب طازج", [mk("نادك حليب طازج شوكلاته 200مل"), mk("نادك حليب طازج بالمانجو 200مل"), mk("نادك حليب طازج بالشوكولا تة 360مل"), mk("المراعي حليب طازج كامل الدسم 2 لتر")], { exclude: milk.exclude });
     expect(ranked.map((p) => p.name)).toEqual(["المراعي حليب طازج كامل الدسم 2 لتر"]);
   });
 });
