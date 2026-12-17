@@ -66,7 +66,7 @@ export function CommonItemsSheet({ existing }: { existing: string[] }) {
 
           <div className="relative shrink-0">
             <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input dir="auto" className="ps-9" placeholder={t("catalog.search")} value={filter} onChange={(e) => setFilter(e.target.value)} />
+            <Input className="ps-9" placeholder={t("catalog.search")} value={filter} onChange={(e) => setFilter(e.target.value)} />
           </div>
 
           {filter.trim().length < 2 && (

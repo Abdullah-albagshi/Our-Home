@@ -3,7 +3,9 @@ import { bestSplit, cheapestStore, storeTotals, type BasketLine } from "./compar
 import { danubeApiUrl, parseDanube } from "./danube";
 import { matchScore, normalizeText, parseSize, rankProducts } from "./match";
 import { parsePanda } from "./panda";
-import { parseTamimiProduct } from "./tamimi";
+import { parseCarrefour, sizeOf } from "./carrefour";
+import { parseLulu } from "./lulu";
+import { parseTamimiProduct, parseTamimiSearch } from "./tamimi";
 import type { StoreProduct } from "./types";
 
 describe("parsePanda", () => {
@@ -188,5 +190,45 @@ describe("catalog pictures", () => {
     expect(used.size).toBeGreaterThan(80);
     expect(itemEmoji(CATALOG.find((c) => c.id === "water")!)).toBe("💧");
     expect(itemEmoji(CATALOG.find((c) => c.id === "eggs")!)).toBe("🥚");
+  });
+});
+
+const flight = (payload: string) => `<script>self.__next_f.push([1,${JSON.stringify(payload)}])</script>`;
+
+describe("more stores", () => {
+  it("reads LuLu's search page and skips unpriced products", () => {
+    const products = [
+      { pk: 625366, name: "لولو بيض أبيض طازج كبير 30 قطعة", price: "17.850", retail_price: "27.250", in_stock: true, absolute_url: "/lulu-white-eggs-large-30-pcs/p/625366/", attributes: { brand: "LuLu", content: "30 pcs", main_ean: "6297000044682" }, productimage_set: [{ image: "https://x/1.jpg" }] },
+      { pk: 1, name: "No price", price: "99999", retail_price: "99999" },
+    ];
+    const out = parseLulu(flight(`5:{"facets":[],"products":${JSON.stringify(products)},"x":1}`), "ar");
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ store: "lulu", price: 17.85, regularPrice: 27.25, size: "30 pcs", url: "https://gcc.luluhypermarket.com/ar-sa/lulu-white-eggs-large-30-pcs/p/625366/" });
+  });
+
+  it("reads Carrefour's product cards", () => {
+    const card = (id: string, name: string, sell: number, marked: number) =>
+      `{"url":"https://cdn.mafrservices.com/sys-master-root/a/${id}_main.jpg?im=Resize=(300,300)","productId":"${id}","productName":"${name}","shopName":"Carrefour","sellingPrice":${sell},"markedPrice":${marked},"currency":"SAR","productUrl":"/mafsau/ar/white-eggs/x/p/${id}"}`;
+    const payload = `[${card("471728", "رحيمة بيض ابيض كبير 30 بيضة", 17.99, 19.75)},${card("9", "القريه بيض أبيض مميز، 30 حبة", 23, 23)},${card("471728", "dup", 1, 1)}]`;
+    const out = parseCarrefour(flight(payload), "ar");
+    expect(out.map((p) => p.id)).toEqual(["471728", "9"]);
+    expect(out[0]).toMatchObject({ price: 17.99, regularPrice: 19.75, url: "https://www.carrefourksa.com/mafsau/ar/white-eggs/x/p/471728" });
+    expect(out[0].image).toContain("471728_main.jpg");
+    expect(out[1].regularPrice).toBeUndefined();
+  });
+
+  it("reads pack sizes from Carrefour names", () => {
+    expect(sizeOf("المراعي حليب طازج كامل الدسم 500 مل")).toBe("500 مل");
+    expect(sizeOf("صحة بيض سوبر × 6")).toBe("6 pcs");
+    expect(sizeOf("صحة بيض كبير 6 حبات")).toBe("6 حبات");
+  });
+  it("reads Tamimi's search results at its branch price", () => {
+    const json = JSON.stringify({ response: { results: [
+      { value: "Eggs Large", data: { id: "211503", url: "https://www.tamimimarkets.com/products/eggs-large-211503", brand: "Al Watania", variant: "30 pcs", price: { V152: 22.5 }, net_price: { V152: 16.99 }, in_stock: { V152: true } } },
+      { value: "Elsewhere only", data: { id: "2", price: { V999: 5 } } },
+    ] } });
+    const out = parseTamimiSearch(json);
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ store: "tamimi", price: 16.99, regularPrice: 22.5, size: "30 pcs", brand: "Al Watania" });
   });
 });

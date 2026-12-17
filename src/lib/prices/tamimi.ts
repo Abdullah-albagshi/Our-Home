@@ -1,11 +1,62 @@
-import type { StoreProduct } from "./types";
+import type { Lang, StoreProduct } from "./types";
 import { fetchText, toNumber } from "./util";
 
 /**
- * Tamimi's search runs in the browser through a third-party search service, so there is
- * no simple search to read. Each product page, though, is rendered on the server with the
- * price in `data-cnstrc-item-*` attributes. The user pastes a product link once per item.
+ * Tamimi's search runs through Constructor.io with the public browser key from its website,
+ * priced for one Tamimi branch (V152). Names come back in English. Product pages are also
+ * rendered on the server with the price in `data-cnstrc-item-*` attributes, for pasted links.
  */
+const CNSTRC_KEY = "key_87HUpZO6lbVJRtwV";
+const BRANCH = "V152";
+
+export function tamimiSearchUrl(q: string): string {
+  const p = new URLSearchParams({ key: CNSTRC_KEY, section: "Products", num_results_per_page: "30", us: BRANCH });
+  for (const f of ["price", "net_price", "in_stock"]) p.append("fmt_options[hidden_fields]", `${f}.${BRANCH}`);
+  return `https://ac.cnstrc.com/search/${encodeURIComponent(q)}?${p}`;
+}
+
+interface CnstrcResult {
+  value: string;
+  data: {
+    id: string;
+    url?: string;
+    brand?: string;
+    variant?: string;
+    image_url?: string;
+    barcode?: string | number;
+    price?: Record<string, number>;
+    net_price?: Record<string, number>;
+    in_stock?: Record<string, boolean>;
+  };
+}
+
+export function parseTamimiSearch(json: string): StoreProduct[] {
+  const results = (JSON.parse(json)?.response?.results ?? []) as CnstrcResult[];
+  const out: StoreProduct[] = [];
+  for (const { value, data: d } of results) {
+    const regular = d.price?.[BRANCH];
+    const price = d.net_price?.[BRANCH] ?? regular;
+    if (price == null || price <= 0) continue;
+    out.push({
+      store: "tamimi",
+      id: d.id,
+      name: value,
+      brand: d.brand,
+      size: d.variant,
+      price,
+      regularPrice: regular && regular > price ? regular : undefined,
+      inStock: d.in_stock?.[BRANCH] !== false,
+      url: d.url ?? "https://www.tamimimarkets.com",
+      image: d.image_url,
+      barcode: d.barcode ? String(d.barcode) : undefined,
+    });
+  }
+  return out;
+}
+
+export async function searchTamimi(q: string, _lang: Lang, en?: string): Promise<StoreProduct[]> {
+  return parseTamimiSearch(await fetchText(tamimiSearchUrl(en || q)));
+}
 export const isTamimiUrl = (u: string) => /^https:\/\/(www\.)?tamimimarkets\.com\/products\/[\w-]+$/.test(u);
 
 function attr(html: string, name: string): string | undefined {

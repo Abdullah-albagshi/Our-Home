@@ -28,7 +28,9 @@ export const qk = {
   todos: (householdId: string) => ["todos", householdId] as const,
 };
 
-export type AttachmentOwner = { kind: "purchase" | "warranty"; id: string };
+export type AttachmentOwner = { kind: "purchase" | "warranty" | "document"; id: string };
+
+const OWNER_COLUMN = { purchase: "purchase_id", warranty: "warranty_id", document: "document_id" } as const;
 
 // ---------------------------------------------------------------- household
 
@@ -319,7 +321,7 @@ export function useAttachments(owner: AttachmentOwner | null) {
     queryKey: owner ? qk.attachments(owner) : ["attachments", "none"],
     enabled: !!owner,
     queryFn: async () => {
-      const col = owner!.kind === "purchase" ? "purchase_id" : "warranty_id";
+      const col = OWNER_COLUMN[owner!.kind];
       const { data, error } = await db().from("attachments").select("*").eq(col, owner!.id).order("created_at");
       if (error) throw error;
       return data as Attachment[];
@@ -340,7 +342,7 @@ export function useFileUrl(path: string) {
   });
 }
 
-async function uploadFiles(householdId: string, userId: string | null, owner: AttachmentOwner, files: File[]) {
+export async function uploadFiles(householdId: string, userId: string | null, owner: AttachmentOwner, files: File[]) {
   for (const file of files) {
     const ext = file.name.split(".").pop() || "jpg";
     const path = `${householdId}/${owner.kind}s/${owner.id}/${crypto.randomUUID()}.${ext}`;
@@ -350,7 +352,7 @@ async function uploadFiles(householdId: string, userId: string | null, owner: At
       .from("attachments")
       .insert({
         household_id: householdId,
-        [owner.kind === "purchase" ? "purchase_id" : "warranty_id"]: owner.id,
+        [OWNER_COLUMN[owner.kind]]: owner.id,
         storage_path: path,
         file_name: file.name,
         mime_type: file.type,

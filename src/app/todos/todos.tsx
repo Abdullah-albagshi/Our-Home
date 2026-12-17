@@ -75,7 +75,6 @@ function TodoDialog({ todo, onClose }: { todo: Todo | null; onClose: () => void 
           <Field label={t("todo.title")} htmlFor="t-title">
             <Input
               id="t-title"
-              dir="auto"
               required
               autoFocus={!todo}
               placeholder={t("todo.titlePlaceholder")}
@@ -122,7 +121,7 @@ function TodoDialog({ todo, onClose }: { todo: Todo | null; onClose: () => void 
             <PriorityPicker value={priority} onChange={setPriority} />
           </Field>
           <Field label={t("todo.notes")} htmlFor="t-notes">
-            <Textarea id="t-notes" dir="auto" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
+            <Textarea id="t-notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </Field>
           {save.error && <p className="text-sm text-destructive">{errorMessage(save.error)}</p>}
           <DialogFooter className="gap-2 sm:justify-between">
@@ -201,7 +200,7 @@ function Row({ todo, names, onOpen }: { todo: Todo; names: Map<string, string>; 
           {todo.title}
         </p>
         {todo.notes && !todo.done && (
-          <p dir="auto" className="line-clamp-2 text-start text-sm text-muted-foreground">
+          <p dir="auto" className="line-clamp-2 text-sm text-muted-foreground">
             {todo.notes}
           </p>
         )}

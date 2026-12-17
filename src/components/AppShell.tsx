@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { ThemeBackdrop, ThemeBadge } from "@/components/ThemeDecor";
 import { OnboardingTour } from "@/components/Onboarding";
 import { useHomeRealtimeSync, useRestockRecurring } from "@/lib/home-queries";
+import { useKitchenRealtimeSync } from "@/lib/kitchen-queries";
 import { syncPush } from "@/lib/push/client";
 import { useHousehold, useRealtimeSync } from "@/lib/queries";
 import { useShoppingPresenceSync } from "@/lib/shopping-presence";
@@ -24,7 +25,7 @@ const TABS = [
     href: "/more",
     key: "tabs.more",
     icon: LayoutGrid,
-    also: ["/warranties", "/bills", "/maintenance", "/budgets", "/history", "/search", "/settings"],
+    also: ["/warranties", "/bills", "/maintenance", "/budgets", "/history", "/search", "/settings", "/pantry", "/meals"],
   },
 ] as const;
 
@@ -36,6 +37,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   useShoppingPresenceSync(household.id);
   useHomeRealtimeSync();
   useRestockRecurring();
+  useKitchenRealtimeSync();
   // Keep this phone's notification subscription (and its language) up to date.
   const locale = useAppStore((s) => s.locale);
   useEffect(() => {

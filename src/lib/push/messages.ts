@@ -90,11 +90,43 @@ export const messages = {
           : `${name} is due in ${days} days`) + (amount ? ` · ${amount}` : ""),
     url: "/bills",
   }),
+  documentExpiring: (l: PushLocale, title: string, holder: string | null, days: number): PushPayload => {
+    const name = holder ? `${title} (${holder})` : title;
+    return {
+      title: l === "ar" ? "🪪 مستند يحتاج تجديد" : "🪪 Document to renew",
+      body:
+        l === "ar"
+          ? days === 0
+            ? `${name} ينتهي اليوم`
+            : days === 1
+              ? `${name} ينتهي غداً`
+              : `${name} ينتهي بعد ${days} يوماً`
+          : days === 0
+            ? `${name} expires today`
+            : days === 1
+              ? `${name} expires tomorrow`
+              : `${name} expires in ${days} days`,
+      url: "/documents",
+    };
+  },
   maintenanceDue: (l: PushLocale, titles: string[]): PushPayload => ({
     title: l === "ar" ? "🔧 صيانة اليوم" : "🔧 Home upkeep due",
     body: list(titles, l),
     url: "/maintenance",
     tag: "maintenance-due",
+  }),
+  pantryExpiring: (l: PushLocale, names: string[], today: boolean): PushPayload => ({
+    title:
+      l === "ar"
+        ? today
+          ? "🥛 أصناف تنتهي اليوم"
+          : "🥛 أصناف تنتهي قريباً"
+        : today
+          ? "🥛 Use these today"
+          : "🥛 Use these soon",
+    body: l === "ar" ? `${list(names, l)} ${today ? "تنتهي صلاحيتها اليوم" : "تنتهي خلال يومين"}` : `${list(names, l)} ${today ? "expire today" : "expire in 2 days"}`,
+    url: "/pantry",
+    tag: "pantry-expiring",
   }),
   test: (l: PushLocale): PushPayload => ({
     title: l === "ar" ? "🔔 الإشعارات تعمل" : "🔔 Notifications are on",

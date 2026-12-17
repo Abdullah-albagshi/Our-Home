@@ -70,7 +70,7 @@ export function AccountSettings() {
             <p className="truncate font-medium" dir="auto">
               {member?.display_name}
             </p>
-            <p className="truncate text-sm text-muted-foreground" dir="ltr">
+            <p className="truncate text-sm text-muted-foreground" dir="auto">
               {email}
             </p>
             {member?.avatar_path && (
@@ -191,7 +191,6 @@ function CredentialDialog({ kind, onClose }: { kind: "password" | "email"; onClo
               <Input
                 id="acc-email"
                 type="email"
-                dir="ltr"
                 autoComplete="email"
                 required
                 value={value}

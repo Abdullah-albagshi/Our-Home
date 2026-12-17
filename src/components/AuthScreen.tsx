@@ -128,7 +128,6 @@ export function AuthScreen() {
       <Input
         id="email"
         type="email"
-        dir="ltr"
         inputMode="email"
         autoComplete="email"
         autoCapitalize="none"

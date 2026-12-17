@@ -99,14 +99,13 @@ function BillDialog({ bill, onClose }: { bill: Bill | null; onClose: () => void 
             </div>
           )}
           <Field label={t("bills.name")} htmlFor="bill-name">
-            <Input id="bill-name" dir="auto" required value={name} onChange={(e) => setName(e.target.value)} />
+            <Input id="bill-name" required value={name} onChange={(e) => setName(e.target.value)} />
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label={t("bills.amount")} htmlFor="bill-amount">
               <Input
                 id="bill-amount"
                 inputMode="decimal"
-                dir="ltr"
                 placeholder={t("bills.varies")}
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
@@ -127,12 +126,11 @@ function BillDialog({ bill, onClose }: { bill: Bill | null; onClose: () => void 
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label={t("bills.provider")} htmlFor="bill-provider">
-              <Input id="bill-provider" dir="auto" value={provider} onChange={(e) => setProvider(e.target.value)} />
+              <Input id="bill-provider" value={provider} onChange={(e) => setProvider(e.target.value)} />
             </Field>
             <Field label={t("purchase.category")} htmlFor="bill-category">
               <Input
                 id="bill-category"
-                dir="auto"
                 list="bill-categories"
                 value={categoryLabel(category, locale, "")}
                 onChange={(e) => setCategory(e.target.value)}
@@ -145,7 +143,7 @@ function BillDialog({ bill, onClose }: { bill: Bill | null; onClose: () => void 
             </Field>
           </div>
           <Field label={t("purchase.notes")} htmlFor="bill-notes">
-            <Textarea id="bill-notes" dir="auto" value={notes} onChange={(e) => setNotes(e.target.value)} />
+            <Textarea id="bill-notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
           </Field>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose}>
@@ -189,7 +187,7 @@ function PayDialog({ bill, onClose }: { bill: Bill; onClose: () => void }) {
             <DialogTitle dir="auto">{t("bills.payTitle", { name: bill.name })}</DialogTitle>
           </DialogHeader>
           <Field label={t("bills.amountPaid")} htmlFor="pay-amount">
-            <Input id="pay-amount" inputMode="decimal" dir="ltr" autoFocus value={amount} onChange={(e) => setAmount(e.target.value)} />
+            <Input id="pay-amount" inputMode="decimal" autoFocus value={amount} onChange={(e) => setAmount(e.target.value)} />
             <p className="text-xs text-muted-foreground">{t("bills.payHint")}</p>
           </Field>
           <DialogFooter>

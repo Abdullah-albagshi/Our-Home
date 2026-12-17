@@ -1,0 +1,27 @@
+import { describe, expect, it } from "vitest";
+import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import { ReceiptSchema } from "./schema";
+
+describe("ReceiptSchema", () => {
+  it("accepts a typical Saudi receipt", () => {
+    const r = ReceiptSchema.parse({
+      store: "بنده",
+      title: "Weekly groceries",
+      date: "2026-12-15",
+      total: 87.5,
+      currency: "SAR",
+      category: "Groceries",
+      items: [{ name: "حليب المراعي ٢ لتر", quantity: 2, unit_price: 11.5, total: 23 }],
+    });
+    expect(r.items[0].total).toBe(23);
+  });
+
+  it("rejects an unknown category", () => {
+    expect(() => ReceiptSchema.parse({ store: null, title: "x", date: null, total: null, currency: null, category: "Toys", items: [] })).toThrow();
+  });
+
+  it("converts to a JSON schema output format", () => {
+    const format = betaZodOutputFormat(ReceiptSchema);
+    expect(format.type).toBe("json_schema");
+  });
+});

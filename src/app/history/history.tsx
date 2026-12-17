@@ -198,7 +198,7 @@ export default function HistoryPage() {
       <div className="mb-3 flex gap-2">
         <div className="relative flex-1">
           <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input dir="auto" className="ps-9" placeholder={t("common.search")} value={f.query} onChange={(e) => set("query", e.target.value)} />
+          <Input className="ps-9" placeholder={t("common.search")} value={f.query} onChange={(e) => set("query", e.target.value)} />
         </div>
         <Button
           type="button"
@@ -220,7 +220,7 @@ export default function HistoryPage() {
               <Select label={t("purchase.category")} value={f.category} onChange={(v) => set("category", v)} options={categories} />
               <label className="col-span-2 grid gap-1.5 text-sm">
                 <span className="text-muted-foreground">{t("history.location")}</span>
-                <Input dir="auto" value={f.location} onChange={(e) => set("location", e.target.value)} />
+                <Input value={f.location} onChange={(e) => set("location", e.target.value)} />
               </label>
             </div>
           )}
@@ -233,11 +233,11 @@ export default function HistoryPage() {
           <div className="grid grid-cols-2 gap-2">
             <label className="grid gap-1.5 text-sm">
               <span className="text-muted-foreground">{t("history.minPrice")}</span>
-              <Input inputMode="decimal" dir="ltr" value={f.min} onChange={(e) => set("min", e.target.value)} />
+              <Input inputMode="decimal" value={f.min} onChange={(e) => set("min", e.target.value)} />
             </label>
             <label className="grid gap-1.5 text-sm">
               <span className="text-muted-foreground">{t("history.maxPrice")}</span>
-              <Input inputMode="decimal" dir="ltr" value={f.max} onChange={(e) => set("max", e.target.value)} />
+              <Input inputMode="decimal" value={f.max} onChange={(e) => set("max", e.target.value)} />
             </label>
           </div>
           <Button type="button" variant="ghost" size="sm" className="justify-self-start" onClick={() => setF({ ...EMPTY, preset: f.preset, from: f.from, to: f.to, query: f.query })}>
@@ -293,7 +293,7 @@ export default function HistoryPage() {
       <li key={item.id} className="flex items-center gap-3 rounded-lg border bg-card px-3 py-2.5">
         <Check className="size-4 shrink-0 text-success" />
         <div className="min-w-0 flex-1">
-          <p dir="auto" className="truncate text-start">
+          <p dir="auto" className="truncate">
             {item.name}
             {item.quantity != null && <span className="text-muted-foreground"> ×{item.quantity}</span>}
           </p>
@@ -317,7 +317,7 @@ export default function HistoryPage() {
           <Receipt className="size-4" />
         </div>
         <div className="min-w-0 flex-1">
-          <p dir="auto" className="truncate text-start font-medium">{p.title}</p>
+          <p dir="auto" className="truncate font-medium">{p.title}</p>
           <p className="flex items-center gap-1 truncate text-xs text-muted-foreground">
             {date}
             {p.store && (

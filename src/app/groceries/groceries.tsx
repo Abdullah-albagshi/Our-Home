@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/AppShell";
+import { BarcodeScanner } from "@/components/BarcodeScanner";
 import { CommonItemsSheet } from "@/components/CommonItemsSheet";
 import { GroceryRow } from "@/components/GroceryRow";
 import { GrocerySuggestions } from "@/components/GrocerySuggestions";
@@ -79,7 +80,7 @@ export default function GroceriesPage() {
       <ShoppingBanner className="mb-3" />
       <form onSubmit={submit} className="sticky top-0 z-10 -mx-4 mb-4 grid gap-2 bg-background/95 px-4 py-2 backdrop-blur">
         <div className="flex gap-2">
-          <Input dir="auto" placeholder={t("grocery.placeholder")} value={name} onChange={(e) => setName(e.target.value)} />
+          <Input placeholder={t("grocery.placeholder")} value={name} onChange={(e) => setName(e.target.value)} />
           <Input
             type="number"
             inputMode="decimal"
@@ -104,6 +105,7 @@ export default function GroceriesPage() {
           <Button type="submit" size="icon-lg" className="shrink-0" aria-label={t("common.add")} disabled={!name.trim()}>
             <Plus />
           </Button>
+          <BarcodeScanner />
         </div>
         {details && (
           <div className="grid gap-2">

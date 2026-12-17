@@ -2,6 +2,7 @@
 
 import {
   CalendarClock,
+  FileBadge,
   ChevronRight,
   PiggyBank,
   Receipt,
@@ -22,7 +23,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { categoryLabel, sameCategory } from "@/lib/categories";
 import { daysUntil, todayISO } from "@/lib/dates";
 import { useFormat } from "@/lib/format";
-import { useBills, useBudgets, useMaintenance } from "@/lib/home-queries";
+import { useBills, useBudgets, useDocuments, useMaintenance } from "@/lib/home-queries";
 import { useGroceries, useMembership, usePurchases, useWarranties } from "@/lib/queries";
 import { budgetLevel, monthKey, monthlyTotals, previousMonthKey, summarizeMonth, type BudgetLevel } from "@/lib/schedule";
 import { useAppStore } from "@/lib/store";
@@ -46,6 +47,7 @@ export default function DashboardPage() {
   const warranties = useWarranties();
   const bills = useBills();
   const maintenance = useMaintenance();
+  const documents = useDocuments();
   const budgets = useBudgets();
 
   const thisMonth = monthKey(todayISO());
@@ -84,8 +86,14 @@ export default function DashboardPage() {
       const d = daysUntil(w.end_date);
       if (d >= -7 && d <= 30) items.push({ id: `w${w.id}`, icon: ShieldAlert, title: w.product, days: d, href: "/warranties" });
     }
+    for (const d of documents.data ?? []) {
+      if (!d.expiry_date) continue;
+      const days = daysUntil(d.expiry_date);
+      if (days >= -30 && days <= Math.max(14, d.remind_days))
+        items.push({ id: `d${d.id}`, icon: FileBadge, title: d.title, days, href: "/documents", detail: d.holder ?? undefined });
+    }
     return items.sort((a, b) => a.days - b.days).slice(0, 6);
-  }, [bills.data, maintenance.data, warranties.data, fmt]);
+  }, [bills.data, maintenance.data, warranties.data, documents.data, fmt]);
 
   const dueLabel = (days: number) =>
     days < 0 ? t("due.overdue", { count: -days }) : days === 0 ? t("due.today") : t("due.inDays", { count: days });

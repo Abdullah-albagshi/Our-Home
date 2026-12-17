@@ -1,11 +1,12 @@
 "use client";
 
-import { Apple, LocateFixed, MapPin, Plus, Receipt, Search, ShieldPlus, Store, Trash2 } from "lucide-react";
+import { Apple, Loader2, LocateFixed, MapPin, Plus, Receipt, ScanText, Search, ShieldPlus, Store, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SavedAttachments, FilePicker } from "@/components/Attachments";
 import { PageHeader } from "@/components/AppShell";
+import { ReceiptItems } from "@/components/ReceiptItems";
 import { Field } from "@/components/Field";
 import { EmptyState, ErrorState, LoadingState } from "@/components/States";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { todayISO } from "@/lib/dates";
 import { useFormat } from "@/lib/format";
 import { useDeletePurchase, usePurchases, useSavePurchase, type PurchaseInput } from "@/lib/queries";
+import { scanReceipt } from "@/lib/receipt/client";
+import { usePurchaseItems, useSavePurchaseItems, type PurchaseItem } from "@/lib/scan-queries";
+import { toast } from "@/lib/toast";
 import type { Purchase } from "@/lib/types";
 import { mapsUrl } from "@/lib/utils";
 
@@ -31,7 +35,20 @@ const empty = (): PurchaseInput => ({
   longitude: null,
 });
 
-function PurchaseDialog({ purchase, open, onClose }: { purchase: Purchase | null; open: boolean; onClose: () => void }) {
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+function PurchaseDialog({
+  purchase,
+  open,
+  onClose,
+  scanFile,
+}: {
+  purchase: Purchase | null;
+  open: boolean;
+  onClose: () => void;
+  /** A receipt photo picked from the list screen: read it as soon as the form opens. */
+  scanFile?: File | null;
+}) {
   const { t } = useTranslation();
   const router = useRouter();
   const save = useSavePurchase();
@@ -42,6 +59,52 @@ function PurchaseDialog({ purchase, open, onClose }: { purchase: Purchase | null
   const set = <K extends keyof PurchaseInput>(k: K, v: PurchaseInput[K]) => setValues((s) => ({ ...s, [k]: v }));
   const [locating, setLocating] = useState(false);
   const [locError, setLocError] = useState<string | null>(null);
+  const savedItems = usePurchaseItems(purchase?.id ?? null);
+  const saveItems = useSavePurchaseItems();
+  // null until the user (or a scan) changes the items; until then the saved ones are shown.
+  const [editedItems, setEditedItems] = useState<PurchaseItem[] | null>(null);
+  const items = editedItems ?? savedItems.data ?? [];
+  const [scanning, setScanning] = useState(false);
+  const scanInput = useRef<HTMLInputElement>(null);
+
+  async function readReceipt(file: File) {
+    setScanning(true);
+    setFiles((f) => (f.includes(file) ? f : [...f, file]));
+    try {
+      const r = await scanReceipt(file);
+      const lines: PurchaseItem[] = r.items.map((i) => ({
+        name: i.name,
+        quantity: i.quantity,
+        unit_price: i.unit_price,
+        total: i.total ?? (i.unit_price != null ? round2(i.unit_price * (i.quantity ?? 1)) : null),
+      }));
+      const total = r.total ?? (lines.length ? round2(lines.reduce((s, i) => s + (i.total ?? 0), 0)) : null);
+      setValues((s) => ({
+        ...s,
+        title: s.title || r.title,
+        store: r.store || s.store,
+        purchased_on: r.date && /^\d{4}-\d{2}-\d{2}$/.test(r.date) && r.date <= todayISO() ? r.date : s.purchased_on,
+        category: r.category || s.category,
+        location_name: s.location_name || r.store || "",
+      }));
+      if (total != null) setAmount(String(total));
+      if (lines.length) setEditedItems(lines);
+      toast.success(t("scan.receiptRead", { count: lines.length }));
+    } catch (err) {
+      toast.error(err);
+    } finally {
+      setScanning(false);
+    }
+  }
+
+  const scanned = useRef(false);
+  useEffect(() => {
+    if (scanFile && !scanned.current) {
+      scanned.current = true;
+      void readReceipt(scanFile);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scanFile]);
 
   function useCurrentLocation() {
     if (!navigator.geolocation) return setLocError(t("purchase.locationUnavailable"));
@@ -67,7 +130,7 @@ function PurchaseDialog({ purchase, open, onClose }: { purchase: Purchase | null
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    await save.mutateAsync({
+    const id = await save.mutateAsync({
       id: purchase?.id,
       values: {
         title: values.title.trim(),
@@ -82,6 +145,7 @@ function PurchaseDialog({ purchase, open, onClose }: { purchase: Purchase | null
       },
       files,
     });
+    if (editedItems) await saveItems.mutateAsync({ purchaseId: id, items: editedItems });
     onClose();
   }
 
@@ -92,8 +156,23 @@ function PurchaseDialog({ purchase, open, onClose }: { purchase: Purchase | null
           <DialogTitle>{purchase ? t("purchase.edit") : t("purchase.new")}</DialogTitle>
         </DialogHeader>
         <form onSubmit={submit} className="grid gap-4">
+          <input
+            ref={scanInput}
+            type="file"
+            accept="image/*,application/pdf"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (f) void readReceipt(f);
+            }}
+          />
+          <Button type="button" variant="secondary" disabled={scanning} onClick={() => scanInput.current?.click()}>
+            {scanning ? <Loader2 className="animate-spin" /> : <ScanText />}
+            {scanning ? t("scan.reading") : t("scan.receipt")}
+          </Button>
           <Field label={t("purchase.title")} htmlFor="p-title">
-            <Input id="p-title" dir="auto" required value={values.title} onChange={(e) => set("title", e.target.value)} />
+            <Input id="p-title" required value={values.title} onChange={(e) => set("title", e.target.value)} />
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label={t("purchase.amount")} htmlFor="p-amount">
@@ -114,17 +193,16 @@ function PurchaseDialog({ purchase, open, onClose }: { purchase: Purchase | null
           </div>
           <div className="grid grid-cols-2 gap-3">
             <Field label={t("purchase.store")} htmlFor="p-store">
-              <Input id="p-store" dir="auto" value={values.store ?? ""} onChange={(e) => set("store", e.target.value)} />
+              <Input id="p-store" value={values.store ?? ""} onChange={(e) => set("store", e.target.value)} />
             </Field>
             <Field label={t("purchase.category")} htmlFor="p-category">
-              <Input id="p-category" dir="auto" value={values.category ?? ""} onChange={(e) => set("category", e.target.value)} />
+              <Input id="p-category" value={values.category ?? ""} onChange={(e) => set("category", e.target.value)} />
             </Field>
           </div>
           <Field label={t("purchase.location")} htmlFor="p-location">
             <div className="flex gap-2">
               <Input
                 id="p-location"
-                dir="auto"
                 placeholder={t("purchase.locationPlaceholder")}
                 value={values.location_name ?? ""}
                 onChange={(e) => set("location_name", e.target.value)}
@@ -163,14 +241,19 @@ function PurchaseDialog({ purchase, open, onClose }: { purchase: Purchase | null
               </p>
             )}
           </Field>
+          <Field label={t("scan.items")}>
+            <ReceiptItems items={items} onChange={setEditedItems} />
+          </Field>
           <Field label={t("purchase.notes")} htmlFor="p-notes">
-            <Textarea id="p-notes" dir="auto" rows={2} value={values.notes ?? ""} onChange={(e) => set("notes", e.target.value)} />
+            <Textarea id="p-notes" rows={2} value={values.notes ?? ""} onChange={(e) => set("notes", e.target.value)} />
           </Field>
           <Field label={t("purchase.receipts")}>
             {purchase && <SavedAttachments owner={{ kind: "purchase", id: purchase.id }} editable />}
             <FilePicker label={t("purchase.addReceipt")} files={files} onChange={setFiles} />
           </Field>
-          {save.error && <p className="text-sm text-destructive">{save.error.message}</p>}
+          {(save.error || saveItems.error) && (
+            <p className="text-sm text-destructive">{(save.error ?? saveItems.error)?.message}</p>
+          )}
           <DialogFooter className="gap-2 sm:justify-between">
             {purchase && (
               <div className="flex gap-2">
@@ -191,7 +274,7 @@ function PurchaseDialog({ purchase, open, onClose }: { purchase: Purchase | null
                 </Button>
               </div>
             )}
-            <Button type="submit" disabled={save.isPending}>
+            <Button type="submit" disabled={save.isPending || saveItems.isPending || scanning}>
               {t("common.save")}
             </Button>
           </DialogFooter>
@@ -207,6 +290,8 @@ export default function PurchasesPage() {
   const { data, isPending, error, refetch } = usePurchases();
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<Purchase | "new" | null>(null);
+  const [scanFile, setScanFile] = useState<File | null>(null);
+  const scanInput = useRef<HTMLInputElement>(null);
 
   const monthKey = todayISO().slice(0, 7);
   const monthTotal = useMemo(
@@ -233,7 +318,7 @@ export default function PurchasesPage() {
       </Card>
       <div className="relative mb-4">
         <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input dir="auto" className="ps-9" placeholder={t("common.search")} value={query} onChange={(e) => setQuery(e.target.value)} />
+        <Input className="ps-9" placeholder={t("common.search")} value={query} onChange={(e) => setQuery(e.target.value)} />
       </div>
 
       {isPending ? (
@@ -255,7 +340,7 @@ export default function PurchasesPage() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-1.5">
-                    <span dir="auto" className="truncate text-start font-medium">{p.title}</span>
+                    <span dir="auto" className="truncate font-medium">{p.title}</span>
                     {p.source === "apple_pay" && (
                       <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-secondary px-1.5 py-0.5 text-[11px] text-muted-foreground">
                         <Apple className="size-3" /> Pay
@@ -285,11 +370,37 @@ export default function PurchasesPage() {
         </ul>
       )}
 
+      <input
+        ref={scanInput}
+        type="file"
+        accept="image/*,application/pdf"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (!f) return;
+          setScanFile(f);
+          setEditing("new");
+        }}
+      />
+      <Button
+        size="icon"
+        variant="secondary"
+        className="fixed end-6 bottom-40 z-30 size-12 rounded-full shadow-lg"
+        aria-label={t("scan.receipt")}
+        title={t("scan.receipt")}
+        onClick={() => scanInput.current?.click()}
+      >
+        <ScanText className="size-5" />
+      </Button>
       <Button
         size="icon"
         className="fixed end-5 bottom-24 z-30 size-14 rounded-full shadow-lg"
         aria-label={t("purchase.new")}
-        onClick={() => setEditing("new")}
+        onClick={() => {
+          setScanFile(null);
+          setEditing("new");
+        }}
       >
         <Plus className="size-6" />
       </Button>
@@ -298,7 +409,11 @@ export default function PurchasesPage() {
           key={editing === "new" ? "new" : editing.id}
           purchase={editing === "new" ? null : editing}
           open
-          onClose={() => setEditing(null)}
+          scanFile={editing === "new" ? scanFile : null}
+          onClose={() => {
+            setEditing(null);
+            setScanFile(null);
+          }}
         />
       )}
     </>

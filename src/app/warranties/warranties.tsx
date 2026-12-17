@@ -72,14 +72,14 @@ function WarrantyDialog({ draft, onClose }: { draft: Draft; onClose: () => void 
         </DialogHeader>
         <form onSubmit={submit} className="grid gap-4">
           <Field label={t("warranty.product")} htmlFor="w-product">
-            <Input id="w-product" dir="auto" required value={product} onChange={(e) => setProduct(e.target.value)} />
+            <Input id="w-product" required value={product} onChange={(e) => setProduct(e.target.value)} />
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label={t("warranty.brand")} htmlFor="w-brand">
-              <Input id="w-brand" dir="auto" value={brand} onChange={(e) => setBrand(e.target.value)} />
+              <Input id="w-brand" value={brand} onChange={(e) => setBrand(e.target.value)} />
             </Field>
             <Field label={t("warranty.serial")} htmlFor="w-serial">
-              <Input id="w-serial" dir="ltr" value={serial} onChange={(e) => setSerial(e.target.value)} />
+              <Input id="w-serial" value={serial} onChange={(e) => setSerial(e.target.value)} />
             </Field>
           </div>
           <Field label={t("warranty.startDate")} htmlFor="w-start">
@@ -104,10 +104,10 @@ function WarrantyDialog({ draft, onClose }: { draft: Draft; onClose: () => void 
             </p>
           )}
           <Field label={t("warranty.provider")} htmlFor="w-provider">
-            <Input id="w-provider" dir="auto" value={provider} onChange={(e) => setProvider(e.target.value)} />
+            <Input id="w-provider" value={provider} onChange={(e) => setProvider(e.target.value)} />
           </Field>
           <Field label={t("warranty.notes")} htmlFor="w-notes">
-            <Textarea id="w-notes" dir="auto" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
+            <Textarea id="w-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </Field>
           <Field label={t("warranty.documents")}>
             {w && <SavedAttachments owner={{ kind: "warranty", id: w.id }} editable />}
@@ -202,7 +202,7 @@ function WarrantiesContent() {
               <ShieldCheck className="size-5" />
             </div>
             <div className="min-w-0 flex-1">
-              <p dir="auto" className="truncate text-start font-medium">
+              <p dir="auto" className="truncate font-medium">
                 {w.product}
                 {w.brand && <span className="text-muted-foreground"> · {w.brand}</span>}
               </p>
