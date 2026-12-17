@@ -1,4 +1,9 @@
 {
+  "update": {
+    "available": "يتوفر إصدار جديد",
+    "description": "اضغط تحديث للحصول على آخر التغييرات.",
+    "action": "تحديث"
+  },
   "appName": "بيتنا",
   "tabs": {
     "groceries": "المقاضي",

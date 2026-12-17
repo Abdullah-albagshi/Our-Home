@@ -1,4 +1,9 @@
 {
+  "update": {
+    "available": "New version available",
+    "description": "Tap Update to get the latest changes.",
+    "action": "Update"
+  },
   "appName": "Our Home",
   "tabs": {
     "groceries": "Groceries",
