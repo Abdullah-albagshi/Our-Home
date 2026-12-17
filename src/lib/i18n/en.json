@@ -166,7 +166,50 @@
     "shareCode": "Share this code so your family can join:",
     "install": "Install on your phone",
     "installIos": "On iPhone: open in Safari, tap Share, then “Add to Home Screen”.",
-    "installAndroid": "On Android: open the browser menu and tap “Install app”."
+    "installAndroid": "On Android: open the browser menu and tap “Install app”.",
+    "customTheme": {
+      "new": "New theme",
+      "edit": "Edit theme",
+      "editNamed": "Edit “{{name}}”",
+      "customize": "Customize {{name}} colours",
+      "copyName": "My {{name}}",
+      "name": "Name",
+      "namePlaceholder": "e.g. Ocean blue",
+      "startFrom": "Start from",
+      "startFromHint": "Picks the starting colours, corner roundness and background doodles.",
+      "colors": {
+        "background": "Background",
+        "card": "Cards",
+        "foreground": "Text",
+        "primary": "Main colour",
+        "accent": "Highlight"
+      },
+      "hints": {
+        "background": "Behind everything",
+        "card": "Lists, boxes and menus",
+        "foreground": "Titles and item names",
+        "primary": "Buttons, tabs and links",
+        "accent": "Tags and selected rows"
+      },
+      "previewTitle": "Milk and bread",
+      "previewFaded": "2 items · added today",
+      "previewTag": "Urgent",
+      "previewLink": "See all",
+      "previewMuted": "Faded text on a soft box",
+      "readability": "Easy to read",
+      "checks": {
+        "text": "Text on background",
+        "textOnCard": "Text on cards",
+        "faded": "Faded text",
+        "button": "Button text",
+        "main": "Main colour on cards"
+      },
+      "fix": "Fix readability",
+      "saved": "Theme saved",
+      "savedFixed": "Theme saved. Some colours were adjusted so text stays readable.",
+      "deleted": "Deleted “{{name}}”",
+      "thisDevice": "Your own themes are saved on this phone."
+    }
   },
   "catalog": {
     "open": "Common items",
