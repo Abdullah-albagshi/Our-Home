@@ -3,7 +3,9 @@
 import {
   CalendarClock,
   ChevronRight,
+  ChartPie,
   Download,
+  FileBadge,
   History,
   PiggyBank,
   Repeat,
@@ -24,8 +26,10 @@ import { Input } from "@/components/ui/input";
 
 const LINKS: { href: string; icon: LucideIcon; key: string }[] = [
   { href: "/warranties", icon: ShieldCheck, key: "tabs.warranties" },
+  { href: "/documents", icon: FileBadge, key: "docs.title" },
   { href: "/bills", icon: CalendarClock, key: "bills.title" },
   { href: "/maintenance", icon: Wrench, key: "maintenance.title" },
+  { href: "/report", icon: ChartPie, key: "report.title" },
   { href: "/budgets", icon: PiggyBank, key: "budgets.title" },
   { href: "/recurring", icon: Repeat, key: "recurring.title" },
   { href: "/history", icon: History, key: "tabs.history" },

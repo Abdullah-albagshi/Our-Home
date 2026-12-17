@@ -26,6 +26,12 @@ export const messages = {
     url: "/groceries",
     tag: "groceries",
   }),
+  shoppingStarted: (l: PushLocale, who: string): PushPayload => ({
+    title: l === "ar" ? `🛒 ${who} يتسوق الحين` : `🛒 ${who} is shopping now`,
+    body: l === "ar" ? "تبي شي؟ أضفه للقائمة الحين ويشوفه مباشرة." : "Need anything? Add it to the list now and it shows up right away.",
+    url: "/groceries",
+    tag: "shopping",
+  }),
   todoAssigned: (l: PushLocale, who: string, title: string, forAnyone: boolean): PushPayload => ({
     title:
       l === "ar"
@@ -84,6 +90,25 @@ export const messages = {
           : `${name} is due in ${days} days`) + (amount ? ` · ${amount}` : ""),
     url: "/bills",
   }),
+  documentExpiring: (l: PushLocale, title: string, holder: string | null, days: number): PushPayload => {
+    const name = holder ? `${title} (${holder})` : title;
+    return {
+      title: l === "ar" ? "🪪 مستند يحتاج تجديد" : "🪪 Document to renew",
+      body:
+        l === "ar"
+          ? days === 0
+            ? `${name} ينتهي اليوم`
+            : days === 1
+              ? `${name} ينتهي غداً`
+              : `${name} ينتهي بعد ${days} يوماً`
+          : days === 0
+            ? `${name} expires today`
+            : days === 1
+              ? `${name} expires tomorrow`
+              : `${name} expires in ${days} days`,
+      url: "/documents",
+    };
+  },
   maintenanceDue: (l: PushLocale, titles: string[]): PushPayload => ({
     title: l === "ar" ? "🔧 صيانة اليوم" : "🔧 Home upkeep due",
     body: list(titles, l),

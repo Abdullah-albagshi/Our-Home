@@ -21,3 +21,9 @@ export interface RecurringGrocery {
   id: string; household_id: string; name: string; quantity: number | null; every_days: number
   next_on: string; active: boolean; created_by: string | null; created_at: string
 }
+
+export interface HomeDocument {
+  id: string; household_id: string; title: string; kind: import("./documents").DocumentKind
+  holder: string | null; number: string | null; issue_date: string | null; expiry_date: string | null
+  remind_days: number; notes: string | null; created_by: string | null; created_at: string
+}
