@@ -35,6 +35,11 @@ describe("countUnread", () => {
     expect(countUnread(messages, reads, "me")).toBe(1);
   });
 
+  it("doesn't count messages deleted for everyone", () => {
+    const withDeleted = [...messages, msg("5", "her", "2026-12-17T10:04:00Z", { body: null, deleted_at: "2026-12-17T10:05:00Z" })];
+    expect(countUnread(withDeleted, [], "me")).toBe(3);
+  });
+
   it("is zero when signed out", () => {
     expect(countUnread(messages, [], null)).toBe(0);
   });

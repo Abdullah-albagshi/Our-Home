@@ -7,7 +7,10 @@ import {
   CheckCheck,
   ChevronLeft,
   Clock,
+  Ban,
   Copy,
+  EyeOff,
+  Pencil,
   ImagePlus,
   Link2,
   ListTodo,
@@ -28,6 +31,7 @@ import { ErrorState, LoadingState } from "@/components/States";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useUserId } from "@/lib/auth";
 import {
@@ -35,7 +39,10 @@ import {
   useChatLive,
   useChatMessages,
   useChatReads,
+  hiddenChatIds,
+  hideChatMessage,
   useDeleteChatMessage,
+  useEditChatMessage,
   useMarkChatRead,
   useSendChat,
   type ChatDraft,
@@ -311,6 +318,11 @@ function Bubble({
           onActions();
         }}
       >
+        {msg.deleted_at && (
+          <p className="flex items-center gap-1.5 text-[15px] italic opacity-70">
+            <Ban className="size-4" /> {mine ? t("chat.youDeleted") : t("chat.deleted")}
+          </p>
+        )}
         <ChatImage msg={msg} onOpen={onOpenImage} />
         <RefChip msg={msg} mine={mine} />
         {msg.body && (
@@ -320,6 +332,7 @@ function Bubble({
         )}
         <Approval msg={msg} mine={mine} names={names} />
         <span className={cn("flex items-center gap-1 justify-self-end text-[11px]", mine ? "opacity-80" : "text-muted-foreground")}>
+          {msg.edited_at && !msg.deleted_at && <span>{t("chat.edited")} ·</span>}
           {time}
           {mine &&
             (msg.status === "sending" ? (
@@ -601,7 +614,10 @@ export default function ChatPage() {
   const [actionsFor, setActionsFor] = useState<ChatMessage | null>(null);
 
   const names = useMemo(() => new Map((members.data ?? []).map((m) => [m.user_id, m.display_name])), [members.data]);
-  const list = useMemo(() => messages.data ?? [], [messages.data]);
+  const [hidden, setHidden] = useState(hiddenChatIds);
+  const list = useMemo(() => (messages.data ?? []).filter((m) => !hidden.has(m.id)), [messages.data, hidden]);
+  const edit = useEditChatMessage();
+  const [editing, setEditing] = useState<{ id: string; body: string; needsText: boolean } | null>(null);
   const latest = [...list].reverse().find((m) => !m.status)?.created_at;
 
   // The newest time any other member has read up to.
@@ -663,6 +679,7 @@ export default function ChatPage() {
           </div>
         ) : (
           <div className="grid gap-2">
+            <p className="justify-self-center px-4 text-center text-xs text-muted-foreground">{t("chat.holdHint")}</p>
             {list.map((m, i) => {
               const prev = list[i - 1];
               const showDay = !prev || new Date(prev.created_at).toDateString() !== new Date(m.created_at).toDateString();
@@ -726,19 +743,81 @@ export default function ChatPage() {
                 <Copy /> {t("chat.copy")}
               </Button>
             )}
-            {actionsFor?.sender === userId && (
+            {actionsFor?.sender === userId && !actionsFor.deleted_at && (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  const m = actionsFor;
+                  setActionsFor(null);
+                  setEditing({
+                    id: m.id,
+                    body: m.body ?? "",
+                    needsText: !m.image_path && !m.grocery_id && !m.todo_id,
+                  });
+                }}
+              >
+                <Pencil /> {t("chat.edit")}
+              </Button>
+            )}
+            <Button
+              variant="secondary"
+              onClick={() => {
+                const m = actionsFor;
+                setActionsFor(null);
+                if (!m) return;
+                hideChatMessage(m.id);
+                setHidden(hiddenChatIds());
+              }}
+            >
+              <EyeOff /> {t("chat.deleteForMe")}
+            </Button>
+            {actionsFor?.sender === userId && !actionsFor.deleted_at && (
               <Button
                 variant="destructive"
                 onClick={() => {
                   const m = actionsFor;
                   setActionsFor(null);
-                  if (m) del.mutate(m, { onError: (e) => toast.error(e) });
+                  if (m && confirm(t("chat.confirmUnsend"))) del.mutate(m, { onError: (e) => toast.error(e) });
                 }}
               >
                 <Trash2 /> {t("chat.unsend")}
               </Button>
             )}
           </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("chat.editTitle")}</DialogTitle>
+          </DialogHeader>
+          <form
+            className="grid gap-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!editing || (editing.needsText && !editing.body.trim())) return;
+              edit.mutate({ id: editing.id, body: editing.body }, { onError: (err) => toast.error(err) });
+              setEditing(null);
+            }}
+          >
+            <Textarea
+              autoFocus
+              rows={3}
+              maxLength={4000}
+              placeholder={t("chat.placeholder")}
+              value={editing?.body ?? ""}
+              onChange={(e) => setEditing((x) => (x ? { ...x, body: e.target.value } : x))}
+            />
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={() => setEditing(null)}>
+                {t("common.cancel")}
+              </Button>
+              <Button type="submit" disabled={!!editing?.needsText && !editing.body.trim()}>
+                {t("common.save")}
+              </Button>
+            </div>
+          </form>
         </DialogContent>
       </Dialog>
     </div>

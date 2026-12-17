@@ -133,7 +133,8 @@ export async function POST(request: Request) {
           .from("chat_messages")
           .select("id", { count: "exact", head: true })
           .eq("household_id", householdId)
-          .neq("sender", recipient);
+          .neq("sender", recipient)
+          .is("deleted_at", null);
         if (read?.last_read_at) unread = unread.gt("created_at", read.last_read_at);
         const { count } = await unread;
         const r = await sendPush(admin, userSubs, (l) => ({
