@@ -1,7 +1,6 @@
 "use client";
 
-import { ArrowLeft, Check, ExternalLink, ListChecks, Loader2, Scale, ShoppingCart, Sparkles, Trophy } from "lucide-react";
-import Link from "next/link";
+import { Check, ExternalLink, ListChecks, Loader2, Scale, ShoppingCart, Sparkles, Trophy } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/AppShell";
@@ -72,17 +71,7 @@ export function ComparePage() {
 
   return (
     <>
-      <PageHeader
-        title={t("compare.title")}
-        subtitle={t("compare.subtitle")}
-        action={
-          <Button variant="ghost" size="icon" asChild aria-label={t("compare.back")}>
-            <Link href="/groceries">
-              <ArrowLeft className="rtl:rotate-180" />
-            </Link>
-          </Button>
-        }
-      />
+      <PageHeader back="/groceries" title={t("compare.title")} subtitle={t("compare.subtitle")} />
 
       {groceries.isPending ? (
         <LoadingState />

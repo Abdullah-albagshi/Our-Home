@@ -332,6 +332,16 @@
     "widget3": "Long-press the Home Screen → Edit → Add Widget → Scriptable. Pick a size (large shows the most).",
     "widget4": "Long-press the widget → Edit Widget → Script: choose the one you pasted. It also works as a Lock Screen widget."
   },
+  "finish": {
+    "title": "Groceries",
+    "heading": "Finish shopping",
+    "intro": "Save this trip as a purchase so it counts in your budget ({{count}} items with prices). The list is cleared either way.",
+    "addToPurchases": "Add to purchases and budget",
+    "alreadyLogged": "Already logged today: {{what}}. Leave this off if that's the same trip, so it isn't counted twice.",
+    "storePlaceholder": "e.g. Panda",
+    "saveAndClear": "Save and clear",
+    "saved": "Saved to purchases"
+  },
   "todo": {
     "new": "New to-do",
     "edit": "Edit to-do",
@@ -761,5 +771,36 @@
     "money": "Money",
     "home": "Home & documents",
     "app": "App"
+  },
+  "ph": {
+    "billName": "e.g. Electricity",
+    "billProvider": "e.g. Saudi Electricity",
+    "category": "e.g. Utilities",
+    "notes": "Anything worth remembering",
+    "amount": "0.00",
+    "docTitle": "e.g. Passport",
+    "docNumber": "e.g. A12345678",
+    "location": "e.g. Riyadh",
+    "minPrice": "0",
+    "maxPrice": "Any",
+    "maintTitle": "e.g. Change the AC filter",
+    "count": "3",
+    "area": "e.g. Kitchen",
+    "dishName": "e.g. Kabsa",
+    "pantryName": "e.g. Rice",
+    "qty": "1",
+    "purchaseTitle": "e.g. Vacuum cleaner",
+    "store": "e.g. eXtra",
+    "product": "e.g. Washing machine",
+    "brand": "e.g. Samsung",
+    "serial": "e.g. SN123456",
+    "warrantyProvider": "e.g. the store or the brand's agent",
+    "yourName": "Your name",
+    "email": "name@example.com",
+    "password": "Your password",
+    "newPassword": "At least 8 characters",
+    "confirmPassword": "Type it again",
+    "joinCode": "ABC123",
+    "homeName": "Home name"
   }
 }

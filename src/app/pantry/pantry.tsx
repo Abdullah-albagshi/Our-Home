@@ -130,7 +130,7 @@ function ItemDialog({ item, onClose }: { item: PantryItem | null; onClose: () =>
           </DialogHeader>
           <Field label={t("pantry.name")} htmlFor="p-name">
             <Input
-              id="p-name"
+              id="p-name" placeholder={t("ph.pantryName")}
               required
               autoComplete="off"
               value={name}
@@ -153,7 +153,7 @@ function ItemDialog({ item, onClose }: { item: PantryItem | null; onClose: () =>
           )}
           <div className="grid grid-cols-2 gap-3">
             <Field label={t("pantry.quantity")} htmlFor="p-qty">
-              <Input id="p-qty" inputMode="decimal" className="text-center" value={qty} onChange={(e) => setQty(e.target.value)} />
+              <Input id="p-qty" placeholder={t("ph.qty")} inputMode="decimal" className="text-center" value={qty} onChange={(e) => setQty(e.target.value)} />
             </Field>
             <Field label={t("pantry.unit")} htmlFor="p-unit">
               <Input
@@ -185,7 +185,7 @@ function ItemDialog({ item, onClose }: { item: PantryItem | null; onClose: () =>
             />
           </Field>
           <Field label={t("purchase.notes")} htmlFor="p-notes">
-            <Textarea id="p-notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
+            <Textarea id="p-notes" placeholder={t("ph.notes")} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </Field>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose}>

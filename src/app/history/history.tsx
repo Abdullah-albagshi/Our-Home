@@ -153,7 +153,7 @@ export default function HistoryPage() {
 
   return (
     <>
-      <PageHeader title={t("tabs.history")} />
+      <PageHeader back="/more" title={t("tabs.history")} />
 
       <Tabs value={kind} onValueChange={(v) => setKind(v as Kind)} className="mb-3">
         <TabsList className="w-full">
@@ -220,7 +220,7 @@ export default function HistoryPage() {
               <Select label={t("purchase.category")} value={f.category} onChange={(v) => set("category", v)} options={categories} />
               <label className="col-span-2 grid gap-1.5 text-sm">
                 <span className="text-muted-foreground">{t("history.location")}</span>
-                <Input value={f.location} onChange={(e) => set("location", e.target.value)} />
+                <Input value={f.location} placeholder={t("ph.location")} onChange={(e) => set("location", e.target.value)} />
               </label>
             </div>
           )}
@@ -233,11 +233,11 @@ export default function HistoryPage() {
           <div className="grid grid-cols-2 gap-2">
             <label className="grid gap-1.5 text-sm">
               <span className="text-muted-foreground">{t("history.minPrice")}</span>
-              <Input inputMode="decimal" value={f.min} onChange={(e) => set("min", e.target.value)} />
+              <Input inputMode="decimal" value={f.min} placeholder={t("ph.minPrice")} onChange={(e) => set("min", e.target.value)} />
             </label>
             <label className="grid gap-1.5 text-sm">
               <span className="text-muted-foreground">{t("history.maxPrice")}</span>
-              <Input inputMode="decimal" value={f.max} onChange={(e) => set("max", e.target.value)} />
+              <Input inputMode="decimal" value={f.max} placeholder={t("ph.maxPrice")} onChange={(e) => set("max", e.target.value)} />
             </label>
           </div>
           <Button type="button" variant="ghost" size="sm" className="justify-self-start" onClick={() => setF({ ...EMPTY, preset: f.preset, from: f.from, to: f.to, query: f.query })}>

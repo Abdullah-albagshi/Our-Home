@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/AppShell";
 import { BarcodeScanner } from "@/components/BarcodeScanner";
 import { CommonItemsSheet } from "@/components/CommonItemsSheet";
+import { FinishShoppingDialog } from "@/components/FinishShoppingDialog";
 import { GroceryRow } from "@/components/GroceryRow";
 import { GrocerySuggestions } from "@/components/GrocerySuggestions";
 import { PriorityPicker } from "@/components/Priority";
@@ -38,6 +39,7 @@ export default function GroceriesPage() {
   const [note, setNote] = useState("");
   const [priority, setPriority] = useState<Priority>(1);
   const [details, setDetails] = useState(false);
+  const [finishing, setFinishing] = useState(false);
   const hasDetails = Boolean(qty || note || priority !== 1);
 
   function submit(e: React.FormEvent) {
@@ -152,7 +154,9 @@ export default function GroceriesPage() {
                     </span>
                   )}
                 </h2>
-                <Button variant="ghost" size="sm" onClick={() => clear.mutate()} disabled={clear.isPending}>
+                <Button variant="ghost" size="sm" onClick={() => (priced.length ? setFinishing(true) : clear.mutate())}
+                  disabled={clear.isPending}
+                >
                   {t("grocery.clearChecked")}
                 </Button>
               </div>
@@ -165,6 +169,7 @@ export default function GroceriesPage() {
           )}
         </div>
       )}
+      {finishing && <FinishShoppingDialog items={done} onClose={() => setFinishing(false)} />}
     </>
   );
 }

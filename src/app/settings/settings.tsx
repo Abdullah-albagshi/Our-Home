@@ -23,7 +23,7 @@ export default function SettingsPage() {
 
   return (
     <>
-      <PageHeader title={t("tabs.settings")} subtitle={email} />
+      <PageHeader back="/more" title={t("tabs.settings")} subtitle={email} />
       <div className="grid gap-4">
         <AccountSettings />
 

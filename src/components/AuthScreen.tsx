@@ -126,7 +126,7 @@ export function AuthScreen() {
   const emailField = (
     <Field label={t("auth.email")} htmlFor="email">
       <Input
-        id="email"
+        id="email" placeholder={t("ph.email")}
         type="email"
         inputMode="email"
         autoComplete="email"
@@ -188,14 +188,14 @@ export function AuthScreen() {
               {mode === "forgot" && <p className="text-sm text-muted-foreground">{t("auth.forgotIntro")}</p>}
               {mode === "signup" && (
                 <Field label={t("auth.name")} htmlFor="name">
-                  <Input id="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+                  <Input id="name" placeholder={t("ph.yourName")} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
                 </Field>
               )}
               {emailField}
               {(mode === "signin" || mode === "signup") && (
                 <Field label={t("auth.password")} htmlFor="password">
                   <PasswordInput
-                    id="password"
+                    id="password" placeholder={t(mode === "signup" ? "ph.newPassword" : "ph.password")}
                     minLength={mode === "signup" ? 8 : 6}
                     autoComplete={mode === "signin" ? "current-password" : "new-password"}
                     required
@@ -271,7 +271,7 @@ export function NewPasswordScreen() {
             </h2>
             <Field label={t("auth.newPassword")} htmlFor="new-password">
               <PasswordInput
-                id="new-password"
+                id="new-password" placeholder={t("ph.newPassword")}
                 autoComplete="new-password"
                 minLength={8}
                 required
@@ -282,7 +282,7 @@ export function NewPasswordScreen() {
             </Field>
             <Field label={t("auth.confirmPassword")} htmlFor="confirm-password">
               <PasswordInput
-                id="confirm-password"
+                id="confirm-password" placeholder={t("ph.confirmPassword")}
                 autoComplete="new-password"
                 minLength={8}
                 required
