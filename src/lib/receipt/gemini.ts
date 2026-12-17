@@ -16,7 +16,8 @@ export class ScanError extends Error {
 
 /** The receipt schema as plain JSON Schema for Gemini's structured output (no $schema key). */
 export function geminiSchema(): Record<string, unknown> {
-  const { $schema: _ignored, ...schema } = z.toJSONSchema(ReceiptSchema) as Record<string, unknown>;
+  const schema = z.toJSONSchema(ReceiptSchema) as Record<string, unknown>;
+  delete schema.$schema;
   return schema;
 }
 
