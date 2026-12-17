@@ -4,6 +4,7 @@ import { MoreVertical, Pencil, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Field } from "@/components/Field";
+import { PriorityPicker, PriorityTag } from "@/components/Priority";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -14,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { parseAmount } from "@/lib/amount";
 import { useFormat } from "@/lib/format";
 import { matchCatalog } from "@/lib/grocery-catalog";
@@ -64,13 +66,15 @@ function EditDialog({ item, onClose }: { item: GroceryItem; onClose: () => void 
   const [name, setName] = useState(item.name);
   const [qty, setQty] = useState(item.quantity != null ? String(item.quantity) : "");
   const [price, setPrice] = useState(item.price != null ? String(item.price) : "");
+  const [note, setNote] = useState(item.note ?? "");
+  const [priority, setPriority] = useState(item.priority ?? 1);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const quantity = readPrice(qty);
     const p = readPrice(price);
     if (!name.trim() || quantity === undefined || p === undefined) return;
-    update.mutate({ id: item.id, name: name.trim(), quantity, price: p });
+    update.mutate({ id: item.id, name: name.trim(), quantity, price: p, note: note.trim() || null, priority });
     onClose();
   }
 
@@ -92,6 +96,19 @@ function EditDialog({ item, onClose }: { item: GroceryItem; onClose: () => void 
               <Input id="g-price" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />
             </Field>
           </div>
+          <Field label={t("priority.label")}>
+            <PriorityPicker value={priority} onChange={setPriority} />
+          </Field>
+          <Field label={t("grocery.note")} htmlFor="g-note">
+            <Textarea
+              id="g-note"
+              dir="auto"
+              rows={2}
+              placeholder={t("grocery.notePlaceholder")}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </Field>
           <DialogFooter>
             <Button type="submit" disabled={!name.trim()}>
               {t("common.save")}
@@ -171,6 +188,7 @@ export function GroceryRow({ item, names }: { item: GroceryItem; names: Map<stri
       <div
         className={cn(
           "relative flex touch-pan-y items-center gap-3 rounded-lg border bg-card px-3 py-2.5",
+          item.priority === 2 && !item.checked && "border-s-4 border-s-destructive",
           !dragging && "transition-transform duration-200",
         )}
         style={{ transform: dx ? `translateX(${dx}px)` : undefined }}
@@ -186,7 +204,13 @@ export function GroceryRow({ item, names }: { item: GroceryItem; names: Map<stri
             {item.name}
             {item.quantity != null && <span className="text-muted-foreground"> ×{item.quantity}</span>}
           </p>
+          {item.note && !item.checked && (
+            <p dir="auto" className="line-clamp-2 text-start text-sm text-muted-foreground">
+              {item.note}
+            </p>
+          )}
           <p className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
+            {!item.checked && <PriorityTag priority={item.priority ?? 1} />}
             {item.price != null && !item.checked && (
               <span className="font-medium text-foreground">{fmt.money(Number(item.price))}</span>
             )}

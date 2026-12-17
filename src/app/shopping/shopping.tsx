@@ -5,11 +5,13 @@ import Link from "next/link";
 import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/AppShell";
+import { PriorityTag } from "@/components/Priority";
 import { ShoppingBanner } from "@/components/ShoppingBanner";
 import { EmptyState, ErrorState, LoadingState } from "@/components/States";
 import { Button } from "@/components/ui/button";
 import { useFormat } from "@/lib/format";
 import { matchCatalog } from "@/lib/grocery-catalog";
+import { sortByPriority } from "@/lib/priority";
 import { notifyHousehold } from "@/lib/push/client";
 import { useGroceries, useMemberNames, useToggleGrocery } from "@/lib/queries";
 import { emojiFor, groupByAisle } from "@/lib/shopping";
@@ -96,6 +98,7 @@ function ShopRow({ item, names }: { item: GroceryItem; names: Map<string, string
             {item.name}
             {item.quantity != null && <span className="text-muted-foreground"> ×{item.quantity}</span>}
           </span>
+          {!item.checked && item.priority === 2 && <PriorityTag priority={2} className="text-sm" />}
           {(item.note || boughtBy) && (
             <span dir="auto" className="block text-sm text-muted-foreground">
               {boughtBy ? t("shopping.boughtBy", { name: boughtBy }) : item.note}
@@ -119,7 +122,8 @@ export default function ShoppingPage() {
   useWakeLock();
   useAnnounceShopping();
 
-  const open = useMemo(() => data?.filter((i) => !i.checked) ?? [], [data]);
+  // Urgent items first inside each aisle.
+  const open = useMemo(() => sortByPriority(data?.filter((i) => !i.checked) ?? []), [data]);
   const done = useMemo(() => data?.filter((i) => i.checked) ?? [], [data]);
   const aisles = useMemo(() => groupByAisle(open), [open]);
   const total = (data?.length ?? 0) || 1;

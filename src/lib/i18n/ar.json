@@ -93,7 +93,10 @@
     "bought": "تم شراؤه ({{count}})",
     "addedBy": "أضافه {{name}}",
     "price": "السعر",
-    "total": "المجموع {{amount}}"
+    "total": "المجموع {{amount}}",
+    "note": "ملاحظة",
+    "notePlaceholder": "مثلاً: الحجم الكبير، قليل الدسم",
+    "details": "إضافة ملاحظة أو أهمية"
   },
   "purchase": {
     "new": "مشتريات جديدة",
@@ -357,10 +360,6 @@
     "nextWeek": "بعد أسبوع",
     "assignee": "على مين",
     "anyone": "أي أحد",
-    "priority": "الأهمية",
-    "low": "منخفضة",
-    "normal": "عادية",
-    "high": "عالية",
     "filterOpen": "المطلوب",
     "filterMine": "مهامي",
     "filterDone": "المنجزة",
@@ -389,6 +388,12 @@
     "emptyDoneSubtitle": "المهام المنجزة تظهر هنا.",
     "clearDone": "مسح المنجزة",
     "clearDoneConfirm": "حذف كل المهام المنجزة؟"
+  },
+  "priority": {
+    "label": "الأهمية",
+    "high": "عاجل",
+    "normal": "عادي",
+    "low": "غير مستعجل"
   },
   "notify": {
     "title": "الإشعارات",

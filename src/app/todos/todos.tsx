@@ -1,10 +1,11 @@
 "use client";
 
-import { CalendarDays, Flag, ListTodo, Plus, Trash2, UserRound } from "lucide-react";
+import { CalendarDays, ListTodo, Plus, Trash2, UserRound } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/AppShell";
 import { Field } from "@/components/Field";
+import { PriorityPicker, PriorityTag } from "@/components/Priority";
 import { EmptyState, ErrorState, LoadingState } from "@/components/States";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -116,14 +117,8 @@ function TodoDialog({ todo, onClose }: { todo: Todo | null; onClose: () => void 
               )}
             </div>
           </Field>
-          <Field label={t("todo.priority")}>
-            <Tabs value={String(priority)} onValueChange={(v) => setPriority(Number(v) as TodoPriority)}>
-              <TabsList className="w-full">
-                <TabsTrigger value="0">{t("todo.low")}</TabsTrigger>
-                <TabsTrigger value="1">{t("todo.normal")}</TabsTrigger>
-                <TabsTrigger value="2">{t("todo.high")}</TabsTrigger>
-              </TabsList>
-            </Tabs>
+          <Field label={t("priority.label")}>
+            <PriorityPicker value={priority} onChange={setPriority} />
           </Field>
           <Field label={t("todo.notes")} htmlFor="t-notes">
             <Textarea id="t-notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
@@ -185,7 +180,12 @@ function Row({ todo, names, onOpen }: { todo: Todo; names: Map<string, string>; 
   const who = todo.assignee ? names.get(todo.assignee) : null;
   const doneBy = todo.done_by ? names.get(todo.done_by) : null;
   return (
-    <li className="flex items-start gap-3 rounded-lg border bg-card px-3 py-3">
+    <li
+      className={cn(
+        "flex items-start gap-3 rounded-lg border bg-card px-3 py-3",
+        todo.priority === 2 && !todo.done && "border-s-4 border-s-destructive",
+      )}
+    >
       <Checkbox
         className="mt-0.5 size-5"
         checked={todo.done}
@@ -197,7 +197,6 @@ function Row({ todo, names, onOpen }: { todo: Todo; names: Map<string, string>; 
           dir="auto"
           className={cn("text-start font-medium break-words", todo.done && "text-muted-foreground line-through")}
         >
-          {todo.priority === 2 && !todo.done && <Flag className="me-1 inline size-4 fill-destructive text-destructive" />}
           {todo.title}
         </p>
         {todo.notes && !todo.done && (
@@ -215,7 +214,7 @@ function Row({ todo, names, onOpen }: { todo: Todo; names: Map<string, string>; 
                 <UserRound className="size-3.5" />
                 <span dir="auto">{who ?? t("todo.anyone")}</span>
               </span>
-              {todo.priority === 0 && <span>{t("todo.low")}</span>}
+              <PriorityTag priority={todo.priority} />
             </>
           )}
         </p>

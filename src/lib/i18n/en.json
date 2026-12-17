@@ -93,7 +93,10 @@
     "bought": "Bought ({{count}})",
     "addedBy": "Added by {{name}}",
     "price": "Price",
-    "total": "Total {{amount}}"
+    "total": "Total {{amount}}",
+    "note": "Note",
+    "notePlaceholder": "e.g. the big pack, low-fat",
+    "details": "Add note or priority"
   },
   "purchase": {
     "new": "New purchase",
@@ -337,10 +340,6 @@
     "nextWeek": "In a week",
     "assignee": "Who",
     "anyone": "Anyone",
-    "priority": "Priority",
-    "low": "Low",
-    "normal": "Normal",
-    "high": "High",
     "filterOpen": "To do",
     "filterMine": "Mine",
     "filterDone": "Done",
@@ -357,6 +356,12 @@
     "emptyDoneSubtitle": "Ticked to-dos show up here.",
     "clearDone": "Clear finished",
     "clearDoneConfirm": "Delete all finished to-dos?"
+  },
+  "priority": {
+    "label": "Priority",
+    "high": "Urgent",
+    "normal": "Normal",
+    "low": "Whenever"
   },
   "notify": {
     "title": "Notifications",
