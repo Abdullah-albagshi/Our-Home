@@ -96,7 +96,8 @@
     "total": "Total {{amount}}",
     "note": "Note",
     "notePlaceholder": "e.g. the big pack, low-fat",
-    "details": "Add note or priority"
+    "details": "Add note or priority",
+    "detailsShort": "Details"
   },
   "purchase": {
     "new": "New purchase",
@@ -748,6 +749,13 @@
     "notFound": "Not found, type a name and it'll be remembered",
     "again": "Scan again",
     "addToList": "Add to list",
-    "added": "Added {{name}}"
+    "added": "Added {{name}}",
+    "barcodeShort": "Scan"
+  },
+  "moreMenu": {
+    "food": "Shopping & food",
+    "money": "Money",
+    "home": "Home & documents",
+    "app": "App"
   }
 }

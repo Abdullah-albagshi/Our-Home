@@ -11,6 +11,7 @@ import {
   PiggyBank,
   Refrigerator,
   Repeat,
+  Scale,
   Search,
   Settings,
   ShieldCheck,
@@ -26,19 +27,61 @@ import { ExportDialog } from "@/components/ExportDialog";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
-const LINKS: { href: string; icon: LucideIcon; key: string }[] = [
-  { href: "/warranties", icon: ShieldCheck, key: "tabs.warranties" },
-  { href: "/documents", icon: FileBadge, key: "docs.title" },
-  { href: "/bills", icon: CalendarClock, key: "bills.title" },
-  { href: "/maintenance", icon: Wrench, key: "maintenance.title" },
-  { href: "/report", icon: ChartPie, key: "report.title" },
-  { href: "/budgets", icon: PiggyBank, key: "budgets.title" },
-  { href: "/recurring", icon: Repeat, key: "recurring.title" },
-  { href: "/pantry", icon: Refrigerator, key: "pantry.title" },
-  { href: "/meals", icon: CookingPot, key: "meals.title" },
-  { href: "/history", icon: History, key: "tabs.history" },
-  { href: "/settings", icon: Settings, key: "tabs.settings" },
+type Item = { href: string; icon: LucideIcon; key: string };
+
+const SECTIONS: { key: string; items: Item[] }[] = [
+  {
+    key: "moreMenu.food",
+    items: [
+      { href: "/pantry", icon: Refrigerator, key: "pantry.title" },
+      { href: "/meals", icon: CookingPot, key: "meals.title" },
+      { href: "/recurring", icon: Repeat, key: "recurring.title" },
+      { href: "/compare", icon: Scale, key: "compare.title" },
+    ],
+  },
+  {
+    key: "moreMenu.money",
+    items: [
+      { href: "/report", icon: ChartPie, key: "report.title" },
+      { href: "/budgets", icon: PiggyBank, key: "budgets.title" },
+      { href: "/bills", icon: CalendarClock, key: "bills.title" },
+      { href: "/history", icon: History, key: "tabs.history" },
+    ],
+  },
+  {
+    key: "moreMenu.home",
+    items: [
+      { href: "/warranties", icon: ShieldCheck, key: "tabs.warranties" },
+      { href: "/documents", icon: FileBadge, key: "docs.title" },
+      { href: "/maintenance", icon: Wrench, key: "maintenance.title" },
+    ],
+  },
 ];
+
+const ROW = "flex w-full items-center gap-3 px-4 py-3 text-start transition-colors hover:bg-secondary active:bg-secondary";
+
+function RowContent({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
+  return (
+    <>
+      <span className="rounded-lg bg-primary/12 p-2 text-primary">
+        <Icon className="size-4" />
+      </span>
+      <span className="flex-1">{label}</span>
+      <ChevronRight className="size-4 text-muted-foreground rtl:rotate-180" />
+    </>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="grid gap-1.5">
+      <h2 className="px-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">{title}</h2>
+      <Card className="gap-0 py-1">
+        <ul className="divide-y">{children}</ul>
+      </Card>
+    </section>
+  );
+}
 
 export default function MorePage() {
   const { t } = useTranslation();
@@ -67,34 +110,31 @@ export default function MorePage() {
           onFocus={() => !q && router.prefetch("/search")}
         />
       </form>
-      <Card className="gap-0 py-1">
-        <ul className="divide-y">
-          {LINKS.map(({ href, icon: Icon, key }) => (
-            <li key={href}>
-              <Link href={href} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-secondary active:bg-secondary">
-                <span className="rounded-lg bg-primary/12 p-2 text-primary">
-                  <Icon className="size-4" />
-                </span>
-                <span className="flex-1">{t(key)}</span>
-                <ChevronRight className="size-4 text-muted-foreground rtl:rotate-180" />
-              </Link>
-            </li>
-          ))}
+      <div className="grid gap-5">
+        {SECTIONS.map((section) => (
+          <Section key={section.key} title={t(section.key)}>
+            {section.items.map(({ href, icon, key }) => (
+              <li key={href}>
+                <Link href={href} className={ROW}>
+                  <RowContent icon={icon} label={t(key)} />
+                </Link>
+              </li>
+            ))}
+          </Section>
+        ))}
+        <Section title={t("moreMenu.app")}>
           <li>
-            <button
-              type="button"
-              onClick={() => setExporting(true)}
-              className="flex w-full items-center gap-3 px-4 py-3 text-start transition-colors hover:bg-secondary"
-            >
-              <span className="rounded-lg bg-primary/12 p-2 text-primary">
-                <Download className="size-4" />
-              </span>
-              <span className="flex-1">{t("export.title")}</span>
-              <ChevronRight className="size-4 text-muted-foreground rtl:rotate-180" />
+            <Link href="/settings" className={ROW}>
+              <RowContent icon={Settings} label={t("tabs.settings")} />
+            </Link>
+          </li>
+          <li>
+            <button type="button" onClick={() => setExporting(true)} className={ROW}>
+              <RowContent icon={Download} label={t("export.title")} />
             </button>
           </li>
-        </ul>
-      </Card>
+        </Section>
+      </div>
       <ExportDialog open={exporting} onClose={() => setExporting(false)} />
     </>
   );

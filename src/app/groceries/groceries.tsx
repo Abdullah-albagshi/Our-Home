@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, NotebookPen, Plus, Scale, ShoppingBasket, ShoppingCart } from "lucide-react";
+import { Check, Plus, Scale, ShoppingBasket, ShoppingCart, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -38,6 +38,7 @@ export default function GroceriesPage() {
   const [note, setNote] = useState("");
   const [priority, setPriority] = useState<Priority>(1);
   const [details, setDetails] = useState(false);
+  const hasDetails = Boolean(qty || note || priority !== 1);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -81,46 +82,50 @@ export default function GroceriesPage() {
       <form onSubmit={submit} className="sticky top-0 z-10 -mx-4 mb-4 grid gap-2 bg-background/95 px-4 py-2 backdrop-blur">
         <div className="flex gap-2">
           <Input placeholder={t("grocery.placeholder")} value={name} onChange={(e) => setName(e.target.value)} />
-          <Input
-            type="number"
-            inputMode="decimal"
-            min={0}
-            step="any"
-            placeholder={t("grocery.qty")}
-            className="w-24 shrink-0 text-center"
-            value={qty}
-            onChange={(e) => setQty(e.target.value)}
-          />
-          <Button
-            type="button"
-            variant={details ? "secondary" : "ghost"}
-            size="icon-lg"
-            className={cn("shrink-0", (note || priority !== 1) && "text-primary")}
-            aria-label={t("grocery.details")}
-            aria-pressed={details}
-            onClick={() => setDetails((d) => !d)}
-          >
-            <NotebookPen />
-          </Button>
           <Button type="submit" size="icon-lg" className="shrink-0" aria-label={t("common.add")} disabled={!name.trim()}>
             <Plus />
           </Button>
-          <BarcodeScanner />
+        </div>
+        <GrocerySuggestions text={name} onPick={(n) => setName(n)} />
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            className={cn("shrink-0", details && "ring-2 ring-primary/40", hasDetails && "text-primary")}
+            aria-label={t("grocery.details")}
+            aria-expanded={details}
+            onClick={() => setDetails((d) => !d)}
+          >
+            <SlidersHorizontal /> <span className="truncate">{t("grocery.detailsShort")}</span>
+          </Button>
+          <BarcodeScanner className="shrink-0" />
+          <CommonItemsSheet existing={open.map((i) => i.name)} className="min-w-0 flex-1" />
         </div>
         {details && (
           <div className="grid gap-2">
+            <div className="flex gap-2">
+              <Input
+                type="number"
+                inputMode="decimal"
+                min={0}
+                step="any"
+                aria-label={t("grocery.qty")}
+                placeholder={t("grocery.qty")}
+                className="w-24 shrink-0 text-center"
+                value={qty}
+                onChange={(e) => setQty(e.target.value)}
+              />
+              <Input
+                aria-label={t("grocery.note")}
+                placeholder={t("grocery.notePlaceholder")}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+              />
+            </div>
             <PriorityPicker value={priority} onChange={setPriority} />
-            <Input
-              dir="auto"
-              aria-label={t("grocery.note")}
-              placeholder={t("grocery.notePlaceholder")}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-            />
           </div>
         )}
-        <GrocerySuggestions text={name} onPick={(n) => setName(n)} />
-        {!name.trim() && <CommonItemsSheet existing={open.map((i) => i.name)} />}
       </form>
 
       {isPending ? (
