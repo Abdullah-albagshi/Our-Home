@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Plus, Scale, ShoppingCart } from "lucide-react";
+import { Check, NotebookPen, Plus, Scale, ShoppingCart } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/AppShell";
 import { CommonItemsSheet } from "@/components/CommonItemsSheet";
 import { GroceryRow } from "@/components/GroceryRow";
 import { GrocerySuggestions } from "@/components/GrocerySuggestions";
+import { PriorityPicker } from "@/components/Priority";
 import { EmptyState, ErrorState, LoadingState } from "@/components/States";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,6 +20,8 @@ import {
   useMemberNames,
 } from "@/lib/queries";
 import { useFormat } from "@/lib/format";
+import { sortByPriority, type Priority } from "@/lib/priority";
+import { cn } from "@/lib/utils";
 
 export default function GroceriesPage() {
   const { t } = useTranslation();
@@ -30,17 +33,23 @@ export default function GroceriesPage() {
   const fmt = useFormat();
   const [name, setName] = useState("");
   const [qty, setQty] = useState("");
+  const [note, setNote] = useState("");
+  const [priority, setPriority] = useState<Priority>(1);
+  const [details, setDetails] = useState(false);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const n = name.trim();
     if (!n) return;
-    add.mutate({ name: n, quantity: qty ? Number(qty) : null });
+    add.mutate({ name: n, quantity: qty ? Number(qty) : null, note: note.trim() || null, priority });
     setName("");
     setQty("");
+    setNote("");
+    setPriority(1);
+    setDetails(false);
   }
 
-  const open = data?.filter((i) => !i.checked) ?? [];
+  const open = sortByPriority(data?.filter((i) => !i.checked) ?? []);
   const done = data?.filter((i) => i.checked) ?? [];
   const priced = done.filter((i) => i.price != null);
   const total = priced.reduce((sum, i) => sum + Number(i.price), 0);
@@ -72,10 +81,33 @@ export default function GroceriesPage() {
             value={qty}
             onChange={(e) => setQty(e.target.value)}
           />
+          <Button
+            type="button"
+            variant={details ? "secondary" : "ghost"}
+            size="icon-lg"
+            className={cn("shrink-0", (note || priority !== 1) && "text-primary")}
+            aria-label={t("grocery.details")}
+            aria-pressed={details}
+            onClick={() => setDetails((d) => !d)}
+          >
+            <NotebookPen />
+          </Button>
           <Button type="submit" size="icon-lg" className="shrink-0" aria-label={t("common.add")} disabled={!name.trim()}>
             <Plus />
           </Button>
         </div>
+        {details && (
+          <div className="grid gap-2">
+            <PriorityPicker value={priority} onChange={setPriority} />
+            <Input
+              dir="auto"
+              aria-label={t("grocery.note")}
+              placeholder={t("grocery.notePlaceholder")}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </div>
+        )}
         <GrocerySuggestions text={name} onPick={(n) => setName(n)} />
         {!name.trim() && <CommonItemsSheet existing={open.map((i) => i.name)} />}
       </form>

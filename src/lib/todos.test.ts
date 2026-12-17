@@ -9,7 +9,7 @@ const todo = (p: Partial<Todo>): Todo => ({
 });
 
 describe("sortTodos", () => {
-  it("puts dated to-dos first (soonest first), then priority, then newest", () => {
+  it("puts urgent first, then dated to-dos (soonest first), then newest, whenever last", () => {
     const list = [
       todo({ id: "undated-low", priority: 0 }),
       todo({ id: "undated-high", priority: 2 }),
@@ -17,7 +17,7 @@ describe("sortTodos", () => {
       todo({ id: "soon", due_date: "2026-12-17" }),
       todo({ id: "undated-new", created_at: "2026-12-10T00:00:00Z" }),
     ];
-    expect(sortTodos(list).map((t) => t.id)).toEqual(["soon", "later", "undated-high", "undated-new", "undated-low"]);
+    expect(sortTodos(list).map((t) => t.id)).toEqual(["undated-high", "soon", "later", "undated-new", "undated-low"]);
   });
 });
 

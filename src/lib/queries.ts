@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { useUserId } from "./auth";
 import { notifyHousehold } from "./push/client";
 import { db, RECEIPTS_BUCKET, supabase } from "./supabase";
+import type { Priority } from "./priority";
 import type { ApiToken, Attachment, GroceryItem, Household, Member, Purchase, Warranty } from "./types";
 
 export const queryClient = new QueryClient({
@@ -177,10 +178,17 @@ export function useAddGrocery() {
   const userId = useUserId();
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async (v: { name: string; quantity: number | null }) => {
+    mutationFn: async (v: { name: string; quantity: number | null; note?: string | null; priority?: Priority }) => {
       const { error } = await db()
         .from("grocery_items")
-        .insert({ household_id: household.id, name: v.name, quantity: v.quantity, added_by: userId });
+        .insert({
+          household_id: household.id,
+          name: v.name,
+          quantity: v.quantity,
+          note: v.note ?? null,
+          priority: v.priority ?? 1,
+          added_by: userId,
+        });
       if (error) throw error;
       notifyGroceryAdded(v.name);
     },
@@ -240,24 +248,23 @@ export function useSetGroceryPrice() {
   });
 }
 
-/** Edit a list entry's name, quantity or price (the ⋯ menu on each row). */
+type GroceryEdit = Pick<GroceryItem, "id" | "name" | "quantity" | "price" | "note" | "priority">;
+
+/** Edit a list entry's name, quantity, price, note or priority (the ⋯ menu on each row). */
 export function useUpdateGrocery() {
   const household = useHousehold();
   const client = useQueryClient();
   const key = qk.groceries(household.id);
   return useMutation({
-    mutationFn: async (v: { id: string; name: string; quantity: number | null; price: number | null }) => {
-      const { error } = await db()
-        .from("grocery_items")
-        .update({ name: v.name, quantity: v.quantity, price: v.price })
-        .eq("id", v.id);
+    mutationFn: async ({ id, ...values }: GroceryEdit) => {
+      const { error } = await db().from("grocery_items").update(values).eq("id", id);
       if (error) throw error;
     },
     onMutate: async (v) => {
       await client.cancelQueries({ queryKey: key });
       const prev = client.getQueryData<GroceryItem[]>(key);
       client.setQueryData<GroceryItem[]>(key, (list) =>
-        list?.map((i) => (i.id === v.id ? { ...i, name: v.name, quantity: v.quantity, price: v.price } : i)),
+        list?.map((i) => (i.id === v.id ? { ...i, ...v } : i)),
       );
       return { prev };
     },
