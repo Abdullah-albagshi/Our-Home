@@ -24,6 +24,8 @@ async function applyUpdate() {
   // Pick up a changed service worker too, then load the new deploy.
   const reg = await navigator.serviceWorker?.getRegistration("/").catch(() => undefined);
   await reg?.update().catch(() => {});
+  // The service worker opens pages from a saved copy; drop it so the reload fetches the new deploy.
+  await window.caches?.delete("pages").catch(() => false);
   window.location.reload();
 }
 
