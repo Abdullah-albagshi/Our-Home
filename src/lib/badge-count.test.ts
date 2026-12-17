@@ -31,3 +31,30 @@ describe("reminderBadgeCount", () => {
     expect(reminderBadgeCount({ todos: [], bills: [], maintenance: [] }, "me", today)).toBe(0);
   });
 });
+
+describe("reminderBadgeCount, everything else", () => {
+  it("adds warranties, documents, pantry and urgent groceries", () => {
+    const n = reminderBadgeCount(
+      {
+        todos: [],
+        bills: [],
+        maintenance: [],
+        warranties: [{ end_date: "2026-12-20" }, { end_date: "2027-03-01" }, { end_date: "2026-12-01" }],
+        documents: [{ expiry_date: "2026-12-24" }, { expiry_date: "2026-12-01" }, { expiry_date: null }, { expiry_date: "2027-06-01" }],
+        pantry: [
+          { expires_on: "2026-12-18", quantity: 1 },
+          { expires_on: "2026-12-18", quantity: 0 },
+          { expires_on: "2026-12-30", quantity: null },
+        ],
+        groceries: [
+          { checked: false, priority: 2 },
+          { checked: true, priority: 2 },
+          { checked: false, priority: 1 },
+        ],
+      },
+      "me",
+      today,
+    );
+    expect(n).toBe(1 + 2 + 1 + 1);
+  });
+});

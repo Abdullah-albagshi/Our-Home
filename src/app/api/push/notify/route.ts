@@ -1,4 +1,4 @@
-import { appBadge } from "@/lib/push/badge";
+import { appBadge, sendPushWithBadge } from "@/lib/push/badge";
 import { adminClient, findSubscriptions, pushConfigError, sendPush } from "@/lib/push/server";
 import { messages } from "@/lib/push/messages";
 
@@ -56,12 +56,12 @@ export async function POST(request: Request) {
         .slice(0, 20);
       if (!names.length) return Response.json({ ok: true, sent: 0 });
       const subs = await findSubscriptions(admin, householdId, "groceries", { exceptUser: userId });
-      return Response.json({ ok: true, ...(await sendPush(admin, subs, (l) => messages.groceryAdded(l, who, names))) });
+      return Response.json({ ok: true, ...(await sendPushWithBadge(admin, householdId, subs, (l) => messages.groceryAdded(l, who, names))) });
     }
 
     case "shopping_started": {
       const subs = await findSubscriptions(admin, householdId, "groceries", { exceptUser: userId });
-      return Response.json({ ok: true, ...(await sendPush(admin, subs, (l) => messages.shoppingStarted(l, who))) });
+      return Response.json({ ok: true, ...(await sendPushWithBadge(admin, householdId, subs, (l) => messages.shoppingStarted(l, who))) });
     }
 
     case "todo_assigned":
@@ -83,14 +83,14 @@ export async function POST(request: Request) {
           : await findSubscriptions(admin, householdId, "todos", { exceptUser: userId });
         return Response.json({
           ok: true,
-          ...(await sendPush(admin, subs, (l) => messages.todoAssigned(l, who, todo.title, !todo.assignee))),
+          ...(await sendPushWithBadge(admin, householdId, subs, (l) => messages.todoAssigned(l, who, todo.title, !todo.assignee))),
         });
       }
 
       // Done: tell whoever asked for it, when that's someone else.
       if (!todo.created_by || todo.created_by === userId) return Response.json({ ok: true, sent: 0 });
       const subs = await findSubscriptions(admin, householdId, "todos", { onlyUsers: [todo.created_by] });
-      return Response.json({ ok: true, ...(await sendPush(admin, subs, (l) => messages.todoDone(l, who, todo.title))) });
+      return Response.json({ ok: true, ...(await sendPushWithBadge(admin, householdId, subs, (l) => messages.todoDone(l, who, todo.title))) });
     }
 
     case "chat_message":
@@ -112,7 +112,7 @@ export async function POST(request: Request) {
         const about = (msg.body as string | null) ?? (msg.ref_label as string | null);
         return Response.json({
           ok: true,
-          ...(await sendPush(admin, subs, (l) => messages.chatApproval(l, who, msg.approval === "approved", about))),
+          ...(await sendPushWithBadge(admin, householdId, subs, (l) => messages.chatApproval(l, who, msg.approval === "approved", about))),
         });
       }
 

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { reminderBadgeCount } from "@/lib/badge-count";
-import { riyadhDate } from "./server";
+import { BADGE_WINDOW, reminderBadgeCount } from "@/lib/badge-count";
+import type { PushLocale, PushPayload } from "./messages";
+import { riyadhDate, sendPush, type Subscription } from "./server";
 
 /** Unread chat messages for one person (sent by others after they last read). */
 export async function chatUnread(admin: SupabaseClient, householdId: string, userId: string): Promise<number> {
@@ -20,16 +21,34 @@ export async function chatUnread(admin: SupabaseClient, householdId: string, use
   return count ?? 0;
 }
 
-/** Things due today or overdue for one person (see reminderBadgeCount). */
+/** Everything that needs attention for one person (see reminderBadgeCount). */
 export async function remindersDue(admin: SupabaseClient, householdId: string, userId: string): Promise<number> {
   const today = riyadhDate();
-  const [todos, bills, maintenance] = await Promise.all([
-    admin.from("todos").select("done, due_date, assignee").eq("household_id", householdId).eq("done", false).lte("due_date", today),
-    admin.from("bills").select("active, next_due").eq("household_id", householdId).eq("active", true).lte("next_due", today),
-    admin.from("maintenance_tasks").select("next_due").eq("household_id", householdId).lte("next_due", today),
+  const h = householdId;
+  const [todos, bills, maintenance, warranties, documents, pantry, groceries] = await Promise.all([
+    admin.from("todos").select("done, due_date, assignee").eq("household_id", h).eq("done", false).lte("due_date", today),
+    admin.from("bills").select("active, next_due").eq("household_id", h).eq("active", true).lte("next_due", today),
+    admin.from("maintenance_tasks").select("next_due").eq("household_id", h).lte("next_due", today),
+    admin.from("warranties").select("end_date").eq("household_id", h).gte("end_date", today).lte("end_date", riyadhDate(BADGE_WINDOW.warranties)),
+    admin
+      .from("documents")
+      .select("expiry_date")
+      .eq("household_id", h)
+      .gte("expiry_date", riyadhDate(-BADGE_WINDOW.documentsBehind))
+      .lte("expiry_date", riyadhDate(BADGE_WINDOW.documentsAhead)),
+    admin.from("pantry_items").select("expires_on, quantity").eq("household_id", h).gte("expires_on", today).lte("expires_on", riyadhDate(BADGE_WINDOW.pantry)),
+    admin.from("grocery_items").select("checked, priority, archived_at").eq("household_id", h).eq("checked", false).is("archived_at", null).eq("priority", 2),
   ]);
   return reminderBadgeCount(
-    { todos: todos.data ?? [], bills: bills.data ?? [], maintenance: maintenance.data ?? [] },
+    {
+      todos: todos.data ?? [],
+      bills: bills.data ?? [],
+      maintenance: maintenance.data ?? [],
+      warranties: warranties.data ?? [],
+      documents: documents.data ?? [],
+      pantry: pantry.data ?? [],
+      groceries: groceries.data ?? [],
+    },
     userId,
     today,
   );
@@ -39,4 +58,20 @@ export async function remindersDue(admin: SupabaseClient, householdId: string, u
 export async function appBadge(admin: SupabaseClient, householdId: string, userId: string): Promise<number> {
   const [chat, due] = await Promise.all([chatUnread(admin, householdId, userId), remindersDue(admin, householdId, userId)]);
   return chat + due;
+}
+
+/** sendPush, with each person's app icon number added to their notification. */
+export async function sendPushWithBadge(
+  admin: SupabaseClient,
+  householdId: string,
+  subs: Subscription[],
+  build: (locale: PushLocale) => PushPayload,
+) {
+  const counts = new Map<string, number>();
+  await Promise.all(
+    [...new Set(subs.map((s) => s.user_id))].map(async (u) =>
+      counts.set(u, await appBadge(admin, householdId, u).catch(() => 0)),
+    ),
+  );
+  return sendPush(admin, subs, (l, s) => ({ ...build(l), badge: counts.get(s.user_id) }));
 }
