@@ -10,6 +10,7 @@ import { I18nextProvider, useTranslation } from "react-i18next";
 import { AppShell } from "@/components/AppShell";
 import { AuthScreen, NewPasswordScreen } from "@/components/AuthScreen";
 import { HouseholdSetup } from "@/components/HouseholdSetup";
+import { UpdateNotice } from "@/components/UpdateNotice";
 import { ErrorState, LoadingState } from "@/components/States";
 import { useAuth } from "@/lib/auth";
 import { capturePendingJoinCode } from "@/lib/invite";
@@ -99,6 +100,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <I18nextProvider i18n={i18n}>
         <Gate>{children}</Gate>
         <AppToaster />
+        <UpdateNotice />
       </I18nextProvider>
     </PersistQueryClientProvider>
   );
