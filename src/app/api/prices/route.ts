@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { isTamimiUrl } from "@/lib/prices/tamimi";
-import { searchStores, tamimiProduct } from "@/lib/prices/server";
+import { debugSearch, searchStores, tamimiProduct } from "@/lib/prices/server";
 import type { Lang, StoreId } from "@/lib/prices/types";
 
 /**
@@ -21,6 +21,9 @@ export async function GET(request: NextRequest) {
       return Response.json({ error: e instanceof Error ? e.message : "fetch failed" }, { status: 502 });
     }
   }
+
+  const dbg = params.get("debug");
+  if (dbg) return Response.json(await debugSearch(dbg as StoreId, params.get("q") ?? "eggs", "ar"));
 
   const q = params.get("q")?.trim();
   if (!q) return Response.json({ error: "missing q" }, { status: 400 });
