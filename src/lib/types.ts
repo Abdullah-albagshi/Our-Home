@@ -21,7 +21,7 @@ export interface ApiToken {
 }
 
 export interface Attachment {
-  id: string; household_id: string; purchase_id: string | null; warranty_id: string | null
+  id: string; household_id: string; purchase_id: string | null; warranty_id: string | null; document_id?: string | null
   storage_path: string; file_name: string | null; mime_type: string | null
 }
 

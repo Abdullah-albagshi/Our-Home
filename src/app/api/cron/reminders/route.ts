@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { shouldRemindDocument } from "@/lib/documents";
 import { messages } from "@/lib/push/messages";
 import { adminClient, findSubscriptions, pushConfigError, riyadhDate, sendPush } from "@/lib/push/server";
 
@@ -10,7 +11,8 @@ const BILL_DAYS = [3, 0];
 /**
  * Daily reminders, run by Vercel Cron (see vercel.json, 05:00 UTC = 8 AM Riyadh):
  * warranties ending in 30, 7 and 1 days, to-dos due today or overdue, bills due in
- * 3 days or today, and home maintenance due today.
+ * 3 days or today, home maintenance due today, and documents when their reminder
+ * window opens, then 7 days, 1 day and on the day they expire.
  * Vercel sends `Authorization: Bearer $CRON_SECRET`.
  */
 export async function GET(request: Request) {
@@ -23,7 +25,7 @@ export async function GET(request: Request) {
 
   const admin = adminClient();
   const today = riyadhDate();
-  const result = { warranties: 0, todos: 0, bills: 0, maintenance: 0, sent: 0 };
+  const result = { warranties: 0, todos: 0, bills: 0, maintenance: 0, documents: 0, sent: 0 };
 
   // Warranties ------------------------------------------------------------------
   const dates = new Map(WARRANTY_DAYS.map((d) => [riyadhDate(d), d]));
@@ -107,6 +109,25 @@ export async function GET(request: Request) {
     const subs = await findSubscriptions(admin, householdId, "home");
     const r = await sendPush(admin, subs, (l) => messages.maintenanceDue(l, titles));
     result.maintenance += titles.length;
+    result.sent += r.sent;
+  }
+
+  // Documents and renewals --------------------------------------------------------
+  const { data: docs, error: dErr } = await admin
+    .from("documents")
+    .select("id, household_id, title, holder, expiry_date, remind_days")
+    .gte("expiry_date", today)
+    .lte("expiry_date", riyadhDate(365));
+  // Logged instead of failing the run, so the reminders above still count before migration 0060 runs.
+  if (dErr) console.error("documents reminders", dErr.message);
+
+  for (const d of docs ?? []) {
+    const days = Math.round((Date.parse(d.expiry_date) - Date.parse(today)) / 86_400_000);
+    if (!shouldRemindDocument(days, d.remind_days)) continue;
+    if (!(await claim(admin, `document:${d.id}:${d.expiry_date}:${days}`))) continue;
+    const subs = await findSubscriptions(admin, d.household_id, "home");
+    const r = await sendPush(admin, subs, (l) => messages.documentExpiring(l, d.title, d.holder, days));
+    result.documents++;
     result.sent += r.sent;
   }
 
