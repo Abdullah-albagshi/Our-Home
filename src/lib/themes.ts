@@ -168,7 +168,8 @@ export function savedTheme(customs: CustomTheme[] = loadCustomThemes()): ThemePr
 
 /**
  * Runs in <head> before the page paints, so a saved dark or custom theme doesn't flash
- * the default light one first. Kept in sync with applyTheme by hand.
+ * the default light one first, and English opens left-to-right from the first frame.
+ * Kept in sync with applyTheme and the "locale" key in i18n by hand.
  */
 export const themeBootScript = `(function(){try{
 var t=${JSON.stringify(Object.fromEntries(THEMES.map((t) => [t.id, [t.mode, t.swatch[0]]])))};
@@ -181,4 +182,6 @@ var mode=c?c.mode:t[id][0],bar=c?c.vars.background:t[id][1];
 r.dataset.theme=id;r.classList.toggle("dark",mode==="dark");r.style.colorScheme=mode;
 if(c)for(var k in c.vars)r.style.setProperty("--"+k,c.vars[k]);
 var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",bar);
+var l=localStorage.getItem("locale");if(l!=="ar"&&l!=="en")l=(navigator.language||"").toLowerCase().indexOf("ar")===0?"ar":"en";
+r.lang=l;r.dir=l==="ar"?"rtl":"ltr";
 }catch(e){}})();`;
