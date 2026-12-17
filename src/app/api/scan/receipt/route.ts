@@ -1,7 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { adminClient } from "@/lib/push/server";
-import { ReceiptSchema } from "@/lib/receipt/schema";
+import { readWithGemini, ScanError } from "@/lib/receipt/gemini";
+import { ReceiptSchema, RECEIPT_INSTRUCTIONS, type ScannedReceipt } from "@/lib/receipt/schema";
 
 /**
  * Reads a photo of a receipt and returns the store, date, total and line items.
@@ -10,7 +11,8 @@ import { ReceiptSchema } from "@/lib/receipt/schema";
  *   Authorization: Bearer <Supabase access token>
  *   multipart/form-data with "file" (JPEG/PNG/WebP image or PDF)
  *
- * Needs ANTHROPIC_API_KEY (and SUPABASE_SERVICE_ROLE_KEY, to check the caller is signed in).
+ * Uses Google Gemini when GEMINI_API_KEY is set (free tier), otherwise Claude with ANTHROPIC_API_KEY.
+ * Also needs SUPABASE_SERVICE_ROLE_KEY, to check the caller is signed in.
  */
 export const maxDuration = 60;
 
@@ -18,14 +20,10 @@ const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"] as co
 type ImageType = (typeof IMAGE_TYPES)[number];
 const MAX_BYTES = 4 * 1024 * 1024;
 
-const SYSTEM = `You read photos of shop receipts from Saudi Arabia for a household spending app.
-Receipts may be in Arabic, English or both, and may be crumpled, faded or photographed at an angle.
-Copy item names in the language printed (keep Arabic as Arabic). Prices are in SAR unless the receipt says otherwise.
-Use the grand total paid including VAT. Do not invent items or numbers you cannot read; use null instead.
-If the image is not a receipt or invoice, return an empty items list and null fields, with title "Not a receipt".`;
-
 export async function POST(request: Request) {
-  if (!process.env.ANTHROPIC_API_KEY) return fail(503, "Receipt scanning is not set up yet (ANTHROPIC_API_KEY is missing).");
+  const useGemini = !!process.env.GEMINI_API_KEY;
+  if (!useGemini && !process.env.ANTHROPIC_API_KEY)
+    return fail(503, "Receipt scanning is not set up yet (add GEMINI_API_KEY or ANTHROPIC_API_KEY in Vercel).");
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return fail(503, "SUPABASE_SERVICE_ROLE_KEY is missing.");
 
   const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim();
@@ -43,37 +41,39 @@ export async function POST(request: Request) {
   }
   if (!file) return fail(400, "No photo received.");
   if (file.size > MAX_BYTES) return fail(413, "The photo is too large (4 MB at most).");
+  const isPdf = file.type === "application/pdf";
+  if (!isPdf && !IMAGE_TYPES.includes(file.type as ImageType)) return fail(415, "Use a JPEG, PNG or WebP photo, or a PDF.");
 
   const data = Buffer.from(await file.arrayBuffer()).toString("base64");
-  let media: Anthropic.Beta.BetaContentBlockParam;
-  if (file.type === "application/pdf") {
-    media = { type: "document", source: { type: "base64", media_type: "application/pdf", data } };
-  } else if (IMAGE_TYPES.includes(file.type as ImageType)) {
-    media = { type: "image", source: { type: "base64", media_type: file.type as ImageType, data } };
-  } else {
-    return fail(415, "Use a JPEG, PNG or WebP photo, or a PDF.");
-  }
-
-  const client = new Anthropic();
   try {
-    const response = await client.beta.messages.parse({
-      model: "claude-opus-5-5",
-      max_tokens: 16000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      output_config: { effort: "medium", format: betaZodOutputFormat(ReceiptSchema) },
-      system: SYSTEM,
-      messages: [{ role: "user", content: [media, { type: "text", text: "Read this receipt." }] }],
-    });
-    if (response.stop_reason === "refusal") return fail(422, "Could not read this receipt.");
-    if (!response.parsed_output) return fail(502, "Could not read this receipt. Try a clearer photo.");
-    return Response.json({ ok: true, receipt: response.parsed_output });
+    const receipt = useGemini ? await readWithGemini(data, file.type) : await readWithClaude(data, file.type);
+    return Response.json({ ok: true, receipt });
   } catch (e) {
+    if (e instanceof ScanError) return fail(e.status, e.message);
     if (e instanceof Anthropic.AuthenticationError) return fail(503, "ANTHROPIC_API_KEY is not valid.");
     if (e instanceof Anthropic.RateLimitError) return fail(429, "Too many scans right now. Try again in a minute.");
     if (e instanceof Anthropic.APIError) return fail(502, `Scan failed (${e.status ?? "network"}).`);
     throw e;
   }
+}
+
+async function readWithClaude(data: string, mimeType: string): Promise<ScannedReceipt> {
+  const media: Anthropic.Beta.BetaContentBlockParam =
+    mimeType === "application/pdf"
+      ? { type: "document", source: { type: "base64", media_type: "application/pdf", data } }
+      : { type: "image", source: { type: "base64", media_type: mimeType as ImageType, data } };
+  const response = await new Anthropic().beta.messages.parse({
+    model: "claude-opus-5-5",
+    max_tokens: 16000,
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+    output_config: { effort: "medium", format: betaZodOutputFormat(ReceiptSchema) },
+    system: RECEIPT_INSTRUCTIONS,
+    messages: [{ role: "user", content: [media, { type: "text", text: "Read this receipt." }] }],
+  });
+  if (response.stop_reason === "refusal") throw new ScanError(422, "Could not read this receipt.");
+  if (!response.parsed_output) throw new ScanError(502, "Could not read this receipt. Try a clearer photo.");
+  return response.parsed_output;
 }
 
 function fail(status: number, error: string) {

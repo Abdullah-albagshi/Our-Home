@@ -21,4 +21,10 @@ export const ReceiptSchema = z.object({
     .describe("Purchased line items. Leave out VAT, subtotal, discounts summary, payment and change lines."),
 });
 
+export const RECEIPT_INSTRUCTIONS = `You read photos of shop receipts from Saudi Arabia for a household spending app.
+Receipts may be in Arabic, English or both, and may be crumpled, faded or photographed at an angle.
+Copy item names in the language printed (keep Arabic as Arabic). Prices are in SAR unless the receipt says otherwise.
+Use the grand total paid including VAT. Do not invent items or numbers you cannot read; use null instead.
+If the image is not a receipt or invoice, return an empty items list and null fields, with title "Not a receipt".`;
+
 export type ScannedReceipt = z.infer<typeof ReceiptSchema>;
