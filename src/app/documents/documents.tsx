@@ -84,14 +84,14 @@ function DocumentDialog({ doc, onClose }: { doc: HomeDocument | null; onClose: (
             </div>
           </Field>
           <Field label={t("docs.name")} htmlFor="d-title">
-            <Input id="d-title" dir="auto" required value={title} onChange={(e) => setTitle(e.target.value)} />
+            <Input id="d-title" placeholder={t("ph.docTitle")} required value={title} onChange={(e) => setTitle(e.target.value)} />
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label={t("docs.holder")} htmlFor="d-holder">
-              <Input id="d-holder" dir="auto" placeholder={t("docs.holderHint")} value={holder} onChange={(e) => setHolder(e.target.value)} />
+              <Input id="d-holder" placeholder={t("docs.holderHint")} value={holder} onChange={(e) => setHolder(e.target.value)} />
             </Field>
             <Field label={t("docs.number")} htmlFor="d-number">
-              <Input id="d-number" dir="ltr" value={number} onChange={(e) => setNumber(e.target.value)} />
+              <Input id="d-number" placeholder={t("ph.docNumber")} value={number} onChange={(e) => setNumber(e.target.value)} />
             </Field>
           </div>
           <Field label={t("docs.issueDate")} htmlFor="d-issue">
@@ -133,7 +133,7 @@ function DocumentDialog({ doc, onClose }: { doc: HomeDocument | null; onClose: (
             </Field>
           )}
           <Field label={t("purchase.notes")} htmlFor="d-notes">
-            <Textarea id="d-notes" dir="auto" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
+            <Textarea id="d-notes" placeholder={t("ph.notes")} rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </Field>
           <Field label={t("docs.files")}>
             {doc && <SavedAttachments owner={{ kind: "document", id: doc.id }} editable />}

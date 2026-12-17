@@ -172,12 +172,12 @@ function PurchaseDialog({
             {scanning ? t("scan.reading") : t("scan.receipt")}
           </Button>
           <Field label={t("purchase.title")} htmlFor="p-title">
-            <Input id="p-title" required value={values.title} onChange={(e) => set("title", e.target.value)} />
+            <Input id="p-title" placeholder={t("ph.purchaseTitle")} required value={values.title} onChange={(e) => set("title", e.target.value)} />
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label={t("purchase.amount")} htmlFor="p-amount">
               <Input
-                id="p-amount"
+                id="p-amount" placeholder={t("ph.amount")}
                 type="number"
                 inputMode="decimal"
                 min={0}
@@ -193,10 +193,10 @@ function PurchaseDialog({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <Field label={t("purchase.store")} htmlFor="p-store">
-              <Input id="p-store" value={values.store ?? ""} onChange={(e) => set("store", e.target.value)} />
+              <Input id="p-store" placeholder={t("ph.store")} value={values.store ?? ""} onChange={(e) => set("store", e.target.value)} />
             </Field>
             <Field label={t("purchase.category")} htmlFor="p-category">
-              <Input id="p-category" value={values.category ?? ""} onChange={(e) => set("category", e.target.value)} />
+              <Input id="p-category" placeholder={t("ph.category")} value={values.category ?? ""} onChange={(e) => set("category", e.target.value)} />
             </Field>
           </div>
           <Field label={t("purchase.location")} htmlFor="p-location">
@@ -245,7 +245,7 @@ function PurchaseDialog({
             <ReceiptItems items={items} onChange={setEditedItems} />
           </Field>
           <Field label={t("purchase.notes")} htmlFor="p-notes">
-            <Textarea id="p-notes" rows={2} value={values.notes ?? ""} onChange={(e) => set("notes", e.target.value)} />
+            <Textarea id="p-notes" placeholder={t("ph.notes")} rows={2} value={values.notes ?? ""} onChange={(e) => set("notes", e.target.value)} />
           </Field>
           <Field label={t("purchase.receipts")}>
             {purchase && <SavedAttachments owner={{ kind: "purchase", id: purchase.id }} editable />}

@@ -11,7 +11,6 @@ import {
   PiggyBank,
   Refrigerator,
   Repeat,
-  Scale,
   Search,
   Settings,
   ShieldCheck,
@@ -36,7 +35,6 @@ const SECTIONS: { key: string; items: Item[] }[] = [
       { href: "/pantry", icon: Refrigerator, key: "pantry.title" },
       { href: "/meals", icon: CookingPot, key: "meals.title" },
       { href: "/recurring", icon: Repeat, key: "recurring.title" },
-      { href: "/compare", icon: Scale, key: "compare.title" },
     ],
   },
   {

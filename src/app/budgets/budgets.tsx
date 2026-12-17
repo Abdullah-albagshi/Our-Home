@@ -63,7 +63,7 @@ function BudgetDialog({ budget, onClose }: { budget: Budget | null; onClose: () 
           </div>
           {!overall && (
             <Field label={t("purchase.category")} htmlFor="b-cat">
-              <Input id="b-cat" list="b-cats" required value={category} onChange={(e) => setCategory(e.target.value)} />
+              <Input id="b-cat" placeholder={t("ph.category")} list="b-cats" required value={category} onChange={(e) => setCategory(e.target.value)} />
               <datalist id="b-cats">
                 {CATEGORIES.map((c) => (
                   <option key={c} value={categoryLabel(c, locale, c)} />
@@ -72,7 +72,7 @@ function BudgetDialog({ budget, onClose }: { budget: Budget | null; onClose: () 
             </Field>
           )}
           <Field label={t("budgets.monthly")} htmlFor="b-amount">
-            <Input id="b-amount" inputMode="decimal" required value={amount} onChange={(e) => setAmount(e.target.value)} />
+            <Input id="b-amount" placeholder={t("ph.amount")} inputMode="decimal" required value={amount} onChange={(e) => setAmount(e.target.value)} />
           </Field>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose}>
