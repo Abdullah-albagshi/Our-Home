@@ -96,8 +96,20 @@
     "total": "المجموع {{amount}}",
     "note": "ملاحظة",
     "notePlaceholder": "مثلاً: الحجم الكبير، قليل الدسم",
-    "details": "إضافة ملاحظة أو أهمية",
-    "detailsShort": "تفاصيل"
+    "brand": "الماركة",
+    "brandPlaceholder": "مثلاً: نوفا، المراعي",
+    "photo": "صورة",
+    "addPhoto": "إضافة صورة",
+    "changePhoto": "تغيير الصورة",
+    "removePhoto": "حذف الصورة",
+    "noteAndBrand": "ملاحظة وماركة",
+    "less": "أقل",
+    "moreQty": "أكثر",
+    "deleted": "تم حذف «{{name}}»",
+    "pricePaid": "المدفوع",
+    "pricePlaceholder": "0.00",
+    "photoOf": "صورة {{name}}",
+    "qtyPlaceholder": "1"
   },
   "purchase": {
     "new": "مشتريات جديدة",

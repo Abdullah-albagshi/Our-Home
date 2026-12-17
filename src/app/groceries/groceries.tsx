@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Plus, Scale, ShoppingBasket, ShoppingCart, SlidersHorizontal } from "lucide-react";
+import { Check, Plus, Scale, ShoppingBasket, ShoppingCart, StickyNote } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,7 +9,8 @@ import { BarcodeScanner } from "@/components/BarcodeScanner";
 import { CommonItemsSheet } from "@/components/CommonItemsSheet";
 import { GroceryRow } from "@/components/GroceryRow";
 import { GrocerySuggestions } from "@/components/GrocerySuggestions";
-import { PriorityPicker } from "@/components/Priority";
+import { PriorityMenu } from "@/components/Priority";
+import { QtyStepper } from "@/components/QtyStepper";
 import { ShoppingBanner } from "@/components/ShoppingBanner";
 import { EmptyState, ErrorState, LoadingState } from "@/components/States";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,7 @@ import {
   useHousehold,
   useMemberNames,
 } from "@/lib/queries";
+import { parseAmount } from "@/lib/amount";
 import { useFormat } from "@/lib/format";
 import { sortByPriority, type Priority } from "@/lib/priority";
 import { cn } from "@/lib/utils";
@@ -34,22 +36,30 @@ export default function GroceriesPage() {
   const household = useHousehold();
   const fmt = useFormat();
   const [name, setName] = useState("");
-  const [qty, setQty] = useState("");
+  const [qty, setQty] = useState("1");
   const [note, setNote] = useState("");
+  const [brand, setBrand] = useState("");
   const [priority, setPriority] = useState<Priority>(1);
-  const [details, setDetails] = useState(false);
-  const hasDetails = Boolean(qty || note || priority !== 1);
+  const [extras, setExtras] = useState(false);
+  const hasExtras = Boolean(note.trim() || brand.trim());
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const n = name.trim();
     if (!n) return;
-    add.mutate({ name: n, quantity: qty ? Number(qty) : null, note: note.trim() || null, priority });
+    add.mutate({
+      name: n,
+      quantity: parseAmount(qty) ?? 1,
+      note: note.trim() || null,
+      brand: brand.trim() || null,
+      priority,
+    });
     setName("");
-    setQty("");
+    setQty("1");
     setNote("");
+    setBrand("");
     setPriority(1);
-    setDetails(false);
+    setExtras(false);
   }
 
   const open = sortByPriority(data?.filter((i) => !i.checked) ?? []);
@@ -79,7 +89,7 @@ export default function GroceriesPage() {
         }
       />
       <ShoppingBanner className="mb-3" />
-      <form onSubmit={submit} className="sticky top-0 z-10 -mx-4 mb-4 grid gap-2 bg-background/95 px-4 py-2 backdrop-blur">
+      <form onSubmit={submit} className="sticky top-0 z-10 -mx-4 mb-2 grid grid-cols-1 gap-2 bg-background/95 px-4 py-2 backdrop-blur">
         <div className="flex gap-2">
           <Input placeholder={t("grocery.placeholder")} value={name} onChange={(e) => setName(e.target.value)} />
           <Button type="submit" size="icon-lg" className="shrink-0" aria-label={t("common.add")} disabled={!name.trim()}>
@@ -88,45 +98,39 @@ export default function GroceriesPage() {
         </div>
         <GrocerySuggestions text={name} onPick={(n) => setName(n)} />
         <div className="flex gap-2">
+          <QtyStepper value={qty} onChange={setQty} />
+          <PriorityMenu value={priority} onChange={setPriority} />
           <Button
             type="button"
             variant="secondary"
-            size="sm"
-            className={cn("shrink-0", details && "ring-2 ring-primary/40", hasDetails && "text-primary")}
-            aria-label={t("grocery.details")}
-            aria-expanded={details}
-            onClick={() => setDetails((d) => !d)}
+            className={cn("min-w-0 flex-1 shrink", extras && "ring-2 ring-primary/40", hasExtras && "text-primary")}
+            aria-expanded={extras}
+            onClick={() => setExtras((d) => !d)}
           >
-            <SlidersHorizontal /> <span className="truncate">{t("grocery.detailsShort")}</span>
+            <StickyNote /> <span className="truncate">{t("grocery.noteAndBrand")}</span>
           </Button>
-          <BarcodeScanner className="shrink-0" />
-          <CommonItemsSheet existing={open.map((i) => i.name)} className="min-w-0 flex-1" />
         </div>
-        {details && (
+        {extras && (
           <div className="grid gap-2">
-            <div className="flex gap-2">
-              <Input
-                type="number"
-                inputMode="decimal"
-                min={0}
-                step="any"
-                aria-label={t("grocery.qty")}
-                placeholder={t("grocery.qty")}
-                className="w-24 shrink-0 text-center"
-                value={qty}
-                onChange={(e) => setQty(e.target.value)}
-              />
-              <Input
-                aria-label={t("grocery.note")}
-                placeholder={t("grocery.notePlaceholder")}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-              />
-            </div>
-            <PriorityPicker value={priority} onChange={setPriority} />
+            <Input
+              aria-label={t("grocery.note")}
+              placeholder={t("grocery.notePlaceholder")}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+            <Input
+              aria-label={t("grocery.brand")}
+              placeholder={t("grocery.brandPlaceholder")}
+              value={brand}
+              onChange={(e) => setBrand(e.target.value)}
+            />
           </div>
         )}
       </form>
+      <div className="mb-4 flex gap-2">
+        <BarcodeScanner className="shrink-0" />
+        <CommonItemsSheet existing={open.map((i) => i.name)} className="min-w-0 flex-1" />
+      </div>
 
       {isPending ? (
         <LoadingState />
