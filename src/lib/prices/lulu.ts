@@ -5,6 +5,7 @@ import { fetchText, nextFlightPayload, sliceJson, toNumber } from "./util";
  * LuLu (gcc.luluhypermarket.com) is a Next.js site. Its Saudi search page embeds the result
  * list, with Saudi prices, in the page's server component payload. Its search works best in
  * English, so Arabic words are first turned into LuLu's own English search term.
+ * Not wired in yet: LuLu answers requests from hosting servers with 403.
  */
 interface LuluProduct {
   pk: string | number;

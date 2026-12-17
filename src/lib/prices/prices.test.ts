@@ -3,7 +3,7 @@ import { bestSplit, cheapestStore, storeTotals, type BasketLine } from "./compar
 import { danubeApiUrl, parseDanube } from "./danube";
 import { matchScore, normalizeText, parseSize, rankProducts } from "./match";
 import { parsePanda } from "./panda";
-import { parseCarrefour } from "./carrefour";
+import { parseCarrefour, sizeOf } from "./carrefour";
 import { parseLulu } from "./lulu";
 import { parseTamimiProduct, parseTamimiSearch } from "./tamimi";
 import type { StoreProduct } from "./types";
@@ -217,6 +217,11 @@ describe("more stores", () => {
     expect(out[1].regularPrice).toBeUndefined();
   });
 
+  it("reads pack sizes from Carrefour names", () => {
+    expect(sizeOf("المراعي حليب طازج كامل الدسم 500 مل")).toBe("500 مل");
+    expect(sizeOf("صحة بيض سوبر × 6")).toBe("6 pcs");
+    expect(sizeOf("صحة بيض كبير 6 حبات")).toBe("6 حبات");
+  });
   it("reads Tamimi's search results at its branch price", () => {
     const json = JSON.stringify({ response: { results: [
       { value: "Eggs Large", data: { id: "211503", url: "https://www.tamimimarkets.com/products/eggs-large-211503", brand: "Al Watania", variant: "30 pcs", price: { V152: 22.5 }, net_price: { V152: 16.99 }, in_stock: { V152: true } } },

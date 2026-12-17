@@ -21,7 +21,8 @@ export const STORES: StoreInfo[] = [
   { id: "panda", name: { en: "Panda", ar: "بنده" }, mode: "search", url: "https://panda.sa", color: "#00843d" },
   { id: "danube", name: { en: "Danube", ar: "الدانوب" }, mode: "search", url: "https://danube.sa", color: "#e30613" },
   { id: "tamimi", name: { en: "Tamimi", ar: "التميمي" }, mode: "search", url: "https://www.tamimimarkets.com", color: "#c8102e" },
-  { id: "lulu", name: { en: "LuLu", ar: "لولو" }, mode: "search", url: "https://gcc.luluhypermarket.com/ar-sa/", color: "#e2001a" },
+  // LuLu's website refuses requests from servers (403), so it is offers-and-typed-price only.
+  { id: "lulu", name: { en: "LuLu", ar: "لولو" }, mode: "flyer", url: "https://gcc.luluhypermarket.com/ar-sa/", color: "#e2001a" },
   { id: "carrefour", name: { en: "Carrefour", ar: "كارفور" }, mode: "search", url: "https://www.carrefourksa.com/mafsau/ar/", color: "#1e5bc6" },
   { id: "othaim", name: { en: "Othaim", ar: "العثيم" }, mode: "flyer", url: "https://www.othaimmarkets.com/en/offers", color: "#f58220" },
   { id: "farm", name: { en: "Al Mazraa", ar: "المزرعة" }, mode: "flyer", url: "https://farm.com.sa/ar/Offers_Regions/1", color: "#2e7d32" },

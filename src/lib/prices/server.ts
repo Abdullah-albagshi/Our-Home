@@ -2,7 +2,6 @@ import { cacheLife } from "next/cache";
 import { catalogForSearch } from "../grocery-catalog";
 import { searchCarrefour } from "./carrefour";
 import { searchDanube } from "./danube";
-import { searchLulu } from "./lulu";
 import { rankProducts } from "./match";
 import { searchPanda } from "./panda";
 import { fetchTamimiProduct, searchTamimi } from "./tamimi";
@@ -15,7 +14,6 @@ const SEARCHERS: Partial<Record<StoreId, Searcher>> = {
   panda: searchPanda,
   danube: searchDanube,
   tamimi: searchTamimi,
-  lulu: searchLulu,
   carrefour: searchCarrefour,
 };
 
@@ -54,14 +52,6 @@ export async function searchStores(q: string, lang: Lang, stores = SEARCH_STORES
         }
       }),
   );
-}
-
-export async function debugSearch(store: StoreId, q: string, lang: Lang) {
-  try {
-    return { n: (await SEARCHERS[store]!(q, lang)).length };
-  } catch (e) {
-    return { error: String(e), cause: String((e as { cause?: unknown }).cause ?? "") };
-  }
 }
 
 export async function tamimiProduct(url: string): Promise<StoreProduct | null> {
