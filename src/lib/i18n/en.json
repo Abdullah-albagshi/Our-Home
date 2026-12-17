@@ -177,6 +177,10 @@
     "add_other": "Add {{count}} items"
   },
   "compare": {
+    "chooseItems": "Comparing {{count}} of {{total}}",
+    "selectAll": "Select all",
+    "clearAll": "Clear",
+    "pickSome": "Pick the items you want to compare.",
     "title": "Compare prices",
     "subtitle": "Live prices for your list from store websites",
     "open": "Compare prices",
