@@ -26,6 +26,12 @@ export const messages = {
     url: "/groceries",
     tag: "groceries",
   }),
+  shoppingStarted: (l: PushLocale, who: string): PushPayload => ({
+    title: l === "ar" ? `🛒 ${who} يتسوق الحين` : `🛒 ${who} is shopping now`,
+    body: l === "ar" ? "تبي شي؟ أضفه للقائمة الحين ويشوفه مباشرة." : "Need anything? Add it to the list now and it shows up right away.",
+    url: "/groceries",
+    tag: "shopping",
+  }),
   todoAssigned: (l: PushLocale, who: string, title: string, forAnyone: boolean): PushPayload => ({
     title:
       l === "ar"
