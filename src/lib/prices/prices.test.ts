@@ -178,3 +178,15 @@ describe("milk search", () => {
     expect(ranked.map((p) => p.name)).toEqual(["المراعي حليب طازج كامل الدسم 2 لتر"]);
   });
 });
+
+describe("catalog pictures", () => {
+  it("gives every common item its own emoji", async () => {
+    const { itemEmoji } = await import("../catalog-emoji");
+    const { CATALOG } = await import("../grocery-catalog");
+    const used = new Set(CATALOG.map((c) => itemEmoji(c)));
+    expect(used.has("🛒")).toBe(false);
+    expect(used.size).toBeGreaterThan(80);
+    expect(itemEmoji(CATALOG.find((c) => c.id === "water")!)).toBe("💧");
+    expect(itemEmoji(CATALOG.find((c) => c.id === "eggs")!)).toBe("🥚");
+  });
+});
