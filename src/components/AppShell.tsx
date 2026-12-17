@@ -10,13 +10,14 @@ import { OnboardingTour } from "@/components/Onboarding";
 import { useHomeRealtimeSync, useRestockRecurring } from "@/lib/home-queries";
 import { syncPush } from "@/lib/push/client";
 import { useHousehold, useRealtimeSync } from "@/lib/queries";
+import { useShoppingPresenceSync } from "@/lib/shopping-presence";
 import { useAppStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 // "More" also lights up for the pages it links to.
 const TABS = [
   { href: "/home", key: "tabs.home", icon: House, also: [] },
-  { href: "/groceries", key: "tabs.groceries", icon: ShoppingCart, also: ["/compare", "/recurring"] },
+  { href: "/groceries", key: "tabs.groceries", icon: ShoppingCart, also: ["/compare", "/recurring", "/shopping"] },
   { href: "/todos", key: "tabs.todos", icon: ListTodo, also: [] },
   { href: "/purchases", key: "tabs.purchases", icon: Receipt, also: [] },
   {
@@ -32,6 +33,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const household = useHousehold();
   useRealtimeSync(household.id);
+  useShoppingPresenceSync(household.id);
   useHomeRealtimeSync();
   useRestockRecurring();
   // Keep this phone's notification subscription (and its language) up to date.
