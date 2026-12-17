@@ -107,7 +107,7 @@ function DishDialog({ meal, onClose, onSaved }: { meal: Meal | null; onClose: ()
             </Field>
             <div className="flex-1">
               <Field label={t("meals.dishName")} htmlFor="d-name">
-                <Input id="d-name" dir={name ? "auto" : undefined} required value={name} onChange={(e) => setName(e.target.value)} />
+                <Input id="d-name" required value={name} onChange={(e) => setName(e.target.value)} />
               </Field>
             </div>
           </div>
@@ -135,7 +135,6 @@ function DishDialog({ meal, onClose, onSaved }: { meal: Meal | null; onClose: ()
               <div className="flex gap-2">
                 <Input
                   id="d-ing"
-                  dir={draft ? "auto" : undefined}
                   autoComplete="off"
                   enterKeyHint="enter"
                   placeholder={t("meals.ingredientPlaceholder")}
@@ -156,7 +155,7 @@ function DishDialog({ meal, onClose, onSaved }: { meal: Meal | null; onClose: ()
             </div>
           </Field>
           <Field label={t("purchase.notes")} htmlFor="d-notes">
-            <Textarea id="d-notes" dir={notes ? "auto" : undefined} value={notes} onChange={(e) => setNotes(e.target.value)} />
+            <Textarea id="d-notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
           </Field>
           <DialogFooter className="gap-2">
             {meal && (
@@ -219,7 +218,6 @@ function PickDialog({ day, initialSlot, onClose }: { day: string; initialSlot: M
             <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               type="search"
-              dir={q ? "auto" : undefined}
               className="ps-9"
               placeholder={t("meals.searchDishes")}
               value={q}
