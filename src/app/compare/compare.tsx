@@ -164,7 +164,7 @@ export function ComparePage() {
               return (
                 <li key={row.item.id} className="min-w-0 rounded-lg border bg-card p-2.5">
                   <div className="mb-2 flex items-start justify-between gap-2">
-                    <p dir="auto" className="min-w-0 flex-1 truncate text-start font-medium">
+                    <p dir="auto" className="min-w-0 flex-1 truncate font-medium">
                       {row.item.name}
                       {row.qty !== 1 && <span className="text-muted-foreground"> {t("compare.qty", { qty: row.qty })}</span>}
                     </p>

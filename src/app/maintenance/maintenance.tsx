@@ -96,13 +96,12 @@ function TaskDialog({ task, onClose }: { task: MaintenanceTask | null; onClose: 
             </div>
           )}
           <Field label={t("maintenance.task")} htmlFor="m-title">
-            <Input id="m-title" dir="auto" required value={title} onChange={(e) => setTitle(e.target.value)} />
+            <Input id="m-title" required value={title} onChange={(e) => setTitle(e.target.value)} />
           </Field>
           <Field label={t("maintenance.every")}>
             <div className="flex gap-2">
               <Input
                 inputMode="numeric"
-                dir="ltr"
                 className="w-20"
                 value={count}
                 onChange={(e) => setCount(e.target.value.replace(/\D/g, ""))}
@@ -126,10 +125,10 @@ function TaskDialog({ task, onClose }: { task: MaintenanceTask | null; onClose: 
             </Field>
           </div>
           <Field label={t("maintenance.area")} htmlFor="m-area">
-            <Input id="m-area" dir="auto" value={area} onChange={(e) => setArea(e.target.value)} />
+            <Input id="m-area" value={area} onChange={(e) => setArea(e.target.value)} />
           </Field>
           <Field label={t("purchase.notes")} htmlFor="m-notes">
-            <Textarea id="m-notes" dir="auto" value={notes} onChange={(e) => setNotes(e.target.value)} />
+            <Textarea id="m-notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
           </Field>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose}>

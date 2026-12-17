@@ -47,7 +47,6 @@ function PriceInput({ item }: { item: GroceryItem }) {
     <Input
       type="text"
       inputMode="decimal"
-      dir="ltr"
       aria-label={t("grocery.price")}
       placeholder={t("grocery.price")}
       className="h-9 w-24 shrink-0 text-center"
@@ -83,14 +82,14 @@ function EditDialog({ item, onClose }: { item: GroceryItem; onClose: () => void 
         </DialogHeader>
         <form onSubmit={submit} className="grid gap-4">
           <Field label={t("grocery.name")} htmlFor="g-name">
-            <Input id="g-name" dir="auto" required value={name} onChange={(e) => setName(e.target.value)} />
+            <Input id="g-name" required value={name} onChange={(e) => setName(e.target.value)} />
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label={t("grocery.qty")} htmlFor="g-qty">
-              <Input id="g-qty" inputMode="decimal" dir="ltr" value={qty} onChange={(e) => setQty(e.target.value)} />
+              <Input id="g-qty" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} />
             </Field>
             <Field label={t("purchase.amount")} htmlFor="g-price">
-              <Input id="g-price" inputMode="decimal" dir="ltr" value={price} onChange={(e) => setPrice(e.target.value)} />
+              <Input id="g-price" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />
             </Field>
           </div>
           <DialogFooter>
@@ -183,7 +182,7 @@ export function GroceryRow({ item, names }: { item: GroceryItem; names: Map<stri
         <Checkbox className="size-5" checked={item.checked} onCheckedChange={() => toggle.mutate(item)} />
         {/* dir="auto" lets each item render in its own language's direction */}
         <div className="min-w-0 flex-1" onClick={() => !moved.current && toggle.mutate(item)}>
-          <p dir="auto" className={cn("truncate text-start", item.checked && "text-muted-foreground line-through")}>
+          <p dir="auto" className={cn("truncate", item.checked && "text-muted-foreground line-through")}>
             {item.name}
             {item.quantity != null && <span className="text-muted-foreground"> ×{item.quantity}</span>}
           </p>

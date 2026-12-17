@@ -40,7 +40,7 @@ export default function RecurringPage() {
               );
             }}
           >
-            <Input dir="auto" placeholder={t("recurring.placeholder")} value={name} onChange={(e) => setName(e.target.value)} />
+            <Input placeholder={t("recurring.placeholder")} value={name} onChange={(e) => setName(e.target.value)} />
             <Button type="submit" size="icon" disabled={!name.trim() || save.isPending} aria-label={t("common.add")}>
               <Plus />
             </Button>

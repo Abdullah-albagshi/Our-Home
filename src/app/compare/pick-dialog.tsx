@@ -26,7 +26,7 @@ function ProductRow({ p, chosen, onUse }: { p: StoreProduct; chosen: boolean; on
         <div className="size-12 shrink-0 rounded bg-muted" />
       )}
       <div className="min-w-0 flex-1 text-sm">
-        <p dir="auto" className="line-clamp-2 text-start">
+        <p dir="auto" className="line-clamp-2">
           {p.name}
         </p>
         <p className="text-xs text-muted-foreground">
@@ -128,7 +128,6 @@ export function PickDialog({ row, store, onClose }: { row: Row; store: StoreId; 
             <Field label={t("compare.tamimiLink")} htmlFor="tamimi-link">
               <Input
                 id="tamimi-link"
-                dir="ltr"
                 inputMode="url"
                 placeholder="https://www.tamimimarkets.com/products/…"
                 value={link}

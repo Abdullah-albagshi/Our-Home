@@ -70,7 +70,7 @@ export default function GroceriesPage() {
       <ShoppingBanner className="mb-3" />
       <form onSubmit={submit} className="sticky top-0 z-10 -mx-4 mb-4 grid gap-2 bg-background/95 px-4 py-2 backdrop-blur">
         <div className="flex gap-2">
-          <Input dir="auto" placeholder={t("grocery.placeholder")} value={name} onChange={(e) => setName(e.target.value)} />
+          <Input placeholder={t("grocery.placeholder")} value={name} onChange={(e) => setName(e.target.value)} />
           <Input
             type="number"
             inputMode="decimal"

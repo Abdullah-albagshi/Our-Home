@@ -17,7 +17,7 @@ export function PasswordInput({ showStrength, value, ...props }: ComponentProps<
   return (
     <div className="grid gap-1.5">
       <div className="relative">
-        <Input {...props} value={value} type={visible ? "text" : "password"} dir="ltr" className="pe-11" />
+        <Input {...props} value={value} type={visible ? "text" : "password"} className="pe-11" />
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
