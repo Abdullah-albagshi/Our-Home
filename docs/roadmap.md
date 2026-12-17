@@ -10,9 +10,9 @@ Legend: **P1** build now, **P2** build next, **P3** later / needs an outside ser
 | # | Item | Notes |
 |---|------|-------|
 | 1.1 | Redesigned bilingual welcome screen | Sign in / Create account tabs, show-password eye, password strength hint, clear Arabic and English error messages instead of raw Supabase errors |
-| 1.2 | Email code (OTP) and magic link sign-in | "Email me a code" for passwordless sign-in. Works on iPhone Home Screen apps, where a link would open Safari instead of the app |
-| 1.3 | Forgot password and reset | Email a reset code, then set a new password inside the app |
-| 1.4 | Sign in with Google | Button shown when `NEXT_PUBLIC_AUTH_GOOGLE=1`. Needs a Google OAuth client added in Supabase Auth → Providers |
+| 1.2 | ~~Email code sign-in~~ | Dropped: it needs custom Supabase email templates, which Abdullah doesn't want. Google is the main sign-in instead |
+| 1.3 | Forgot password and reset | Emails a reset link (Supabase's default template), then set a new password inside the app |
+| 1.4 | Sign in with Google | The main button on the welcome screen. Needs a Google OAuth client added in Supabase Auth → Providers |
 | 1.5 | Stay signed in (remember me) | On by default. Off keeps the session only until the app is closed |
 | 1.6 | Profile | Name and avatar (photo upload or initials), shown next to "added by" |
 | 1.7 | Account settings | Change password, change email, sign out everywhere |

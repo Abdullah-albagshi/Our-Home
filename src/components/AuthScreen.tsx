@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Home, KeyRound, Loader2, Mail } from "lucide-react";
+import { ArrowLeft, ArrowRight, Home, KeyRound, Loader2, MailCheck } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Field } from "@/components/Field";
@@ -15,8 +15,6 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   authErrorKey,
-  googleEnabled,
-  sendEmailCode,
   sendPasswordReset,
   signIn,
   signInWithGoogle,
@@ -24,12 +22,12 @@ import {
   signUp,
   updatePassword,
   useAuth,
-  verifyEmailCode,
 } from "@/lib/auth";
 import { rememberMe, setRememberMe } from "@/lib/supabase";
 import { errorMessage } from "@/lib/utils";
 
-type Mode = "signin" | "signup" | "code" | "forgot" | "verify";
+/** "sent": an email with a link is on its way (confirm sign-up or reset password). */
+type Mode = "signin" | "signup" | "forgot" | "sent";
 
 function useAuthError() {
   const { t } = useTranslation();
@@ -71,11 +69,9 @@ export function AuthScreen() {
   const { t } = useTranslation();
   const toMessage = useAuthError();
   const [mode, setMode] = useState<Mode>("signin");
-  const [verifyKind, setVerifyKind] = useState<"signin" | "recovery">("signin");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [code, setCode] = useState("");
   const [remember, setRemember] = useState(rememberMe);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -109,46 +105,23 @@ export function AuthScreen() {
       else if (mode === "signup") {
         const { needsConfirmation } = await signUp(addr, password, name.trim() || undefined);
         if (needsConfirmation) {
-          setVerifyKind("signin");
-          setMode("verify");
-          setNotice(t("auth.checkEmail", { email: addr }));
+          setMode("sent");
+          setNotice(t("auth.confirmSent", { email: addr }));
         }
-      } else if (mode === "code") {
-        await sendEmailCode(addr);
-        setVerifyKind("signin");
-        setMode("verify");
-        setNotice(t("auth.codeSent", { email: addr }));
       } else if (mode === "forgot") {
         await sendPasswordReset(addr);
-        setVerifyKind("recovery");
-        setMode("verify");
-        setNotice(t("auth.resetSent", { email: addr }));
-      } else if (mode === "verify") {
-        if (verifyKind === "recovery") useAuth.getState().setRecovering(true);
-        try {
-          await verifyEmailCode(addr, code.trim(), verifyKind);
-        } catch (err) {
-          useAuth.getState().setRecovering(false);
-          throw err;
-        }
+        setMode("sent");
+        setNotice(t("auth.resetLinkSent", { email: addr }));
       }
     });
   }
 
-  const resend = () =>
-    run(async () => {
-      if (verifyKind === "recovery") await sendPasswordReset(email.trim());
-      else await sendEmailCode(email.trim());
-      setNotice(t("auth.resent"));
-    });
+  const google = () => {
+    setRememberMe(remember);
+    void run(signInWithGoogle);
+  };
 
-  const submitLabel = {
-    signin: t("auth.signIn"),
-    signup: t("auth.signUp"),
-    code: t("auth.sendCode"),
-    forgot: t("auth.sendReset"),
-    verify: verifyKind === "recovery" ? t("auth.continue") : t("auth.verify"),
-  }[mode];
+  const submitLabel = { signin: t("auth.signIn"), signup: t("auth.signUp"), forgot: t("auth.sendReset"), sent: "" }[mode];
 
   const emailField = (
     <Field label={t("auth.email")} htmlFor="email">
@@ -160,11 +133,16 @@ export function AuthScreen() {
         autoComplete="email"
         autoCapitalize="none"
         required
-        readOnly={mode === "verify"}
         value={email}
         onChange={(e) => setEmail(e.target.value)}
       />
     </Field>
+  );
+
+  const googleButton = (
+    <Button type="button" variant="outline" size="lg" className="w-full bg-background" disabled={busy} onClick={google}>
+      <GoogleIcon /> {t("auth.google")}
+    </Button>
   );
 
   return (
@@ -172,117 +150,87 @@ export function AuthScreen() {
       <Card className="animate-in fade-in-0 slide-in-from-bottom-2 duration-300">
         <CardContent className="grid gap-5">
           {mode === "signin" || mode === "signup" ? (
-            <Tabs value={mode} onValueChange={(v) => go(v as Mode)}>
-              <TabsList className="w-full">
-                <TabsTrigger value="signin">{t("auth.signIn")}</TabsTrigger>
-                <TabsTrigger value="signup">{t("auth.signUp")}</TabsTrigger>
-              </TabsList>
-            </Tabs>
+            <>
+              {googleButton}
+              <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                <span className="h-px flex-1 bg-border" />
+                {t("auth.orEmail")}
+                <span className="h-px flex-1 bg-border" />
+              </div>
+              <Tabs value={mode} onValueChange={(v) => go(v as Mode)}>
+                <TabsList className="w-full">
+                  <TabsTrigger value="signin">{t("auth.signIn")}</TabsTrigger>
+                  <TabsTrigger value="signup">{t("auth.signUp")}</TabsTrigger>
+                </TabsList>
+              </Tabs>
+            </>
           ) : (
             <div className="flex items-center gap-2">
               <Button type="button" variant="ghost" size="icon" onClick={() => go("signin")} aria-label={t("auth.back")}>
                 <ArrowLeft className="rtl:rotate-180" />
               </Button>
-              <h2 className="text-lg font-semibold">
-                {mode === "code" && t("auth.codeTitle")}
-                {mode === "forgot" && t("auth.forgotTitle")}
-                {mode === "verify" && t("auth.verifyTitle")}
-              </h2>
+              <h2 className="text-lg font-semibold">{mode === "forgot" ? t("auth.forgotTitle") : t("auth.checkInbox")}</h2>
             </div>
           )}
 
-          {(mode === "code" || mode === "forgot") && (
-            <p className="text-sm text-muted-foreground">{mode === "code" ? t("auth.codeIntro") : t("auth.forgotIntro")}</p>
-          )}
-
-          <form onSubmit={submit} className="grid gap-4">
-            {mode === "signup" && (
-              <Field label={t("auth.name")} htmlFor="name">
-                <Input id="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
-              </Field>
-            )}
-            {emailField}
-            {(mode === "signin" || mode === "signup") && (
-              <Field label={t("auth.password")} htmlFor="password">
-                <PasswordInput
-                  id="password"
-                  minLength={mode === "signup" ? 8 : 6}
-                  autoComplete={mode === "signin" ? "current-password" : "new-password"}
-                  required
-                  showStrength={mode === "signup"}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </Field>
-            )}
-            {mode === "verify" && (
-              <Field label={t("auth.code")} htmlFor="code">
-                <Input
-                  id="code"
-                  dir="ltr"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  pattern="[0-9]{6,10}"
-                  maxLength={10}
-                  required
-                  autoFocus
-                  className="text-center text-xl font-semibold tracking-[0.5em]"
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-                />
-              </Field>
-            )}
-
-            {mode === "signin" && (
-              <div className="flex items-center justify-between gap-2">
-                <Label className="flex items-center gap-2 font-normal">
-                  <Checkbox checked={remember} onCheckedChange={(v) => setRemember(v === true)} />
-                  {t("auth.remember")}
-                </Label>
-                <Button type="button" variant="link" size="sm" className="px-0" onClick={() => go("forgot")}>
-                  {t("auth.forgot")}
-                </Button>
-              </div>
-            )}
-
-            {notice && <p className="rounded-md bg-primary/10 p-3 text-sm text-foreground">{notice}</p>}
-            {error && (
-              <p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-                {error}
-              </p>
-            )}
-
-            <Button type="submit" size="lg" disabled={busy}>
-              {busy ? <Loader2 className="animate-spin" /> : null}
-              {submitLabel}
-              {!busy && <ArrowRight className="rtl:rotate-180" />}
-            </Button>
-
-            {mode === "verify" && (
-              <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={resend}>
-                {t("auth.resend")}
+          {mode === "sent" ? (
+            <div className="grid justify-items-center gap-3 py-2 text-center">
+              <span className="rounded-full bg-primary/12 p-4 text-primary">
+                <MailCheck className="size-7" />
+              </span>
+              {notice && <p className="text-sm">{notice}</p>}
+              <p className="text-xs text-muted-foreground">{t("auth.sameDevice")}</p>
+              <Button type="button" variant="ghost" onClick={() => go("signin")}>
+                {t("auth.backToSignIn")}
               </Button>
-            )}
-          </form>
+            </div>
+          ) : (
+            <form onSubmit={submit} className="grid gap-4">
+              {mode === "forgot" && <p className="text-sm text-muted-foreground">{t("auth.forgotIntro")}</p>}
+              {mode === "signup" && (
+                <Field label={t("auth.name")} htmlFor="name">
+                  <Input id="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+                </Field>
+              )}
+              {emailField}
+              {(mode === "signin" || mode === "signup") && (
+                <Field label={t("auth.password")} htmlFor="password">
+                  <PasswordInput
+                    id="password"
+                    minLength={mode === "signup" ? 8 : 6}
+                    autoComplete={mode === "signin" ? "current-password" : "new-password"}
+                    required
+                    showStrength={mode === "signup"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                </Field>
+              )}
 
-          {(mode === "signin" || mode === "signup") && (
-            <>
-              <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                <span className="h-px flex-1 bg-border" />
-                {t("setup.or")}
-                <span className="h-px flex-1 bg-border" />
-              </div>
-              <div className="grid gap-2">
-                <Button type="button" variant="outline" onClick={() => go("code")}>
-                  <Mail /> {t("auth.useCode")}
-                </Button>
-                {googleEnabled && (
-                  <Button type="button" variant="outline" disabled={busy} onClick={() => run(signInWithGoogle)}>
-                    <GoogleIcon /> {t("auth.google")}
+              {mode === "signin" && (
+                <div className="flex items-center justify-between gap-2">
+                  <Label className="flex items-center gap-2 font-normal">
+                    <Checkbox checked={remember} onCheckedChange={(v) => setRemember(v === true)} />
+                    {t("auth.remember")}
+                  </Label>
+                  <Button type="button" variant="link" size="sm" className="px-0" onClick={() => go("forgot")}>
+                    {t("auth.forgot")}
                   </Button>
-                )}
-              </div>
-            </>
+                </div>
+              )}
+
+              {error && (
+                <p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+                  {error}
+                </p>
+              )}
+
+              <Button type="submit" size="lg" disabled={busy}>
+                {busy ? <Loader2 className="animate-spin" /> : null}
+                {submitLabel}
+                {!busy && <ArrowRight className="rtl:rotate-180" />}
+              </Button>
+            </form>
           )}
         </CardContent>
       </Card>

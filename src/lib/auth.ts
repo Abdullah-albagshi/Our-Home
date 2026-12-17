@@ -50,18 +50,6 @@ export async function signUp(email: string, password: string, name?: string) {
   return { needsConfirmation: !data.session };
 }
 
-/** Emails a one-time code (and a sign-in link). New emails get an account. */
-export async function sendEmailCode(email: string) {
-  const { error } = await db().auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo() } });
-  if (error) throw error;
-}
-
-/** Checks a 6-digit code from a sign-in, sign-up or reset email. */
-export async function verifyEmailCode(email: string, token: string, kind: "signin" | "recovery") {
-  const { error } = await db().auth.verifyOtp({ email, token, type: kind === "recovery" ? "recovery" : "email" });
-  if (error) throw error;
-}
-
 export async function sendPasswordReset(email: string) {
   const { error } = await db().auth.resetPasswordForEmail(email, { redirectTo: redirectTo() });
   if (error) throw error;
@@ -83,8 +71,6 @@ export async function signInWithGoogle() {
   if (error) throw error;
 }
 
-export const googleEnabled = process.env.NEXT_PUBLIC_AUTH_GOOGLE === "1";
-
 /** "global" signs out every device this account is signed in on. */
 export async function signOut(scope: "local" | "global" = "local") {
   await supabase?.auth.signOut({ scope });
@@ -99,8 +85,8 @@ export function authErrorKey(err: unknown): string | null {
   if (code === "email_not_confirmed" || msg.includes("not confirmed")) return "auth.errors.notConfirmed";
   if (code === "user_already_exists" || msg.includes("already registered")) return "auth.errors.exists";
   if (code === "weak_password" || msg.includes("password should")) return "auth.errors.weakPassword";
-  if (code === "otp_expired" || msg.includes("expired") || msg.includes("invalid otp") || msg.includes("token has"))
-    return "auth.errors.badCode";
+  if (code === "otp_expired" || msg.includes("expired")) return "auth.errors.linkExpired";
+  if (code === "provider_disabled" || msg.includes("provider is not enabled")) return "auth.errors.googleOff";
   if (code === "over_email_send_rate_limit" || code === "over_request_rate_limit" || msg.includes("rate limit"))
     return "auth.errors.rateLimit";
   if (code === "same_password") return "auth.errors.samePassword";
