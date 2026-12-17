@@ -25,3 +25,13 @@ describe("ReceiptSchema", () => {
     expect(format.type).toBe("json_schema");
   });
 });
+
+describe("geminiSchema", () => {
+  it("is a plain object schema without a $schema key", async () => {
+    const { geminiSchema } = await import("./gemini");
+    const s = geminiSchema();
+    expect(s.$schema).toBeUndefined();
+    expect(s.type).toBe("object");
+    expect(Object.keys(s.properties as object)).toContain("items");
+  });
+});
