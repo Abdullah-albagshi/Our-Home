@@ -121,7 +121,7 @@ function TodoDialog({ todo, onClose }: { todo: Todo | null; onClose: () => void 
             <PriorityPicker value={priority} onChange={setPriority} />
           </Field>
           <Field label={t("todo.notes")} htmlFor="t-notes">
-            <Textarea id="t-notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
+            <Textarea id="t-notes" placeholder={t("ph.notes")} rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </Field>
           {save.error && <p className="text-sm text-destructive">{errorMessage(save.error)}</p>}
           <DialogFooter className="gap-2 sm:justify-between">

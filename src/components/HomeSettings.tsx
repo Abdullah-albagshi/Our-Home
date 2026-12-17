@@ -42,7 +42,7 @@ export function HomeSettings() {
               rename.mutate(name.trim(), { onSuccess: () => setEditing(false), onError: toast.error });
             }}
           >
-            <Input value={name} onChange={(e) => setName(e.target.value)} autoFocus className="h-8" />
+            <Input value={name} placeholder={t("ph.homeName")} onChange={(e) => setName(e.target.value)} autoFocus className="h-8" />
             <Button size="sm" type="submit" disabled={rename.isPending}>
               {t("common.save")}
             </Button>

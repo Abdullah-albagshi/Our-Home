@@ -96,13 +96,14 @@ function TaskDialog({ task, onClose }: { task: MaintenanceTask | null; onClose: 
             </div>
           )}
           <Field label={t("maintenance.task")} htmlFor="m-title">
-            <Input id="m-title" required value={title} onChange={(e) => setTitle(e.target.value)} />
+            <Input id="m-title" placeholder={t("ph.maintTitle")} required value={title} onChange={(e) => setTitle(e.target.value)} />
           </Field>
           <Field label={t("maintenance.every")}>
             <div className="flex gap-2">
               <Input
                 inputMode="numeric"
                 className="w-20"
+                placeholder={t("ph.count")}
                 value={count}
                 onChange={(e) => setCount(e.target.value.replace(/\D/g, ""))}
                 aria-label={t("maintenance.every")}
@@ -125,10 +126,10 @@ function TaskDialog({ task, onClose }: { task: MaintenanceTask | null; onClose: 
             </Field>
           </div>
           <Field label={t("maintenance.area")} htmlFor="m-area">
-            <Input id="m-area" value={area} onChange={(e) => setArea(e.target.value)} />
+            <Input id="m-area" placeholder={t("ph.area")} value={area} onChange={(e) => setArea(e.target.value)} />
           </Field>
           <Field label={t("purchase.notes")} htmlFor="m-notes">
-            <Textarea id="m-notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
+            <Textarea id="m-notes" placeholder={t("ph.notes")} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </Field>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose}>

@@ -107,7 +107,7 @@ function DishDialog({ meal, onClose, onSaved }: { meal: Meal | null; onClose: ()
             </Field>
             <div className="flex-1">
               <Field label={t("meals.dishName")} htmlFor="d-name">
-                <Input id="d-name" required value={name} onChange={(e) => setName(e.target.value)} />
+                <Input id="d-name" placeholder={t("ph.dishName")} required value={name} onChange={(e) => setName(e.target.value)} />
               </Field>
             </div>
           </div>
@@ -155,7 +155,7 @@ function DishDialog({ meal, onClose, onSaved }: { meal: Meal | null; onClose: ()
             </div>
           </Field>
           <Field label={t("purchase.notes")} htmlFor="d-notes">
-            <Textarea id="d-notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
+            <Textarea id="d-notes" placeholder={t("ph.notes")} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </Field>
           <DialogFooter className="gap-2">
             {meal && (

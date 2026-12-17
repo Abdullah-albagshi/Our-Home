@@ -165,7 +165,7 @@ export function PickDialog({ row, store, onClose }: { row: Row; store: StoreId; 
             <div className="flex items-end gap-2">
               <Field label={t("compare.price")} htmlFor="manual-price">
                 <Input
-                  id="manual-price"
+                  id="manual-price" placeholder={t("ph.amount")}
                   type="number"
                   inputMode="decimal"
                   min={0}
