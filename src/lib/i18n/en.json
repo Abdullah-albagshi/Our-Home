@@ -96,8 +96,20 @@
     "total": "Total {{amount}}",
     "note": "Note",
     "notePlaceholder": "e.g. the big pack, low-fat",
-    "details": "Add note or priority",
-    "detailsShort": "Details"
+    "brand": "Brand",
+    "brandPlaceholder": "e.g. Nova, Almarai",
+    "photo": "Photo",
+    "addPhoto": "Add photo",
+    "changePhoto": "Change photo",
+    "removePhoto": "Remove photo",
+    "noteAndBrand": "Note & brand",
+    "less": "Less",
+    "moreQty": "More",
+    "deleted": "“{{name}}” deleted",
+    "pricePaid": "Paid",
+    "pricePlaceholder": "0.00",
+    "photoOf": "Photo of {{name}}",
+    "qtyPlaceholder": "1"
   },
   "purchase": {
     "new": "New purchase",

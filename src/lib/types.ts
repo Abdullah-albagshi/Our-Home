@@ -8,6 +8,7 @@ export interface GroceryItem {
   category: string | null; note: string | null; checked: boolean; price: number | null
   added_by: string | null; checked_by: string | null; created_at: string; checked_at: string | null
   archived_at: string | null; priority: Priority
+  brand: string | null; photo_path: string | null
 }
 
 export interface Purchase {
