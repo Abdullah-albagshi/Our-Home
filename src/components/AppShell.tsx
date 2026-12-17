@@ -94,7 +94,7 @@ export function PageHeader({
             <ChevronLeft className="size-4 rtl:rotate-180" /> {t("common.back")}
           </Link>
         )}
-        <h1 className="flex items-center gap-2 text-2xl font-bold">
+        <h1 className="flex items-center gap-2 text-2xl font-semibold">
           {title} <ThemeBadge />
         </h1>
         {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}

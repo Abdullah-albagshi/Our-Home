@@ -112,7 +112,7 @@ export default function DashboardPage() {
                 {purchases.isPending ? (
                   <Skeleton className="mt-1 h-9 w-36" />
                 ) : (
-                  <p className="text-3xl font-bold tabular-nums">{fmt.money(now.total)}</p>
+                  <p className="text-3xl font-semibold tabular-nums">{fmt.money(now.total)}</p>
                 )}
                 {change != null && (
                   <p
@@ -157,14 +157,14 @@ export default function DashboardPage() {
                       aria-label={`${label}: ${fmt.money(m.total)}`}
                       className="group flex h-full flex-1 flex-col items-center justify-end gap-1"
                     >
-                      <span className="text-[10px] text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100">
+                      <span className="text-[11px] text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100">
                         {Math.round(m.total)}
                       </span>
                       <span
-                        className={cn("w-full max-w-8 rounded-t-[4px] transition-all", current ? "bg-primary" : "bg-primary/35")}
+                        className={cn("w-full max-w-8 rounded-t-[4px] transition-colors", current ? "bg-primary" : "bg-primary/35")}
                         style={{ height: `${Math.max(2, (m.total / trendMax) * 100)}%` }}
                       />
-                      <span className={cn("text-[10px]", current ? "font-semibold" : "text-muted-foreground")}>{label}</span>
+                      <span className={cn("text-[11px]", current ? "font-semibold" : "text-muted-foreground")}>{label}</span>
                     </div>
                   );
                 })}
@@ -270,7 +270,7 @@ function Tile({ href, icon: Icon, label, value }: { href: string; icon: LucideIc
             <Icon className="size-5" />
           </span>
           <span>
-            <span className="block text-2xl font-bold tabular-nums">{value}</span>
+            <span className="block text-2xl font-semibold tabular-nums">{value}</span>
             <span className="text-xs text-muted-foreground">{label}</span>
           </span>
         </CardContent>
@@ -320,7 +320,7 @@ export function BudgetBar({
         </span>
       </div>
       <div className="h-2 rounded-full bg-muted">
-        <div className={cn("h-full rounded-full transition-all", LEVEL_BAR[level])} style={{ width: `${Math.max(2, pct)}%` }} />
+        <div className={cn("h-full rounded-full transition-colors", LEVEL_BAR[level])} style={{ width: `${Math.max(2, pct)}%` }} />
       </div>
       <p className={cn("text-xs", level === "over" ? "text-destructive" : level === "warn" ? "text-warning" : "text-muted-foreground")}>
         {level === "over"

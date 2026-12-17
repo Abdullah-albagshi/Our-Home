@@ -249,7 +249,7 @@ export default function HistoryPage() {
       <Card className="mb-4 flex-row items-end justify-between gap-2 bg-primary/15 p-4">
         <div>
           <p className="text-sm text-muted-foreground">{t("history.results", { count })}</p>
-          <p className="text-2xl font-bold">{fmt.money(total, household.currency)}</p>
+          <p className="text-2xl font-semibold tabular-nums">{fmt.money(total, household.currency)}</p>
         </div>
         {kind === "groceries" && count > 0 && (
           <p className="text-end text-xs text-muted-foreground">
