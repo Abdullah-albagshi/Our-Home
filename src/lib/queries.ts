@@ -3,8 +3,10 @@
 import { QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useUserId } from "./auth";
+import i18n from "./i18n";
 import { notifyHousehold } from "./push/client";
 import { db, RECEIPTS_BUCKET, supabase } from "./supabase";
+import { toast } from "./toast";
 import type { Priority } from "./priority";
 import type { ApiToken, Attachment, GroceryItem, Household, Member, Purchase, Warranty } from "./types";
 
@@ -175,12 +177,43 @@ function notifyGroceryAdded(name: string) {
   }, 8_000);
 }
 
+/** Uploads a grocery item photo (already shrunk) and returns its storage path. */
+export async function uploadGroceryPhoto(householdId: string, photo: Blob): Promise<string> {
+  const path = `${householdId}/groceries/${crypto.randomUUID()}.jpg`;
+  const { error } = await db().storage.from(RECEIPTS_BUCKET).upload(path, photo, { contentType: "image/jpeg" });
+  if (error) throw error;
+  return path;
+}
+
+/** Brand and photo of the last item with this name, so "water" comes back as the usual water. */
+async function rememberedLook(householdId: string, name: string) {
+  const { data } = await db()
+    .from("grocery_items")
+    .select("brand, photo_path")
+    .eq("household_id", householdId)
+    .ilike("name", name.replace(/[\\%_]/g, (c) => "\\" + c))
+    .or("brand.not.is.null,photo_path.not.is.null")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return (data as Pick<GroceryItem, "brand" | "photo_path"> | null) ?? undefined;
+}
+
+export interface NewGrocery {
+  name: string;
+  quantity: number | null;
+  note?: string | null;
+  priority?: Priority;
+  brand?: string | null;
+}
+
 export function useAddGrocery() {
   const household = useHousehold();
   const userId = useUserId();
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async (v: { name: string; quantity: number | null; note?: string | null; priority?: Priority }) => {
+    mutationFn: async (v: NewGrocery) => {
+      const last = v.brand ? undefined : await rememberedLook(household.id, v.name);
       const { error } = await db()
         .from("grocery_items")
         .insert({
@@ -189,6 +222,8 @@ export function useAddGrocery() {
           quantity: v.quantity,
           note: v.note ?? null,
           priority: v.priority ?? 1,
+          brand: v.brand ?? last?.brand ?? null,
+          photo_path: last?.photo_path ?? null,
           added_by: userId,
         });
       if (error) throw error;
@@ -250,7 +285,7 @@ export function useSetGroceryPrice() {
   });
 }
 
-type GroceryEdit = Pick<GroceryItem, "id" | "name" | "quantity" | "price" | "note" | "priority">;
+type GroceryEdit = Pick<GroceryItem, "id" | "name" | "quantity" | "price" | "note" | "priority" | "brand" | "photo_path">;
 
 /** Edit a list entry's name, quantity, price, note or priority (the ⋯ menu on each row). */
 export function useUpdateGrocery() {
@@ -275,24 +310,34 @@ export function useUpdateGrocery() {
   });
 }
 
+/**
+ * Deletes a row at once and offers Undo, which puts the same row back.
+ * The photo file is kept: other rows with the same name can share it, and Undo needs it.
+ */
 export function useDeleteGrocery() {
   const household = useHousehold();
   const client = useQueryClient();
+  const key = qk.groceries(household.id);
   return useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await db().from("grocery_items").delete().eq("id", id);
+    mutationFn: async (item: GroceryItem) => {
+      const { error } = await db().from("grocery_items").delete().eq("id", item.id);
       if (error) throw error;
     },
-    // Remove the row at once so a swipe feels instant; roll back if the delete fails.
-    onMutate: async (id) => {
-      const key = qk.groceries(household.id);
+    // Remove the row at once so a tap or swipe feels instant; roll back if the delete fails.
+    onMutate: async (item) => {
       await client.cancelQueries({ queryKey: key });
       const prev = client.getQueryData<GroceryItem[]>(key);
-      client.setQueryData<GroceryItem[]>(key, (list) => list?.filter((i) => i.id !== id));
+      client.setQueryData<GroceryItem[]>(key, (list) => list?.filter((i) => i.id !== item.id));
       return { prev };
     },
-    onError: (_e, _id, ctx) => client.setQueryData(qk.groceries(household.id), ctx?.prev),
-    onSettled: () => client.invalidateQueries({ queryKey: qk.groceries(household.id) }),
+    onSuccess: (_d, item) =>
+      toast.undo(i18n.t("grocery.deleted", { name: item.name }), async () => {
+        const { error } = await db().from("grocery_items").insert(item);
+        if (error) toast.error(error);
+        client.invalidateQueries({ queryKey: key });
+      }),
+    onError: (_e, _item, ctx) => client.setQueryData(key, ctx?.prev),
+    onSettled: () => client.invalidateQueries({ queryKey: key }),
   });
 }
 
@@ -330,9 +375,10 @@ export function useAttachments(owner: AttachmentOwner | null) {
 }
 
 /** Short-lived signed URL for a private receipt file. */
-export function useFileUrl(path: string) {
+export function useFileUrl(path: string, enabled = true) {
   return useQuery({
     queryKey: qk.fileUrl(path),
+    enabled: enabled && !!path,
     staleTime: 50 * 60_000,
     queryFn: async () => {
       const { data, error } = await db().storage.from(RECEIPTS_BUCKET).createSignedUrl(path, 60 * 60);

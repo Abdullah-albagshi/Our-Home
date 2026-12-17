@@ -1,5 +1,5 @@
 // Service worker: makes the app installable, opens it fast from the phone's own copy, and shows
-// push notifications (groceries added, to-dos, warranty reminders) and sets the app icon badge. On iPhone this needs the app
+// push notifications (groceries added, to-dos, warranty reminders). On iPhone this needs the app
 // added to the Home Screen (iOS 16.4+).
 //
 // Caching, so a Home Screen launch doesn't wait on the network:
@@ -74,23 +74,20 @@ self.addEventListener("push", (event) => {
     data = { body: event.data ? event.data.text() : "" };
   }
   const title = data.title || "بيتنا";
-  // Number on the Home Screen icon, when the push says what it should be.
-  const badge =
-    typeof data.badge === "number" && "setAppBadge" in self.navigator
-      ? (data.badge > 0 ? self.navigator.setAppBadge(data.badge) : self.navigator.clearAppBadge()).catch(() => {})
-      : null;
+  // Home Screen icon count, when the server sends one (e.g. unread chat messages).
+  if (typeof data.badge === "number" && self.navigator && "setAppBadge" in self.navigator) {
+    const badge = data.badge > 0 ? self.navigator.setAppBadge(data.badge) : self.navigator.clearAppBadge();
+    event.waitUntil(badge.catch(() => {}));
+  }
   event.waitUntil(
-    Promise.all([
-      badge,
-      self.registration.showNotification(title, {
-        body: data.body || "",
-        icon: "/icon-192.png",
-        badge: "/icon-192.png",
-        tag: data.tag,
-        renotify: Boolean(data.tag),
-        data: { url: data.url || "/" },
-      }),
-    ]),
+    self.registration.showNotification(title, {
+      body: data.body || "",
+      icon: "/icon-192.png",
+      badge: "/icon-192.png",
+      tag: data.tag,
+      renotify: Boolean(data.tag),
+      data: { url: data.url || "/" },
+    }),
   );
 });
 

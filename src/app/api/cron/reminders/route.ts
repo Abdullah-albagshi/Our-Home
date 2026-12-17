@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { reminderBadgeCount } from "@/lib/badge-count";
+import { chatUnread } from "@/lib/push/badge";
 import { messages, type PushLocale, type PushPayload } from "@/lib/push/messages";
 import { adminClient, findSubscriptions, pushConfigError, riyadhDate, sendPush, type Subscription } from "@/lib/push/server";
 import { daysBetween, DEFAULT_REMINDERS, REMIND_OPTIONS, shouldRemind } from "@/lib/reminders";
@@ -51,8 +52,20 @@ export async function GET(request: Request) {
       userId,
       today,
     );
+  // Unread chat counts too, so a reminder doesn't hide it from the icon.
+  const unread = new Map<string, Promise<number>>();
+  const chatCount = (householdId: string, userId: string) => {
+    const k = `${householdId}:${userId}`;
+    if (!unread.has(k)) unread.set(k, chatUnread(admin, householdId, userId).catch(() => 0));
+    return unread.get(k)!;
+  };
   const send = async (householdId: string, subs: Subscription[], build: (l: PushLocale) => PushPayload) => {
-    const r = await sendPush(admin, subs, (l, s) => ({ ...build(l), badge: badge(householdId, s.user_id) }));
+    const chat = new Map<string, number>();
+    for (const u of new Set(subs.map((s) => s.user_id))) chat.set(u, await chatCount(householdId, u));
+    const r = await sendPush(admin, subs, (l, s) => ({
+      ...build(l),
+      badge: badge(householdId, s.user_id) + (chat.get(s.user_id) ?? 0),
+    }));
     result.sent += r.sent;
   };
 

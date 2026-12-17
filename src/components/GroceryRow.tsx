@@ -1,34 +1,53 @@
 "use client";
 
-import { MoreVertical, Pencil, Trash2 } from "lucide-react";
+import { Camera, ImageOff, Pencil, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Field } from "@/components/Field";
 import { PriorityPicker, PriorityTag } from "@/components/Priority";
+import { QtyStepper } from "@/components/QtyStepper";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { parseAmount } from "@/lib/amount";
+import { itemEmoji } from "@/lib/catalog-emoji";
 import { useFormat } from "@/lib/format";
 import { matchCatalog } from "@/lib/grocery-catalog";
-import { useDeleteGrocery, useSetGroceryPrice, useToggleGrocery, useUpdateGrocery } from "@/lib/queries";
+import { RIYAL } from "@/lib/i18n";
+import { shrinkImage } from "@/lib/image";
+import {
+  uploadGroceryPhoto,
+  useDeleteGrocery,
+  useFileUrl,
+  useHousehold,
+  useSetGroceryPrice,
+  useToggleGrocery,
+  useUpdateGrocery,
+} from "@/lib/queries";
 import { useAppStore } from "@/lib/store";
+import { toast } from "@/lib/toast";
 import type { GroceryItem } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-/** Reads a price typed with Latin or Arabic digits; "" means no price. */
-function readPrice(text: string): number | null | undefined {
+/** Reads a number typed with Latin or Arabic digits; "" means none. */
+function readNumber(text: string): number | null | undefined {
   if (text.trim() === "") return null;
   const n = parseAmount(text);
   return n ?? undefined; // undefined = not a number
+}
+
+/** A money field with the riyal sign inside, on the reading side of the amount. */
+function MoneyInput({ className, ...props }: React.ComponentProps<typeof Input>) {
+  return (
+    <div className={cn("relative", className)}>
+      <span aria-hidden className="pointer-events-none absolute inset-y-0 start-3 flex items-center text-muted-foreground">
+        {RIYAL}
+      </span>
+      <Input type="text" inputMode="decimal" className="ps-8" {...props} />
+    </div>
+  );
 }
 
 /** Price paid for a bought item; saves when the field loses focus or on Enter.
@@ -40,18 +59,16 @@ function PriceInput({ item }: { item: GroceryItem }) {
   const [value, setValue] = useState(saved);
 
   function save() {
-    const price = readPrice(value);
+    const price = readNumber(value);
     if (price === undefined) return setValue(saved);
     if (price !== item.price) setPrice.mutate({ id: item.id, price });
   }
 
   return (
-    <Input
-      type="text"
-      inputMode="decimal"
+    <MoneyInput
       aria-label={t("grocery.price")}
-      placeholder={t("grocery.price")}
-      className="h-9 w-24 shrink-0 text-center"
+      placeholder={t("grocery.pricePlaceholder")}
+      className="w-32"
       value={value}
       onChange={(e) => setValue(e.target.value)}
       onBlur={save}
@@ -60,40 +77,163 @@ function PriceInput({ item }: { item: GroceryItem }) {
   );
 }
 
+/** The item's own photo, or the emoji of the common item it matches. */
+function ItemThumb({ item, className }: { item: GroceryItem; className?: string }) {
+  const photo = useFileUrl(item.photo_path ?? "", !!item.photo_path);
+  const match = matchCatalog(item.name);
+  const box = cn("flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted", className);
+  if (item.photo_path && photo.data) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={photo.data} alt="" className={cn(box, "object-cover")} />;
+  }
+  return (
+    <span aria-hidden className={cn(box, "text-3xl leading-none")}>
+      {match ? itemEmoji(match) : "🛒"}
+    </span>
+  );
+}
+
+/** Photo preview with Change / Remove; the picked file is uploaded on Save. */
+function PhotoField({
+  path,
+  file,
+  onFile,
+  onRemove,
+}: {
+  path: string | null;
+  file: Blob | null;
+  onFile: (f: Blob) => void;
+  onRemove: () => void;
+}) {
+  const { t } = useTranslation();
+  const input = useRef<HTMLInputElement>(null);
+  const saved = useFileUrl(path ?? "", !!path && !file);
+  const [preview, setPreview] = useState<string | null>(null);
+  const src = file ? preview : saved.data;
+  const has = Boolean(file || path);
+
+  return (
+    <div className="flex items-center gap-3">
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (!f) return;
+          setPreview(URL.createObjectURL(f));
+          onFile(f);
+        }}
+      />
+      <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted">
+        {src ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={src} alt="" className="size-full object-cover" />
+        ) : (
+          <Camera className="size-6 text-muted-foreground" />
+        )}
+      </div>
+      <div className="grid gap-2">
+        <Button type="button" variant="outline" size="sm" onClick={() => input.current?.click()}>
+          <Camera /> {has ? t("grocery.changePhoto") : t("grocery.addPhoto")}
+        </Button>
+        {has && (
+          <Button type="button" variant="ghost" size="sm" className="text-destructive" onClick={onRemove}>
+            <ImageOff /> {t("grocery.removePhoto")}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function EditDialog({ item, onClose }: { item: GroceryItem; onClose: () => void }) {
   const { t } = useTranslation();
+  const household = useHousehold();
   const update = useUpdateGrocery();
   const [name, setName] = useState(item.name);
+  const [brand, setBrand] = useState(item.brand ?? "");
   const [qty, setQty] = useState(item.quantity != null ? String(item.quantity) : "");
   const [price, setPrice] = useState(item.price != null ? String(item.price) : "");
   const [note, setNote] = useState(item.note ?? "");
   const [priority, setPriority] = useState(item.priority ?? 1);
+  const [photoPath, setPhotoPath] = useState(item.photo_path);
+  const [photo, setPhoto] = useState<Blob | null>(null);
+  const [saving, setSaving] = useState(false);
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const quantity = readPrice(qty);
-    const p = readPrice(price);
+    const quantity = readNumber(qty);
+    const p = readNumber(price);
     if (!name.trim() || quantity === undefined || p === undefined) return;
-    update.mutate({ id: item.id, name: name.trim(), quantity, price: p, note: note.trim() || null, priority });
-    onClose();
+    setSaving(true);
+    try {
+      const photo_path = photo ? await uploadGroceryPhoto(household.id, await shrinkImage(photo)) : photoPath;
+      update.mutate({
+        id: item.id,
+        name: name.trim(),
+        brand: brand.trim() || null,
+        quantity,
+        price: p,
+        note: note.trim() || null,
+        priority,
+        photo_path,
+      });
+      onClose();
+    } catch (err) {
+      toast.error(err);
+      setSaving(false);
+    }
   }
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t("grocery.editTitle")}</DialogTitle>
         </DialogHeader>
         <form onSubmit={submit} className="grid gap-4">
+          <Field label={t("grocery.photo")}>
+            <PhotoField
+              path={photoPath}
+              file={photo}
+              onFile={setPhoto}
+              onRemove={() => {
+                setPhoto(null);
+                setPhotoPath(null);
+              }}
+            />
+          </Field>
           <Field label={t("grocery.name")} htmlFor="g-name">
-            <Input id="g-name" required value={name} onChange={(e) => setName(e.target.value)} />
+            <Input
+              id="g-name"
+              required
+              placeholder={t("grocery.placeholder")}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </Field>
+          <Field label={t("grocery.brand")} htmlFor="g-brand">
+            <Input
+              id="g-brand"
+              placeholder={t("grocery.brandPlaceholder")}
+              value={brand}
+              onChange={(e) => setBrand(e.target.value)}
+            />
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label={t("grocery.qty")} htmlFor="g-qty">
-              <Input id="g-qty" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} />
+            <Field label={t("grocery.qty")}>
+              <QtyStepper value={qty} onChange={setQty} className="w-fit" />
             </Field>
-            <Field label={t("purchase.amount")} htmlFor="g-price">
-              <Input id="g-price" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />
+            <Field label={t("grocery.price")} htmlFor="g-price">
+              <MoneyInput
+                id="g-price"
+                placeholder={t("grocery.pricePlaceholder")}
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+              />
             </Field>
           </div>
           <Field label={t("priority.label")}>
@@ -102,7 +242,6 @@ function EditDialog({ item, onClose }: { item: GroceryItem; onClose: () => void 
           <Field label={t("grocery.note")} htmlFor="g-note">
             <Textarea
               id="g-note"
-              dir="auto"
               rows={2}
               placeholder={t("grocery.notePlaceholder")}
               value={note}
@@ -110,7 +249,7 @@ function EditDialog({ item, onClose }: { item: GroceryItem; onClose: () => void 
             />
           </Field>
           <DialogFooter>
-            <Button type="submit" disabled={!name.trim()}>
+            <Button type="submit" disabled={!name.trim() || saving}>
               {t("common.save")}
             </Button>
           </DialogFooter>
@@ -123,8 +262,9 @@ function EditDialog({ item, onClose }: { item: GroceryItem; onClose: () => void 
 const SWIPE_DELETE_RATIO = 0.4;
 
 /**
- * One list entry: tick, name, price, ⋯ menu (edit / delete) and swipe-to-delete.
- * Swipe toward the row's end edge (left in English, right in Arabic) past 40% to delete.
+ * One list entry: tick, picture, name with quantity, brand, note, prices, and visible
+ * Edit and Delete buttons. Swiping toward the row's end edge (left in English, right in
+ * Arabic) past 40% also deletes. Every delete can be undone from the toast.
  */
 export function GroceryRow({ item, names }: { item: GroceryItem; names: Map<string, string> }) {
   const { t } = useTranslation();
@@ -165,7 +305,7 @@ export function GroceryRow({ item, names }: { item: GroceryItem; names: Map<stri
     const width = rowRef.current?.offsetWidth ?? 1;
     if (pull > width * SWIPE_DELETE_RATIO) {
       setDx(rtl ? width : -width);
-      del.mutate(item.id);
+      del.mutate(item);
     } else {
       setDx(0);
     }
@@ -174,12 +314,12 @@ export function GroceryRow({ item, names }: { item: GroceryItem; names: Map<stri
   }
 
   return (
-    <li ref={rowRef} className="relative overflow-hidden rounded-lg">
+    <li ref={rowRef} className="relative overflow-hidden rounded-xl">
       {/* Revealed behind the row while swiping. */}
       <div
         aria-hidden
         className={cn(
-          "absolute inset-0 flex items-center justify-end rounded-lg bg-destructive px-5 text-white",
+          "absolute inset-0 flex items-center justify-end rounded-xl bg-destructive px-5 text-white",
           pull === 0 && "invisible",
         )}
       >
@@ -187,7 +327,7 @@ export function GroceryRow({ item, names }: { item: GroceryItem; names: Map<stri
       </div>
       <div
         className={cn(
-          "relative flex touch-pan-y items-center gap-3 rounded-lg border bg-card px-3 py-2.5",
+          "relative flex touch-pan-y items-start gap-3 rounded-xl border bg-card p-3",
           item.priority === 2 && !item.checked && "border-s-4 border-s-destructive",
           !dragging && "transition-transform duration-200",
         )}
@@ -197,45 +337,70 @@ export function GroceryRow({ item, names }: { item: GroceryItem; names: Map<stri
         onPointerUp={onPointerEnd}
         onPointerCancel={onPointerEnd}
       >
-        <Checkbox className="size-5" checked={item.checked} onCheckedChange={() => toggle.mutate(item)} />
-        {/* dir="auto" lets each item render in its own language's direction */}
-        <div className="min-w-0 flex-1" onClick={() => !moved.current && toggle.mutate(item)}>
-          <p dir="auto" className={cn("truncate", item.checked && "text-muted-foreground line-through")}>
-            {item.name}
-            {item.quantity != null && <span className="text-muted-foreground"> ×{item.quantity}</span>}
-          </p>
-          {item.note && !item.checked && (
-            <p dir="auto" className="line-clamp-2 text-sm text-muted-foreground">
-              {item.note}
+        <Checkbox className="mt-4 size-6" checked={item.checked} onCheckedChange={() => toggle.mutate(item)} />
+        <div className="flex min-w-0 flex-1 gap-3" onClick={() => !moved.current && toggle.mutate(item)}>
+          <ItemThumb item={item} className={cn(item.checked && "opacity-60")} />
+          <div className="grid min-w-0 flex-1 content-start gap-0.5">
+            <div className="flex min-w-0 items-baseline gap-2">
+              {/* dir="auto" lets each item render in its own language's direction */}
+              <p
+                dir="auto"
+                className={cn("truncate font-medium", item.checked && "text-muted-foreground line-through")}
+              >
+                {item.name}
+              </p>
+              <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs font-semibold tabular-nums">
+                ×{item.quantity ?? 1}
+              </span>
+            </div>
+            {item.brand && (
+              <p dir="auto" className="truncate text-sm text-muted-foreground">
+                {item.brand}
+              </p>
+            )}
+            {item.note && !item.checked && (
+              <p dir="auto" className="line-clamp-2 text-sm text-muted-foreground">
+                {item.note}
+              </p>
+            )}
+            <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+              {!item.checked && <PriorityTag priority={item.priority ?? 1} />}
+              {item.price != null && !item.checked && (
+                <span className="text-sm font-semibold text-foreground">{fmt.money(Number(item.price))}</span>
+              )}
+              {typical != null && !item.checked && (
+                <span title={t("grocery.typicalHint")}>{t("grocery.typical", { amount: fmt.money(typical) })}</span>
+              )}
+              {who && <span>{t("grocery.addedBy", { name: who })}</span>}
             </p>
-          )}
-          <p className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
-            {!item.checked && <PriorityTag priority={item.priority ?? 1} />}
-            {item.price != null && !item.checked && (
-              <span className="font-medium text-foreground">{fmt.money(Number(item.price))}</span>
+            {item.checked && (
+              <div className="mt-1 flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                <span className="text-sm text-muted-foreground">{t("grocery.pricePaid")}</span>
+                <PriceInput key={`${item.id}:${item.price}`} item={item} />
+              </div>
             )}
-            {typical != null && !item.checked && (
-              <span title={t("grocery.typicalHint")}>{t("grocery.typical", { amount: fmt.money(typical) })}</span>
-            )}
-            {who && <span>{t("grocery.addedBy", { name: who })}</span>}
-          </p>
+          </div>
         </div>
-        {item.checked && <PriceInput key={`${item.id}:${item.price}`} item={item} />}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="shrink-0 text-muted-foreground" aria-label={t("grocery.more")}>
-              <MoreVertical />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => setEditing(true)}>
-              <Pencil /> {t("grocery.edit")}
-            </DropdownMenuItem>
-            <DropdownMenuItem variant="destructive" onSelect={() => del.mutate(item.id)}>
-              <Trash2 /> {t("common.delete")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <div className="flex shrink-0 flex-col gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-muted-foreground"
+            aria-label={t("grocery.edit")}
+            onClick={() => setEditing(true)}
+          >
+            <Pencil />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-destructive hover:text-destructive"
+            aria-label={t("common.delete")}
+            onClick={() => del.mutate(item)}
+          >
+            <Trash2 />
+          </Button>
+        </div>
       </div>
       {editing && <EditDialog item={item} onClose={() => setEditing(false)} />}
     </li>

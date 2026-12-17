@@ -8,7 +8,7 @@ import type { PushLocale, PushPayload } from "./messages";
  *   SUPABASE_SERVICE_ROLE_KEY (reads every member's devices; never sent to the browser)
  */
 
-export type PushKind = "groceries" | "todos" | "warranties" | "home";
+export type PushKind = "groceries" | "todos" | "warranties" | "home" | "chat";
 
 export interface Subscription {
   id: string;

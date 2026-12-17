@@ -1,16 +1,18 @@
 "use client";
 
-import { ChevronLeft, House, LayoutGrid, ListTodo, Receipt, ShoppingCart } from "lucide-react";
+import { ChevronLeft, House, LayoutGrid, ListTodo, MessageCircle, Receipt, ShoppingCart } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ThemeBackdrop, ThemeBadge } from "@/components/ThemeDecor";
 import { OnboardingTour } from "@/components/Onboarding";
+import { toast } from "sonner";
+import { useChatLive, useChatSync, useChatUnread, type ChatMessage } from "@/lib/chat";
 import { useHomeRealtimeSync, useRestockRecurring } from "@/lib/home-queries";
 import { useKitchenRealtimeSync } from "@/lib/kitchen-queries";
 import { syncPush } from "@/lib/push/client";
-import { useHousehold, useRealtimeSync } from "@/lib/queries";
+import { useHousehold, useMemberNames, useRealtimeSync } from "@/lib/queries";
 import { useShoppingPresenceSync } from "@/lib/shopping-presence";
 import { useAppStore } from "@/lib/store";
 import { useReminderBadge } from "@/lib/use-reminder-badge";
@@ -39,6 +41,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   useHomeRealtimeSync();
   useRestockRecurring();
   useKitchenRealtimeSync();
+  useChatNotices(household.id);
   // Number on the Home Screen icon: things due today or overdue.
   useReminderBadge();
   // Keep this phone's notification subscription (and its language) up to date.
@@ -46,6 +49,16 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     void syncPush(locale);
   }, [locale]);
+
+  // The chat screen is full height with its own composer, like a messaging app.
+  if (pathname.startsWith("/chat")) {
+    return (
+      <div className="mx-auto flex max-w-2xl flex-col">
+        <ThemeBackdrop />
+        {children}
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-2xl flex-col">
@@ -80,6 +93,43 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
+/** Live chat sync, plus a toast for new messages when the chat screen isn't open. */
+function useChatNotices(householdId: string) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const names = useMemberNames();
+  useChatSync(householdId, (m: ChatMessage) => {
+    if (useChatLive.getState().inChat || document.visibilityState !== "visible") return;
+    const who = (m.sender && names.get(m.sender)) || "";
+    const text = m.body ?? (m.image_path ? t("chat.photo") : (m.ref_label ?? ""));
+    toast(`💬 ${who}`, {
+      description: text.slice(0, 120),
+      action: { label: t("chat.open"), onClick: () => router.push("/chat") },
+      duration: 5000,
+    });
+  });
+}
+
+/** Opens the household chat; shows how many messages are unread. */
+function ChatButton() {
+  const { t } = useTranslation();
+  const unread = useChatUnread();
+  return (
+    <Link
+      href="/chat"
+      aria-label={unread ? t("chat.unreadLabel", { count: unread }) : t("chat.title")}
+      className="relative rounded-full p-2 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground active:scale-95"
+    >
+      <MessageCircle className="size-5" />
+      {unread > 0 && (
+        <span className="absolute -end-0.5 -top-0.5 min-w-5 rounded-full bg-destructive px-1 text-center text-[11px] leading-5 font-semibold text-white">
+          {unread > 99 ? "99+" : unread}
+        </span>
+      )}
+    </Link>
+  );
+}
+
 export function PageHeader({
   title,
   subtitle,
@@ -106,7 +156,10 @@ export function PageHeader({
         </h1>
         {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
       </div>
-      {action}
+      <div className="flex shrink-0 items-center gap-1">
+        {action}
+        <ChatButton />
+      </div>
     </header>
   );
 }

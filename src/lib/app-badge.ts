@@ -1,16 +1,20 @@
-/**
- * The number on the Home Screen app icon (Badging API; iPhone needs iOS 16.4+, the app
- * added to the Home Screen and notifications allowed). Each feature reports its own
- * count under a source name, e.g. "reminders" or "chat", and the icon shows the sum.
- */
+"use client";
 
+/**
+ * The number on the Home Screen app icon (iPhone 16.4+ when added to the Home
+ * Screen, and desktop PWAs). Several features add to it, each under its own
+ * source name ("chat", "reminders", …); the icon shows the sum.
+ */
 const counts = new Map<string, number>();
 
 export function setBadgeSource(source: string, count: number) {
-  counts.set(source, Math.max(0, Math.floor(count) || 0));
+  counts.set(source, Math.max(0, Math.floor(count)));
+  if (typeof navigator === "undefined") return;
+  const nav = navigator as Navigator & {
+    setAppBadge?: (n?: number) => Promise<void>;
+    clearAppBadge?: () => Promise<void>;
+  };
   const total = [...counts.values()].reduce((a, b) => a + b, 0);
-  if (typeof navigator === "undefined" || !("setAppBadge" in navigator)) return;
-  const done = total > 0 ? navigator.setAppBadge(total) : navigator.clearAppBadge();
-  // Refused without notification permission; the badge is a nicety, so stay quiet.
-  done.catch(() => {});
+  if (total > 0) void nav.setAppBadge?.(total).catch(() => {});
+  else void nav.clearAppBadge?.().catch(() => {});
 }
