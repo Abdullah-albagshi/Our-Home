@@ -118,7 +118,8 @@ export async function GET(request: Request) {
     .select("id, household_id, title, holder, expiry_date, remind_days")
     .gte("expiry_date", today)
     .lte("expiry_date", riyadhDate(365));
-  if (dErr) return Response.json({ ok: false, error: dErr.message }, { status: 500 });
+  // Logged instead of failing the run, so the reminders above still count before migration 0060 runs.
+  if (dErr) console.error("documents reminders", dErr.message);
 
   for (const d of docs ?? []) {
     const days = Math.round((Date.parse(d.expiry_date) - Date.parse(today)) / 86_400_000);
