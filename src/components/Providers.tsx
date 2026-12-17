@@ -5,6 +5,7 @@ import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persist
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { Toaster } from "sonner";
 import { useEffect, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import { I18nextProvider, useTranslation } from "react-i18next";
 import { AppShell } from "@/components/AppShell";
 import { AuthScreen, NewPasswordScreen } from "@/components/AuthScreen";
@@ -18,7 +19,15 @@ import { useAppStore } from "@/lib/store";
 import { themeById } from "@/lib/themes";
 import { cloudEnabled } from "@/lib/supabase";
 
+// Pages anyone can open without signing in (Google links to the privacy policy).
+const PUBLIC_PATHS = new Set(["/privacy"]);
+
 function Gate({ children }: { children: ReactNode }) {
+  if (PUBLIC_PATHS.has(usePathname())) return <>{children}</>;
+  return <SignedInGate>{children}</SignedInGate>;
+}
+
+function SignedInGate({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const { session, ready, init, recovering } = useAuth();
   const client = useQueryClient();
