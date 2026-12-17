@@ -1,4 +1,4 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
 
 /**
  * Browser Supabase client for auth, data, receipt storage and live sync.
@@ -54,6 +54,22 @@ export const supabase: SupabaseClient | null =
     : null;
 
 export const cloudEnabled = supabase != null;
+
+/**
+ * The session saved on this phone, read straight from storage without waiting for Supabase.
+ * Supabase's own getSession() refreshes an expired token over the network first, which on a
+ * Home Screen launch kept the app on a blank screen for a second or more.
+ */
+export function storedSession(): Session | null {
+  if (!url || typeof window === "undefined") return null;
+  try {
+    const raw = authStorage.getItem(`sb-${new URL(url).hostname.split(".")[0]}-auth-token`);
+    const parsed = raw ? (JSON.parse(raw) as Session) : null;
+    return parsed?.user?.id && parsed.refresh_token ? parsed : null;
+  } catch {
+    return null;
+  }
+}
 
 export const RECEIPTS_BUCKET = "receipts";
 
