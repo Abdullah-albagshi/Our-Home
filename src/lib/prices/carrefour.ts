@@ -55,5 +55,10 @@ export function parseCarrefour(html: string, lang: Lang): StoreProduct[] {
 }
 
 export async function searchCarrefour(q: string, lang: Lang): Promise<StoreProduct[]> {
-  return parseCarrefour(await fetchText(carrefourSearchUrl(q, lang)), lang);
+  const html = await fetchText(carrefourSearchUrl(q, lang));
+  const products = parseCarrefour(html, lang);
+  // A real results page (even an empty one) is a Next.js page. Anything else is a bot
+  // check, so report the store as unavailable instead of "not found" for every item.
+  if (!products.length && !html.includes("__next_f")) throw new Error("blocked");
+  return products;
 }

@@ -205,7 +205,7 @@ export function GroceryRow({ item, names }: { item: GroceryItem; names: Map<stri
             {item.quantity != null && <span className="text-muted-foreground"> ×{item.quantity}</span>}
           </p>
           {item.note && !item.checked && (
-            <p dir="auto" className="line-clamp-2 text-start text-sm text-muted-foreground">
+            <p dir="auto" className="line-clamp-2 text-sm text-muted-foreground">
               {item.note}
             </p>
           )}
