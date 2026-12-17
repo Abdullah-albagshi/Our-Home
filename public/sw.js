@@ -13,6 +13,11 @@ self.addEventListener("push", (event) => {
     data = { body: event.data ? event.data.text() : "" };
   }
   const title = data.title || "بيتنا";
+  // Home Screen icon count, when the server sends one (e.g. unread chat messages).
+  if (typeof data.badge === "number" && self.navigator && "setAppBadge" in self.navigator) {
+    const badge = data.badge > 0 ? self.navigator.setAppBadge(data.badge) : self.navigator.clearAppBadge();
+    event.waitUntil(badge.catch(() => {}));
+  }
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || "",

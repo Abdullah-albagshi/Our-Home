@@ -10,6 +10,8 @@ import { messages } from "@/lib/push/messages";
  *   { "event": "todo_assigned", "todoId": "…" }
  *   { "event": "todo_done", "todoId": "…" }
  *   { "event": "shopping_started" }        // shopping mode opened
+ *   { "event": "chat_message", "messageId": "…" }   // to the others, with their unread count as badge
+ *   { "event": "chat_approval", "messageId": "…" }  // to whoever asked "is this OK?"
  *   { "event": "test" }                     // only to the caller's own devices
  */
 export async function POST(request: Request) {
@@ -88,6 +90,65 @@ export async function POST(request: Request) {
       if (!todo.created_by || todo.created_by === userId) return Response.json({ ok: true, sent: 0 });
       const subs = await findSubscriptions(admin, householdId, "todos", { onlyUsers: [todo.created_by] });
       return Response.json({ ok: true, ...(await sendPush(admin, subs, (l) => messages.todoDone(l, who, todo.title))) });
+    }
+
+    case "chat_message":
+    case "chat_approval": {
+      if (typeof body.messageId !== "string") return Response.json({ ok: false, error: "messageId missing" }, { status: 400 });
+      const { data: msg } = await admin
+        .from("chat_messages")
+        .select("sender, body, image_path, ref_label, needs_approval, approval, approved_by")
+        .eq("id", body.messageId)
+        .eq("household_id", householdId)
+        .maybeSingle();
+      if (!msg) return Response.json({ ok: false, error: "Not found" }, { status: 404 });
+
+      if (body.event === "chat_approval") {
+        // Tell whoever asked, once someone else has answered.
+        if (!msg.approval || msg.approved_by !== userId || !msg.sender || msg.sender === userId)
+          return Response.json({ ok: true, sent: 0 });
+        const subs = await findSubscriptions(admin, householdId, "chat", { onlyUsers: [msg.sender] });
+        const about = (msg.body as string | null) ?? (msg.ref_label as string | null);
+        return Response.json({
+          ok: true,
+          ...(await sendPush(admin, subs, (l) => messages.chatApproval(l, who, msg.approval === "approved", about))),
+        });
+      }
+
+      if (msg.sender !== userId) return Response.json({ ok: false, error: "Not your message" }, { status: 403 });
+      const subs = await findSubscriptions(admin, householdId, "chat", { exceptUser: userId });
+      // Each person's phones get their own unread count for the app icon badge.
+      const byUser = new Map<string, typeof subs>();
+      for (const s of subs) byUser.set(s.user_id, [...(byUser.get(s.user_id) ?? []), s]);
+      let sent = 0;
+      let failed = 0;
+      for (const [recipient, userSubs] of byUser) {
+        const { data: read } = await admin
+          .from("chat_reads")
+          .select("last_read_at")
+          .eq("household_id", householdId)
+          .eq("user_id", recipient)
+          .maybeSingle();
+        let unread = admin
+          .from("chat_messages")
+          .select("id", { count: "exact", head: true })
+          .eq("household_id", householdId)
+          .neq("sender", recipient);
+        if (read?.last_read_at) unread = unread.gt("created_at", read.last_read_at);
+        const { count } = await unread;
+        const r = await sendPush(admin, userSubs, (l) => ({
+          ...messages.chatMessage(l, who, {
+            body: msg.body as string | null,
+            hasImage: !!msg.image_path,
+            refLabel: msg.ref_label as string | null,
+            needsApproval: !!msg.needs_approval,
+          }),
+          badge: count ?? undefined,
+        }));
+        sent += r.sent;
+        failed += r.failed;
+      }
+      return Response.json({ ok: true, sent, failed });
     }
 
     default:

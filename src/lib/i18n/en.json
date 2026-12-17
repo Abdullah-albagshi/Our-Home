@@ -438,7 +438,8 @@
     "denied": "Notifications are blocked. Allow them in iPhone Settings → Notifications → بيتنا, then try again.",
     "notConfigured": "Notifications aren't set up on the server yet (VAPID keys missing).",
     "otherDevices": "Turn it on separately on each phone.",
-    "home": "Bills, home maintenance and pantry expiry"
+    "home": "Bills, home maintenance and pantry expiry",
+    "chat": "Chat messages"
   },
   "tour": {
     "groceries": {
@@ -845,5 +846,47 @@
     "confirmPassword": "Type it again",
     "joinCode": "ABC123",
     "homeName": "Home name"
+  },
+  "chat": {
+    "title": "Chat",
+    "subtitle": "Household chat",
+    "open": "Open",
+    "photo": "Photo",
+    "unreadLabel": "Chat, {{count}} unread",
+    "typing": "{{name}} is typing…",
+    "inChat": "In the chat now",
+    "inChatNamed": "{{name}} in the chat",
+    "online": "Online",
+    "onlineNamed": "{{name}} online",
+    "bought": "Bought",
+    "onList": "On the list",
+    "done": "Done",
+    "todoOpen": "Open",
+    "approvedBy": "{{name}} said it's OK",
+    "rejectedBy": "{{name}} said not this one",
+    "waitingAnswer": "Waiting for an answer",
+    "askedOk": "Is this the right one?",
+    "approve": "Yes, OK",
+    "reject": "Not this",
+    "sending": "Sending",
+    "seen": "Seen",
+    "sent": "Sent",
+    "notSent": "Not sent.",
+    "mentionTitle": "Link an item or to-do",
+    "mentionSearch": "Search items",
+    "mentionEmpty": "Nothing open here",
+    "askOk": "Ask: is this OK?",
+    "addPhoto": "Add a photo",
+    "mention": "Link an item or to-do",
+    "placeholder": "Message…",
+    "send": "Send",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "emptyTitle": "Your household chat",
+    "emptyBody": "Ask about an item, send a photo and ask \"is this the right one?\", or tap @ to link a grocery item or to-do.",
+    "messageActions": "Message",
+    "copy": "Copy",
+    "copied": "Copied",
+    "unsend": "Delete for everyone"
   }
 }
