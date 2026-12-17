@@ -5,7 +5,7 @@ import { sortTodos, type Todo } from "./todo-sort";
 
 const todo = (p: Partial<Todo>): Todo => ({
   id: p.id ?? "x", household_id: "h", title: p.id ?? "x", notes: null, due_date: null, assignee: null,
-  priority: 1, done: false, done_by: null, done_at: null, created_by: null, created_at: "2026-12-01T00:00:00Z", ...p,
+  priority: 1, remind_offsets: [0], done: false, done_by: null, done_at: null, created_by: null, created_at: "2026-12-01T00:00:00Z", ...p,
 });
 
 describe("sortTodos", () => {

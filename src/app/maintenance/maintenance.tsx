@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/AppShell";
 import { DueBadge } from "@/components/DueBadge";
 import { Field } from "@/components/Field";
+import { RemindPicker } from "@/components/RemindPicker";
 import { EmptyState, ErrorState, LoadingState } from "@/components/States";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -16,6 +17,7 @@ import { todayISO } from "@/lib/dates";
 import { useFormat } from "@/lib/format";
 import { useDeleteMaintenance, useMaintenance, useMarkMaintenanceDone, useRestoreRow, useSaveMaintenance } from "@/lib/home-queries";
 import type { EveryUnit, MaintenanceTask } from "@/lib/home-types";
+import { DEFAULT_REMINDERS } from "@/lib/reminders";
 import { nextMaintenanceDue } from "@/lib/schedule";
 import { toast } from "@/lib/toast";
 
@@ -42,6 +44,7 @@ function TaskDialog({ task, onClose }: { task: MaintenanceTask | null; onClose: 
   const [lastDone, setLastDone] = useState(task?.last_done ?? "");
   const [nextDue, setNextDue] = useState(task?.next_due ?? "");
   const [notes, setNotes] = useState(task?.notes ?? "");
+  const [remind, setRemind] = useState<number[]>(task?.remind_offsets ?? [...DEFAULT_REMINDERS.maintenance]);
   const n = Math.max(1, parseInt(count) || 1);
   const computedDue = nextDue || (lastDone ? nextMaintenanceDue(lastDone, n, unit) : todayISO());
 
@@ -57,6 +60,7 @@ function TaskDialog({ task, onClose }: { task: MaintenanceTask | null; onClose: 
         last_done: lastDone || null,
         next_due: computedDue,
         notes: notes.trim() || null,
+        remind_offsets: remind,
       },
       {
         onSuccess: () => {
@@ -125,6 +129,7 @@ function TaskDialog({ task, onClose }: { task: MaintenanceTask | null; onClose: 
               <Input id="m-next" type="date" value={computedDue} onChange={(e) => setNextDue(e.target.value)} />
             </Field>
           </div>
+          <RemindPicker value={remind} onChange={setRemind} />
           <Field label={t("maintenance.area")} htmlFor="m-area">
             <Input id="m-area" placeholder={t("ph.area")} value={area} onChange={(e) => setArea(e.target.value)} />
           </Field>

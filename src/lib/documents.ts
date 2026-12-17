@@ -17,9 +17,6 @@ export type DocumentKind = keyof typeof DOCUMENT_KINDS;
 
 export const DOCUMENT_KIND_LIST = Object.keys(DOCUMENT_KINDS) as DocumentKind[];
 
-/** Reminder lead times offered in the form, in days. */
-export const REMIND_CHOICES = [7, 30, 60, 90] as const;
-
 export type DocumentStatus = "none" | "valid" | "soon" | "expired";
 
 /** "soon" means inside the document's own reminder window. */
@@ -28,13 +25,4 @@ export function documentStatus(expiry: string | null, remindDays: number): { kin
   const days = daysUntil(expiry);
   if (days < 0) return { kind: "expired", days };
   return { kind: days <= remindDays ? "soon" : "valid", days };
-}
-
-/**
- * Whether the daily job should remind about a document `days` before it expires:
- * once when its reminder window opens, then 7 days, 1 day and on the day.
- */
-export function shouldRemindDocument(days: number, remindDays: number): boolean {
-  if (days < 0 || days > remindDays) return false;
-  return days === remindDays || days === 7 || days === 1 || days === 0;
 }

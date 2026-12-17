@@ -13,6 +13,7 @@ import { syncPush } from "@/lib/push/client";
 import { useHousehold, useRealtimeSync } from "@/lib/queries";
 import { useShoppingPresenceSync } from "@/lib/shopping-presence";
 import { useAppStore } from "@/lib/store";
+import { useReminderBadge } from "@/lib/use-reminder-badge";
 import { cn } from "@/lib/utils";
 
 // "More" also lights up for the pages it links to.
@@ -38,6 +39,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   useHomeRealtimeSync();
   useRestockRecurring();
   useKitchenRealtimeSync();
+  // Number on the Home Screen icon: things due today or overdue.
+  useReminderBadge();
   // Keep this phone's notification subscription (and its language) up to date.
   const locale = useAppStore((s) => s.locale);
   useEffect(() => {

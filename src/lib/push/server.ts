@@ -66,13 +66,14 @@ export async function findSubscriptions(
 }
 
 /**
- * Sends one notification per device, written in the device's language.
+ * Sends one notification per device, written in the device's language (the builder
+ * also gets the device, for per-person details such as the app icon badge).
  * Devices the push service says are gone (404/410) are removed.
  */
 export async function sendPush(
   admin: SupabaseClient,
   subs: Subscription[],
-  build: (locale: PushLocale) => PushPayload,
+  build: (locale: PushLocale, sub: Subscription) => PushPayload,
 ): Promise<{ sent: number; failed: number }> {
   setupVapid();
   let sent = 0;
@@ -83,7 +84,7 @@ export async function sendPush(
       try {
         await webpush.sendNotification(
           { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth_key } },
-          JSON.stringify(build(s.locale === "en" ? "en" : "ar")),
+          JSON.stringify(build(s.locale === "en" ? "en" : "ar", s)),
           { TTL: 60 * 60 * 24, urgency: "normal" },
         );
         sent++;

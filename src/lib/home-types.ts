@@ -8,12 +8,12 @@ export interface Budget {
 export interface Bill {
   id: string; household_id: string; name: string; provider: string | null; category: string | null
   amount: number | null; cycle: BillCycle; next_due: string; last_paid: string | null; notes: string | null
-  active: boolean; created_by: string | null; created_at: string
+  active: boolean; remind_offsets: number[]; created_by: string | null; created_at: string
 }
 
 export interface MaintenanceTask {
   id: string; household_id: string; title: string; area: string | null; every_count: number
-  every_unit: EveryUnit; last_done: string | null; next_due: string; notes: string | null
+  every_unit: EveryUnit; last_done: string | null; next_due: string; notes: string | null; remind_offsets: number[]
   created_by: string | null; created_at: string
 }
 
@@ -25,5 +25,5 @@ export interface RecurringGrocery {
 export interface HomeDocument {
   id: string; household_id: string; title: string; kind: import("./documents").DocumentKind
   holder: string | null; number: string | null; issue_date: string | null; expiry_date: string | null
-  remind_days: number; notes: string | null; created_by: string | null; created_at: string
+  remind_days: number; remind_offsets: number[]; notes: string | null; created_by: string | null; created_at: string
 }

@@ -30,5 +30,5 @@ export interface Attachment {
 export interface Warranty {
   id: string; household_id: string; purchase_id: string | null; product: string; brand: string | null
   serial_number: string | null; start_date: string; duration_months: number | null; end_date: string
-  provider: string | null; notes: string | null; created_by: string | null; created_at: string
+  provider: string | null; notes: string | null; remind_offsets: number[]; created_by: string | null; created_at: string
 }
