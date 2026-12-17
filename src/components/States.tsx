@@ -1,16 +1,26 @@
 "use client";
 
-import { Loader2, type LucideIcon } from "lucide-react";
+import { type LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/utils";
 
-export function LoadingState() {
+/** Placeholder rows shaped like a list while data loads. */
+export function LoadingState({ rows = 5 }: { rows?: number }) {
   const { t } = useTranslation();
   return (
-    <div className="flex items-center justify-center gap-2 py-16 text-muted-foreground">
-      <Loader2 className="size-5 animate-spin" />
-      <span>{t("common.loading")}</span>
+    <div className="grid gap-2 py-2" role="status" aria-label={t("common.loading")}>
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="flex items-center gap-3 rounded-xl border bg-card p-4" style={{ opacity: 1 - i * 0.15 }}>
+          <Skeleton className="size-9 rounded-full" />
+          <div className="grid flex-1 gap-2">
+            <Skeleton className="h-4" style={{ width: `${70 - ((i * 13) % 30)}%` }} />
+            <Skeleton className="h-3 w-1/3" />
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
@@ -30,7 +40,18 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
   );
 }
 
-export function EmptyState({ icon: Icon, title, subtitle }: { icon: LucideIcon; title: string; subtitle: string }) {
+export function EmptyState({
+  icon: Icon,
+  title,
+  subtitle,
+  action,
+}: {
+  icon: LucideIcon;
+  title: string;
+  subtitle: string;
+  /** Optional button, e.g. "Add your first bill". */
+  action?: ReactNode;
+}) {
   return (
     <div className="flex flex-col items-center gap-2 px-6 py-16 text-center">
       <div className="mb-2 rounded-full bg-primary/15 p-4 text-primary">
@@ -38,6 +59,7 @@ export function EmptyState({ icon: Icon, title, subtitle }: { icon: LucideIcon; 
       </div>
       <p className="font-semibold">{title}</p>
       <p className="max-w-xs text-sm text-muted-foreground">{subtitle}</p>
+      {action && <div className="mt-3">{action}</div>}
     </div>
   );
 }

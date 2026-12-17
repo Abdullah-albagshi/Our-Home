@@ -72,6 +72,24 @@ export const messages = {
             : `${product}'s warranty ends in ${days} days`,
     url: "/warranties",
   }),
+  billDue: (l: PushLocale, name: string, days: number, amount: string | null): PushPayload => ({
+    title: l === "ar" ? "🧾 فاتورة مستحقة" : "🧾 Bill due",
+    body:
+      (l === "ar"
+        ? days === 0
+          ? `${name} مستحقة اليوم`
+          : `${name} مستحقة بعد ${days} أيام`
+        : days === 0
+          ? `${name} is due today`
+          : `${name} is due in ${days} days`) + (amount ? ` · ${amount}` : ""),
+    url: "/bills",
+  }),
+  maintenanceDue: (l: PushLocale, titles: string[]): PushPayload => ({
+    title: l === "ar" ? "🔧 صيانة اليوم" : "🔧 Home upkeep due",
+    body: list(titles, l),
+    url: "/maintenance",
+    tag: "maintenance-due",
+  }),
   test: (l: PushLocale): PushPayload => ({
     title: l === "ar" ? "🔔 الإشعارات تعمل" : "🔔 Notifications are on",
     body: l === "ar" ? "هذا إشعار تجريبي من بيتنا." : "This is a test notification from Our Home.",

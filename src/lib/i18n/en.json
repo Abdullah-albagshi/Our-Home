@@ -6,7 +6,9 @@
     "warranties": "Warranties",
     "settings": "Settings",
     "history": "History",
-    "todos": "To-do"
+    "todos": "To-do",
+    "home": "Home",
+    "more": "More"
   },
   "auth": {
     "signIn": "Sign in",
@@ -16,8 +18,45 @@
     "password": "Password",
     "haveAccount": "Already have an account? Sign in",
     "noAccount": "New here? Create an account",
-    "checkEmail": "Check your email to confirm your account, then sign in.",
-    "tagline": "Groceries, purchases and warranties for your home, shared with your family."
+    "tagline": "Groceries, purchases and warranties for your home, shared with your family.",
+    "name": "Your name",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "strength": {
+      "1": "Weak",
+      "2": "Fair",
+      "3": "Good",
+      "4": "Strong"
+    },
+    "back": "Back",
+    "forgotTitle": "Reset your password",
+    "forgotIntro": "We'll email you a link to set a new password.",
+    "remember": "Stay signed in",
+    "forgot": "Forgot password?",
+    "sendReset": "Send reset link",
+    "google": "Continue with Google",
+    "newPasswordTitle": "Choose a new password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm password",
+    "savePassword": "Save password",
+    "errors": {
+      "invalidCredentials": "Wrong email or password.",
+      "notConfirmed": "Confirm your email first. Check your inbox for the code or link.",
+      "exists": "This email already has an account. Sign in instead.",
+      "weakPassword": "Choose a stronger password (at least 8 characters).",
+      "rateLimit": "Too many tries. Wait a minute and try again.",
+      "samePassword": "The new password must be different from the old one.",
+      "network": "No connection. Check your internet and try again.",
+      "mismatch": "The two passwords don't match.",
+      "linkExpired": "That link has expired. Ask for a new one.",
+      "googleOff": "Google sign-in isn't switched on yet. Use email for now."
+    },
+    "orEmail": "or with email",
+    "checkInbox": "Check your email",
+    "sameDevice": "Open the link on this phone, in the same browser or Home Screen app.",
+    "backToSignIn": "Back to sign in",
+    "confirmSent": "We sent a link to {{email}}. Tap it to confirm your account, then you're in.",
+    "resetLinkSent": "If {{email}} has an account, we sent a link to set a new password."
   },
   "setup": {
     "title": "Set up your home",
@@ -28,7 +67,11 @@
     "joinCode": "Join code",
     "create": "Create",
     "join": "Join",
-    "or": "or"
+    "or": "or",
+    "subtitle": "Create your home, or join your family's with their code.",
+    "homeNamePlaceholder": "e.g. The Albagshi home",
+    "joinHint": "Find it in Settings on the other person's phone, or open their invite link.",
+    "badCode": "That code doesn't match a home. Check it and try again."
   },
   "grocery": {
     "name": "Name",
@@ -53,7 +96,7 @@
     "title": "What did you buy?",
     "store": "Store",
     "date": "Date",
-    "amount": "Amount (\u20c1)",
+    "amount": "Amount (⃁)",
     "category": "Category",
     "notes": "Notes",
     "receipts": "Receipts",
@@ -105,7 +148,8 @@
       "honey": "Honey",
       "blossom": "Blossom",
       "reef": "Reef",
-      "night": "Night"
+      "night": "Night",
+      "auto": "Auto"
     },
     "language": "Language",
     "home": "Home",
@@ -162,7 +206,7 @@
     "fetch": "Get price",
     "flyerHint": "{{store}} doesn't sell online. Check this week's offers and type the price.",
     "openFlyer": "Open {{store}} offers",
-    "price": "Price (\u20c1)",
+    "price": "Price (⃁)",
     "searchStore": "Search {{store}}",
     "flyers": "Weekly offers",
     "updated": "Prices checked {{time}}",
@@ -179,7 +223,11 @@
     "error": "Something went wrong",
     "retry": "Try again",
     "search": "Search…",
-    "notConfigured": "Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY (see README)."
+    "notConfigured": "Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY (see README).",
+    "back": "Back",
+    "undo": "Undo",
+    "saved": "Saved",
+    "deleted": "Deleted “{{name}}”"
   },
   "history": {
     "any": "Any",
@@ -281,6 +329,208 @@
     "iosInstall": "On iPhone, notifications work only from the Home Screen app: open this site in Safari, tap Share, then “Add to Home Screen”, and open the app from there (iOS 16.4 or later).",
     "denied": "Notifications are blocked. Allow them in iPhone Settings → Notifications → بيتنا, then try again.",
     "notConfigured": "Notifications aren't set up on the server yet (VAPID keys missing).",
-    "otherDevices": "Turn it on separately on each phone."
+    "otherDevices": "Turn it on separately on each phone.",
+    "home": "Bills and home maintenance"
+  },
+  "tour": {
+    "groceries": {
+      "title": "One shared list",
+      "body": "Add groceries and they appear on both phones instantly. Tick them off in the shop and add the price."
+    },
+    "money": {
+      "title": "Purchases and warranties",
+      "body": "Snap receipts, and track when each warranty ends. Apple Pay payments can log themselves."
+    },
+    "home": {
+      "title": "Your home at a glance",
+      "body": "The Home tab shows this month's spending, budgets, and bills or maintenance coming up."
+    },
+    "family": {
+      "title": "Invite your family",
+      "body": "Settings has an invite link. Send it, and they join your home in one tap."
+    },
+    "skip": "Skip",
+    "next": "Next",
+    "done": "Let's go"
+  },
+  "account": {
+    "title": "Account",
+    "photoSaved": "Photo updated",
+    "changePhoto": "Change photo",
+    "removePhoto": "Remove photo",
+    "nameSaved": "Name saved",
+    "changePassword": "Change password",
+    "changeEmail": "Change email",
+    "signOutAll": "Sign out on all devices",
+    "passwordSaved": "Password changed",
+    "emailSent": "Check {{email}} to confirm the change.",
+    "newEmail": "New email",
+    "emailHint": "We'll send a confirmation to the new address. The change applies once you confirm it."
+  },
+  "home": {
+    "inviteText": "Join our home \"{{home}}\" on our home app:",
+    "linkCopied": "Invite link copied",
+    "rename": "Rename home",
+    "you": "You",
+    "copyCode": "Copy code",
+    "codeCopied": "Code copied",
+    "shareLink": "Share invite link",
+    "newCodeConfirm": "Make a new code? The old code and links stop working.",
+    "newCodeDone": "New code ready",
+    "newCode": "Make a new code"
+  },
+  "dashboard": {
+    "morning": "Good morning, {{name}}",
+    "afternoon": "Good afternoon, {{name}}",
+    "evening": "Good evening, {{name}}",
+    "spentThisMonth": "Spent this month",
+    "moreThanLast": "{{pct}}% more than last month",
+    "lessThanLast": "{{pct}}% less than last month",
+    "last6": "Last 6 months",
+    "toBuy": "To buy",
+    "billsDue": "Bills due this week",
+    "comingUp": "Coming up",
+    "nothingDue": "Nothing due in the next two weeks.",
+    "byCategory": "Where it went",
+    "noSpending": "No purchases this month yet.",
+    "uncategorized": "Other",
+    "byStore": "Top stores"
+  },
+  "due": {
+    "overdue_one": "{{count}} day overdue",
+    "overdue_other": "{{count}} days overdue",
+    "today": "Due today",
+    "inDays_one": "Tomorrow",
+    "inDays_other": "In {{count}} days"
+  },
+  "budgets": {
+    "title": "Budgets",
+    "subtitle": "Monthly limits, checked against this month's purchases",
+    "overall": "All spending",
+    "forCategory": "One category",
+    "monthly": "Monthly budget (SAR)",
+    "over": "{{amount}} over budget",
+    "left": "{{amount}} left",
+    "edit": "Edit budget",
+    "new": "New budget",
+    "emptyTitle": "No budgets yet",
+    "emptySubtitle": "Set a monthly limit for all spending or for a category like groceries."
+  },
+  "bills": {
+    "title": "Bills & subscriptions",
+    "edit": "Edit bill",
+    "new": "New bill",
+    "presets": {
+      "electricity": "Electricity",
+      "water": "Water",
+      "internet": "Internet",
+      "mobile": "Mobile",
+      "rent": "Rent",
+      "streaming": "Streaming",
+      "insurance": "Car insurance"
+    },
+    "name": "Name",
+    "amount": "Amount (SAR)",
+    "varies": "Varies",
+    "nextDue": "Next due",
+    "cycle": "Repeats",
+    "cycles": {
+      "weekly": "Weekly",
+      "monthly": "Monthly",
+      "quarterly": "Every 3 months",
+      "yearly": "Yearly",
+      "once": "Once"
+    },
+    "provider": "Company",
+    "paid": "Paid",
+    "markPaid": "Mark paid",
+    "paidToast": "{{name}} paid. Next date set.",
+    "payTitle": "Pay {{name}}",
+    "amountPaid": "Amount paid (SAR)",
+    "payHint": "It's added to Purchases, and the due date moves to the next one.",
+    "perMonth": "About {{amount}} a month",
+    "finished": "Done",
+    "emptyTitle": "No bills yet",
+    "emptySubtitle": "Add electricity, water, internet and subscriptions to see what's due."
+  },
+  "maintenance": {
+    "title": "Home maintenance",
+    "subtitle": "Upkeep that comes round again",
+    "edit": "Edit task",
+    "new": "New task",
+    "presets": {
+      "acFilters": "Clean AC filters",
+      "acService": "AC service",
+      "waterFilter": "Change water filter",
+      "waterTank": "Clean water tank",
+      "pestControl": "Pest control",
+      "carOil": "Car oil change",
+      "smokeAlarm": "Test smoke alarms"
+    },
+    "areas": {
+      "ac": "AC",
+      "kitchen": "Kitchen",
+      "home": "Home",
+      "car": "Car"
+    },
+    "task": "Task",
+    "every": "Every",
+    "units": {
+      "day_one": "day",
+      "day_other": "days",
+      "week_one": "week",
+      "week_other": "weeks",
+      "month_one": "month",
+      "month_other": "months",
+      "year_one": "year",
+      "year_other": "years"
+    },
+    "lastDone": "Last done",
+    "nextDue": "Next due",
+    "area": "Area",
+    "lastOn": "last {{date}}",
+    "done": "Done",
+    "doneToast": "Nice. Next time is scheduled.",
+    "emptyTitle": "Nothing scheduled",
+    "emptySubtitle": "Track AC filters, the water tank, pest control and more.",
+    "everyLabel_one": "Every {{unit}}",
+    "everyLabel_other": "Every {{count}} {{unit}}"
+  },
+  "recurring": {
+    "title": "Repeating groceries",
+    "subtitle": "These come back on the list by themselves",
+    "placeholder": "e.g. Milk",
+    "every": {
+      "7": "Every week",
+      "14": "Every 2 weeks",
+      "30": "Every month"
+    },
+    "everyDays_one": "Every day",
+    "everyDays_other": "Every {{count}} days",
+    "nextOn": "next {{date}}",
+    "paused": "paused",
+    "active": "On",
+    "emptyTitle": "No repeating items",
+    "emptySubtitle": "Add things you buy every week, like milk, bread or eggs."
+  },
+  "search": {
+    "title": "Search",
+    "placeholder": "Search groceries, purchases, bills…",
+    "hint": "Search everything in your home: groceries, purchases, warranties, bills and maintenance.",
+    "noResults": "No results",
+    "tryOther": "Try another word, in Arabic or English.",
+    "bought": "Bought",
+    "onList": "On the list",
+    "until": "Until {{date}}",
+    "due": "Due {{date}}"
+  },
+  "export": {
+    "title": "Export to Excel (CSV)",
+    "intro": "Download a file that opens in Excel or Numbers.",
+    "purchases": "Purchases",
+    "groceries": "Groceries",
+    "warranties": "Warranties",
+    "bills": "Bills",
+    "maintenance": "Maintenance"
   }
 }

@@ -1,37 +1,60 @@
 "use client";
 
-import { Check, Copy, LogOut, Palette, Smartphone, Users } from "lucide-react";
+import { Check, Moon, Palette, Smartphone, Sun } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { AccountSettings } from "@/components/AccountSettings";
 import { ApplePaySettings } from "@/components/ApplePaySettings";
+import { HomeSettings } from "@/components/HomeSettings";
 import { NotificationSettings } from "@/components/NotificationSettings";
 import { PageHeader } from "@/components/AppShell";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { signOut, useAuth } from "@/lib/auth";
+import { useAuth } from "@/lib/auth";
 import type { AppLocale } from "@/lib/i18n";
-import { useHousehold, useMembers } from "@/lib/queries";
 import { useAppStore } from "@/lib/store";
-import { THEMES } from "@/lib/themes";
+import { AUTO_DARK, AUTO_LIGHT, THEMES, themeById } from "@/lib/themes";
 import { cn } from "@/lib/utils";
 
 export default function SettingsPage() {
   const { t } = useTranslation();
   const { locale, setLocale, theme, setTheme } = useAppStore();
-  const household = useHousehold();
-  const members = useMembers();
   const email = useAuth((s) => s.session?.user.email);
 
   return (
     <>
       <PageHeader title={t("tabs.settings")} subtitle={email} />
       <div className="grid gap-4">
+        <AccountSettings />
+
         <Card>
           <CardHeader className="flex items-center gap-2 font-semibold">
             <Palette className="size-4" /> {t("settings.theme")}
           </CardHeader>
           <CardContent>
             <div role="radiogroup" aria-label={t("settings.theme")} className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={theme === "auto"}
+                onClick={() => setTheme("auto")}
+                className={cn(
+                  "relative flex flex-col items-center gap-2 rounded-lg border p-3 text-sm transition-colors",
+                  theme === "auto" ? "border-primary ring-2 ring-primary/40" : "hover:bg-secondary",
+                )}
+              >
+                <span className="flex h-10 w-full overflow-hidden rounded-md border">
+                  <span className="flex flex-1 items-center justify-center" style={{ background: themeById(AUTO_LIGHT).swatch[0] }}>
+                    <Sun className="size-4" style={{ color: themeById(AUTO_LIGHT).swatch[1] }} />
+                  </span>
+                  <span className="flex flex-1 items-center justify-center" style={{ background: themeById(AUTO_DARK).swatch[0] }}>
+                    <Moon className="size-4" style={{ color: themeById(AUTO_DARK).swatch[1] }} />
+                  </span>
+                </span>
+                {t("settings.themes.auto")}
+                {theme === "auto" && (
+                  <Check className="absolute end-1.5 top-1.5 size-3.5 rounded-full bg-primary p-0.5 text-primary-foreground" />
+                )}
+              </button>
               {THEMES.map((th) => {
                 const selected = th.id === theme;
                 return (
@@ -76,36 +99,7 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="font-semibold">
-            {t("settings.home")}: <span dir="auto">{household.name}</span>
-          </CardHeader>
-          <CardContent className="grid gap-4">
-            <div>
-              <p className="mb-2 text-sm text-muted-foreground">{t("settings.shareCode")}</p>
-              <div className="flex items-center gap-2">
-                <code dir="ltr" className="rounded-md bg-secondary px-3 py-2 text-lg font-bold tracking-[0.3em]">
-                  {household.join_code}
-                </code>
-                <Button variant="ghost" size="icon" onClick={() => navigator.clipboard?.writeText(household.join_code)}>
-                  <Copy />
-                </Button>
-              </div>
-            </div>
-            <div>
-              <p className="mb-2 flex items-center gap-1.5 text-sm text-muted-foreground">
-                <Users className="size-4" /> {t("settings.members")}
-              </p>
-              <ul className="grid gap-1">
-                {members.data?.map((m) => (
-                  <li key={m.user_id} dir="auto" className="text-start">
-                    {m.display_name}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </CardContent>
-        </Card>
+        <HomeSettings />
 
         <NotificationSettings />
 
@@ -121,9 +115,6 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
 
-        <Button variant="outline" onClick={() => signOut()}>
-          <LogOut /> {t("auth.signOut")}
-        </Button>
       </div>
     </>
   );

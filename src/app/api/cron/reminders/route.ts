@@ -4,10 +4,13 @@ import { adminClient, findSubscriptions, pushConfigError, riyadhDate, sendPush }
 
 /** Days before a warranty ends when we remind. */
 const WARRANTY_DAYS = [30, 7, 1];
+/** Days before a bill is due when we remind. */
+const BILL_DAYS = [3, 0];
 
 /**
  * Daily reminders, run by Vercel Cron (see vercel.json, 05:00 UTC = 8 AM Riyadh):
- * warranties ending in 30, 7 and 1 days, and to-dos due today or overdue.
+ * warranties ending in 30, 7 and 1 days, to-dos due today or overdue, bills due in
+ * 3 days or today, and home maintenance due today.
  * Vercel sends `Authorization: Bearer $CRON_SECRET`.
  */
 export async function GET(request: Request) {
@@ -20,7 +23,7 @@ export async function GET(request: Request) {
 
   const admin = adminClient();
   const today = riyadhDate();
-  const result = { warranties: 0, todos: 0, sent: 0 };
+  const result = { warranties: 0, todos: 0, bills: 0, maintenance: 0, sent: 0 };
 
   // Warranties ------------------------------------------------------------------
   const dates = new Map(WARRANTY_DAYS.map((d) => [riyadhDate(d), d]));
@@ -67,6 +70,44 @@ export async function GET(request: Request) {
       result.sent += r.sent;
     }
     result.todos += items.length;
+  }
+
+  // Bills due in 3 days and today -------------------------------------------------
+  const billDates = new Map(BILL_DAYS.map((d) => [riyadhDate(d), d]));
+  const { data: bills, error: bErr } = await admin
+    .from("bills")
+    .select("id, household_id, name, amount, next_due")
+    .eq("active", true)
+    .in("next_due", [...billDates.keys()]);
+  if (bErr) return Response.json({ ok: false, error: bErr.message }, { status: 500 });
+
+  for (const b of bills ?? []) {
+    const days = billDates.get(b.next_due)!;
+    if (!(await claim(admin, `bill:${b.id}:${b.next_due}:${days}`))) continue;
+    const subs = await findSubscriptions(admin, b.household_id, "home");
+    const amount = b.amount != null ? `${Number(b.amount).toFixed(2)} SAR` : null;
+    const r = await sendPush(admin, subs, (l) => messages.billDue(l, b.name, days, amount));
+    result.bills++;
+    result.sent += r.sent;
+  }
+
+  // Maintenance due today: one summary per household -------------------------------
+  const { data: tasks, error: mErr } = await admin
+    .from("maintenance_tasks")
+    .select("id, household_id, title, next_due")
+    .eq("next_due", today);
+  if (mErr) return Response.json({ ok: false, error: mErr.message }, { status: 500 });
+
+  const dueTasks = new Map<string, string[]>();
+  for (const m of tasks ?? []) {
+    if (!(await claim(admin, `maintenance:${m.id}:${m.next_due}`))) continue;
+    dueTasks.set(m.household_id, [...(dueTasks.get(m.household_id) ?? []), m.title]);
+  }
+  for (const [householdId, titles] of dueTasks) {
+    const subs = await findSubscriptions(admin, householdId, "home");
+    const r = await sendPush(admin, subs, (l) => messages.maintenanceDue(l, titles));
+    result.maintenance += titles.length;
+    result.sent += r.sent;
   }
 
   return Response.json({ ok: true, date: today, ...result });

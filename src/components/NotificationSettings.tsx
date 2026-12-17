@@ -22,8 +22,8 @@ import { useAppStore } from "@/lib/store";
 import { db } from "@/lib/supabase";
 import { errorMessage } from "@/lib/utils";
 
-type Prefs = { id: string; notify_groceries: boolean; notify_todos: boolean; notify_warranties: boolean };
-const PREF_KEYS = ["notify_groceries", "notify_todos", "notify_warranties"] as const;
+type Prefs = { id: string; notify_groceries: boolean; notify_todos: boolean; notify_warranties: boolean; notify_home: boolean };
+const PREF_KEYS = ["notify_groceries", "notify_todos", "notify_warranties", "notify_home"] as const;
 const DEVICE_KEY = ["push-device"] as const;
 
 /** This phone's subscription row, or null when notifications are off here. */
@@ -35,7 +35,7 @@ function useDevicePush() {
       if (!sub || Notification.permission !== "granted") return null;
       const { data, error } = await db()
         .from("push_subscriptions")
-        .select("id, notify_groceries, notify_todos, notify_warranties")
+        .select("id, notify_groceries, notify_todos, notify_warranties, notify_home")
         .eq("endpoint", sub.endpoint)
         .maybeSingle();
       if (error) throw error;
