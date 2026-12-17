@@ -5,6 +5,7 @@ import { fetchText, nextFlightPayload, toNumber } from "./util";
  * Carrefour Saudi (carrefourksa.com) renders its search results on the server. Each product
  * card in the page payload carries productId, productName, sellingPrice, markedPrice and
  * productUrl next to each other, so each card is read from the text around its name.
+ * Not wired in: from hosting servers it soon returns a bot check instead of results.
  */
 const BASE = "https://www.carrefourksa.com";
 export const carrefourSearchUrl = (q: string, lang: Lang) =>
