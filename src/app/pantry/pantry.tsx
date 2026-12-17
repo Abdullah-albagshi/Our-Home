@@ -39,6 +39,7 @@ import {
 } from "@/lib/kitchen-queries";
 import { useAddGrocery, useGroceries } from "@/lib/queries";
 import { haptic, toast } from "@/lib/toast";
+import type { GroceryItem } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const LOCATION_EMOJI: Record<PantryLocation, string> = { fridge: "🧊", freezer: "❄️", cupboard: "🗄️" };
@@ -200,15 +201,18 @@ function ItemDialog({ item, onClose }: { item: PantryItem | null; onClose: () =>
   );
 }
 
+/** Ticked grocery items that aren't in the pantry yet. */
+function notInPantry(groceries: GroceryItem[] | undefined, pantry: PantryItem[]) {
+  const have = new Set(pantry.map((p) => p.name.trim()));
+  return (groceries ?? []).filter((g) => g.checked && !have.has(g.name.trim()));
+}
+
 /** Ticked grocery items, ready to move into the pantry with a guessed place and expiry date. */
 function FromGroceriesDialog({ onClose, existing }: { onClose: () => void; existing: PantryItem[] }) {
   const { t } = useTranslation();
   const groceries = useGroceries();
   const add = useAddPantryItems();
-  const bought = useMemo(() => {
-    const have = new Set(existing.map((p) => p.name.trim()));
-    return (groceries.data ?? []).filter((g) => g.checked && !have.has(g.name.trim()));
-  }, [groceries.data, existing]);
+  const bought = useMemo(() => notInPantry(groceries.data, existing), [groceries.data, existing]);
   const [picked, setPicked] = useState<Set<string> | null>(null);
   const chosen = picked ?? new Set(bought.map((b) => b.id));
   const today = todayISO();
@@ -381,7 +385,7 @@ export default function PantryPage() {
   const items = useMemo(() => sortPantry(pantry.data ?? []), [pantry.data]);
   const shown = where === "all" ? items : items.filter((i) => i.location === where);
   const soon = items.filter((i) => ["soon", "expired"].includes(expiryState(i.expires_on))).length;
-  const boughtCount = groceries.data?.filter((g) => g.checked).length ?? 0;
+  const boughtCount = notInPantry(groceries.data, pantry.data ?? []).length;
   const count = (l: PantryLocation) => items.filter((i) => i.location === l).length;
 
   return (

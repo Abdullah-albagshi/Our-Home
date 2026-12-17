@@ -44,8 +44,12 @@ export function ComparePage() {
   });
 
   // Search stores always count; link and flyer stores count once the user has given a price there.
+  const failed = new Set(
+    searches.flatMap((s) => s.data?.results.filter((r) => !r.ok).map((r) => r.store) ?? []),
+  );
   const activeStores = STORES.filter(
-    (s) => s.mode === "search" || rows.some((r) => r.prices[s.id].price != null),
+    (s) =>
+      (s.mode === "search" && !failed.has(s.id)) || rows.some((r) => r.prices[s.id].price != null),
   ).map((s) => s.id);
   const lines: BasketLine[] = rows.map((r) => ({
     key: r.item.id,
@@ -56,9 +60,6 @@ export function ComparePage() {
   const best = cheapestStore(totals);
   const split = bestSplit(lines, activeStores);
   const loading = searches.some((s) => s.isPending);
-  const failed = new Set(
-    searches.flatMap((s) => s.data?.results.filter((r) => !r.ok).map((r) => r.store) ?? []),
-  );
   const estimate = rows.reduce((sum, r) => sum + (matchCatalog(r.item.name)?.price ?? 0) * r.qty, 0);
   const comparable = best ? totals.filter((x) => x.found === best.found) : [];
   const worst = comparable.length > 1 ? Math.max(...comparable.map((x) => x.total)) : null;
@@ -96,7 +97,8 @@ export function ComparePage() {
               )}
             </div>
             <ul className="grid gap-2">
-              {[...totals]
+              {totals
+                .filter((s) => s.found > 0)
                 .sort((a, b) => b.found - a.found || a.total - b.total)
                 .map((s) => (
                   <li

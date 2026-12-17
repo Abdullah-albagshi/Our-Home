@@ -64,8 +64,8 @@ export default function GroceriesPage() {
           open.length > 0 && (
             <div className="flex gap-2">
               <Button variant="secondary" size="sm" asChild>
-                <Link href="/compare">
-                  <Scale /> {t("compare.open")}
+                <Link href="/compare" aria-label={t("compare.open")}>
+                  <Scale /> <span className="max-[420px]:hidden">{t("compare.open")}</span>
                 </Link>
               </Button>
               <Button size="sm" asChild>
