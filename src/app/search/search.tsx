@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, Receipt, Search, ShieldCheck, ShoppingCart, Wrench, type LucideIcon } from "lucide-react";
+import { CalendarClock, FileBadge, Receipt, Search, ShieldCheck, ShoppingCart, Wrench, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useDeferredValue, useMemo, useState } from "react";
@@ -10,7 +10,7 @@ import { EmptyState, LoadingState } from "@/components/States";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useFormat } from "@/lib/format";
-import { useBills, useMaintenance } from "@/lib/home-queries";
+import { useBills, useDocuments, useMaintenance } from "@/lib/home-queries";
 import { useGroceries, useGroceryHistory, usePurchases, useWarranties } from "@/lib/queries";
 import { matches } from "@/lib/search";
 
@@ -35,6 +35,7 @@ function Results() {
   const warranties = useWarranties();
   const bills = useBills();
   const maintenance = useMaintenance();
+  const documents = useDocuments();
   const loading = [groceries, purchases, warranties].some((r) => r.isPending);
 
   const groups = useMemo(() => {
@@ -69,14 +70,24 @@ function Results() {
     const taskHits: Hit[] = (maintenance.data ?? [])
       .filter((m) => matches(query, [m.title, m.area, m.notes]))
       .map((m) => ({ id: m.id, icon: Wrench, title: m.title, detail: t("search.due", { date: fmt.date(m.next_due) }), href: "/maintenance" }));
+    const documentHits: Hit[] = (documents.data ?? [])
+      .filter((d) => matches(query, [d.title, d.holder, d.number, d.notes, t(`docs.kinds.${d.kind}`)]))
+      .map((d) => ({
+        id: d.id,
+        icon: FileBadge,
+        title: d.title,
+        detail: d.expiry_date ? t("search.until", { date: fmt.date(d.expiry_date) }) : (d.holder ?? t(`docs.kinds.${d.kind}`)),
+        href: "/documents",
+      }));
     return [
       { key: "tabs.groceries", hits: groceryHits },
       { key: "tabs.purchases", hits: purchaseHits },
       { key: "tabs.warranties", hits: warrantyHits },
       { key: "bills.title", hits: billHits },
       { key: "maintenance.title", hits: taskHits },
+      { key: "docs.title", hits: documentHits },
     ].filter((g) => g.hits.length);
-  }, [query, groceries.data, history.data, purchases.data, warranties.data, bills.data, maintenance.data, fmt, t]);
+  }, [query, groceries.data, history.data, purchases.data, warranties.data, bills.data, maintenance.data, documents.data, fmt, t]);
 
   return (
     <>

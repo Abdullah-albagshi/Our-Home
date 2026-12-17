@@ -4,12 +4,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useUserId } from "./auth";
 import { todayISO } from "./dates";
-import type { Bill, Budget, MaintenanceTask, RecurringGrocery } from "./home-types";
-import { qk, useHousehold } from "./queries";
+import type { Bill, Budget, HomeDocument, MaintenanceTask, RecurringGrocery } from "./home-types";
+import { qk, uploadFiles, useHousehold } from "./queries";
 import { nextBillDue, nextMaintenanceDue } from "./schedule";
 import { db, RECEIPTS_BUCKET, supabase } from "./supabase";
 
-type Table = "budgets" | "bills" | "maintenance_tasks" | "recurring_groceries";
+type Table = "budgets" | "bills" | "maintenance_tasks" | "recurring_groceries" | "documents";
 interface Row {
   id: string;
 }
@@ -175,6 +175,55 @@ export function useRestockRecurring() {
   }, [client, household.id]);
 }
 
+// ---------------------------------------------------------------- documents and renewals
+// Ordered by expiry, so the next one to renew comes first; ones that never expire go last.
+export const useDocuments = () => useTable<HomeDocument>("documents", "expiry_date");
+
+export type DocumentInput = Omit<HomeDocument, "id" | "household_id" | "created_by" | "created_at">;
+
+export function useSaveDocument() {
+  const household = useHousehold();
+  const userId = useUserId();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { id?: string; values: DocumentInput; files: File[] }) => {
+      let id = v.id;
+      if (id) {
+        const { error } = await db().from("documents").update(v.values).eq("id", id);
+        if (error) throw error;
+      } else {
+        const { data, error } = await db()
+          .from("documents")
+          .insert({ ...v.values, household_id: household.id, created_by: userId })
+          .select("id")
+          .single();
+        if (error) throw error;
+        id = data.id as string;
+      }
+      if (v.files.length) await uploadFiles(household.id, userId, { kind: "document", id }, v.files);
+      return id;
+    },
+    onSettled: () => {
+      client.invalidateQueries({ queryKey: homeKey("documents", household.id) });
+      client.invalidateQueries({ queryKey: ["attachments"] });
+    },
+  });
+}
+
+export function useDeleteDocument() {
+  const household = useHousehold();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { data } = await db().from("attachments").select("storage_path").eq("document_id", id);
+      if (data?.length) await db().storage.from(RECEIPTS_BUCKET).remove(data.map((a) => a.storage_path));
+      const { error } = await db().from("documents").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: homeKey("documents", household.id) }),
+  });
+}
+
 // ---------------------------------------------------------------- live sync for the tables above
 export function useHomeRealtimeSync() {
   const household = useHousehold();
@@ -182,7 +231,7 @@ export function useHomeRealtimeSync() {
   useEffect(() => {
     if (!supabase) return;
     const filter = `household_id=eq.${household.id}`;
-    const tables: (Table | "members")[] = ["budgets", "bills", "maintenance_tasks", "recurring_groceries", "members"];
+    const tables: (Table | "members")[] = ["budgets", "bills", "maintenance_tasks", "recurring_groceries", "documents", "members"];
     let channel = supabase.channel(`household-home:${household.id}`);
     for (const table of tables) {
       channel = channel.on("postgres_changes", { event: "*", schema: "public", table, filter }, () =>
