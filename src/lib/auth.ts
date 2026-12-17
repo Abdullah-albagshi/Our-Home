@@ -1,6 +1,6 @@
-import type { AuthError, Session } from "@supabase/supabase-js";
+import { isAuthRetryableFetchError, type AuthError, type Session } from "@supabase/supabase-js";
 import { create } from "zustand";
-import { db, supabase } from "./supabase";
+import { db, storedSession, supabase } from "./supabase";
 
 interface AuthState {
   session: Session | null;
@@ -22,8 +22,18 @@ export const useAuth = create<AuthState>((set) => ({
       set({ ready: true });
       return () => {};
     }
-    void supabase.auth.getSession().then(({ data }) => set({ session: data.session, ready: true }));
+    // Open straight away with the saved session; Supabase confirms (or signs out) once it has checked it.
+    // Data requests still wait for Supabase to refresh the token, so they never go out with an expired one.
+    const saved = storedSession();
+    if (saved) set({ session: saved, ready: true });
+    void supabase.auth.getSession().then(({ data, error }) => {
+      // No signal: keep the saved session (and the cached lists) instead of showing the sign-in screen.
+      const offline = isAuthRetryableFetchError(error);
+      set({ session: data.session ?? (offline ? saved : null), ready: true });
+    });
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      // The first session is handled by getSession above (which can tell "offline" from "signed out").
+      if (event === "INITIAL_SESSION") return;
       set({ session, ready: true });
       if (event === "PASSWORD_RECOVERY") set({ recovering: true });
     });
