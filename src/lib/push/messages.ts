@@ -115,6 +115,19 @@ export const messages = {
     url: "/maintenance",
     tag: "maintenance-due",
   }),
+  pantryExpiring: (l: PushLocale, names: string[], today: boolean): PushPayload => ({
+    title:
+      l === "ar"
+        ? today
+          ? "🥛 أصناف تنتهي اليوم"
+          : "🥛 أصناف تنتهي قريباً"
+        : today
+          ? "🥛 Use these today"
+          : "🥛 Use these soon",
+    body: l === "ar" ? `${list(names, l)} ${today ? "تنتهي صلاحيتها اليوم" : "تنتهي خلال يومين"}` : `${list(names, l)} ${today ? "expire today" : "expire in 2 days"}`,
+    url: "/pantry",
+    tag: "pantry-expiring",
+  }),
   test: (l: PushLocale): PushPayload => ({
     title: l === "ar" ? "🔔 الإشعارات تعمل" : "🔔 Notifications are on",
     body: l === "ar" ? "هذا إشعار تجريبي من بيتنا." : "This is a test notification from Our Home.",
