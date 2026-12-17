@@ -10,10 +10,13 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
     "@supabase/supabase-js": "^2.120.1",
     "@tanstack/query-sync-storage-persister": "^5.108.7",
     "@tanstack/react-query": "^5.108.7",
     "@tanstack/react-query-persist-client": "^5.108.7",
+    "@zxing/browser": "^0.2.1",
+    "@zxing/library": "^0.23.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "i18next": "^27.2.13",
@@ -27,6 +30,7 @@
     "tailwind-merge": "^3.7.3",
     "tw-animate-css": "^1.5.0",
     "web-push": "^3.6.7",
+    "zod": "^4.6.7",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
