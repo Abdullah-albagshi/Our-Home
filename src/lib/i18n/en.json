@@ -537,5 +537,30 @@
     "warranties": "Warranties",
     "bills": "Bills",
     "maintenance": "Maintenance"
+  },
+  "scan": {
+    "receipt": "Scan receipt",
+    "reading": "Reading the receipt…",
+    "receiptRead_one": "Read {{count}} item from the receipt. Check it and save.",
+    "receiptRead_other": "Read {{count}} items from the receipt. Check them and save.",
+    "items": "Items",
+    "itemName": "Item",
+    "addItem": "Add item",
+    "itemsTotal_one": "{{count}} item · {{amount}}",
+    "itemsTotal_other": "{{count}} items · {{amount}}",
+    "barcode": "Scan barcode",
+    "barcodeHint": "Point the camera at the barcode on the product.",
+    "typeCode": "Type the number instead",
+    "cameraUnavailable": "The camera isn't available. Allow camera access for this app in Settings, or type the number under the barcode.",
+    "code": "Barcode number",
+    "tryCamera": "Camera",
+    "lookUp": "Look up",
+    "lookingUp": "Looking up the product…",
+    "knownProduct": "Scanned before",
+    "foundOnline": "Found online, edit the name if you like",
+    "notFound": "Not found, type a name and it'll be remembered",
+    "again": "Scan again",
+    "addToList": "Add to list",
+    "added": "Added {{name}}"
   }
 }

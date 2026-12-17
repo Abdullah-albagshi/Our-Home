@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/AppShell";
+import { BarcodeScanner } from "@/components/BarcodeScanner";
 import { CommonItemsSheet } from "@/components/CommonItemsSheet";
 import { GroceryRow } from "@/components/GroceryRow";
 import { GrocerySuggestions } from "@/components/GrocerySuggestions";
@@ -75,6 +76,7 @@ export default function GroceriesPage() {
           <Button type="submit" size="icon-lg" className="shrink-0" aria-label={t("common.add")} disabled={!name.trim()}>
             <Plus />
           </Button>
+          <BarcodeScanner />
         </div>
         <GrocerySuggestions text={name} onPick={(n) => setName(n)} />
         {!name.trim() && <CommonItemsSheet existing={open.map((i) => i.name)} />}
