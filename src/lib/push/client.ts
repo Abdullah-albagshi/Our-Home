@@ -92,6 +92,8 @@ export type PushEvent =
   | { event: "todo_assigned"; todoId: string }
   | { event: "todo_done"; todoId: string }
   | { event: "shopping_started" }
+  | { event: "chat_message"; messageId: string }
+  | { event: "chat_approval"; messageId: string }
   | { event: "test" };
 
 /** Asks the server to notify the household. Never throws, except for "test". */

@@ -9,6 +9,8 @@ export interface PushPayload {
   url: string;
   /** Notifications with the same tag replace each other instead of piling up. */
   tag?: string;
+  /** Number for the Home Screen app icon (the service worker sets it). */
+  badge?: number;
 }
 
 const list = (items: string[], locale: PushLocale) => {
@@ -127,6 +129,31 @@ export const messages = {
     body: l === "ar" ? `${list(names, l)} ${today ? "تنتهي صلاحيتها اليوم" : "تنتهي خلال يومين"}` : `${list(names, l)} ${today ? "expire today" : "expire in 2 days"}`,
     url: "/pantry",
     tag: "pantry-expiring",
+  }),
+  chatMessage: (
+    l: PushLocale,
+    who: string,
+    m: { body: string | null; hasImage: boolean; refLabel: string | null; needsApproval: boolean },
+  ): PushPayload => {
+    const parts: string[] = [];
+    if (m.needsApproval) parts.push(l === "ar" ? "يسأل: مناسب؟" : "asks: is this OK?");
+    if (m.body) parts.push(m.body.slice(0, 160));
+    else if (m.hasImage) parts.push(l === "ar" ? "📷 صورة" : "📷 Photo");
+    if (m.refLabel) parts.push(`🔗 ${m.refLabel}`);
+    return { title: `💬 ${who}`, body: parts.join(" · "), url: "/chat", tag: "chat" };
+  },
+  chatApproval: (l: PushLocale, who: string, approved: boolean, about: string | null): PushPayload => ({
+    title:
+      l === "ar"
+        ? approved
+          ? `✅ ${who} وافق`
+          : `❌ ${who} ما وافق`
+        : approved
+          ? `✅ ${who} said it's OK`
+          : `❌ ${who} said not this one`,
+    body: about ? about.slice(0, 160) : l === "ar" ? "على الصورة اللي أرسلتها" : "On the photo you sent",
+    url: "/chat",
+    tag: "chat",
   }),
   test: (l: PushLocale): PushPayload => ({
     title: l === "ar" ? "🔔 الإشعارات تعمل" : "🔔 Notifications are on",
