@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, NotebookPen, Plus, Scale, ShoppingCart } from "lucide-react";
+import { Check, NotebookPen, Plus, Scale, ShoppingBasket, ShoppingCart } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,6 +9,7 @@ import { CommonItemsSheet } from "@/components/CommonItemsSheet";
 import { GroceryRow } from "@/components/GroceryRow";
 import { GrocerySuggestions } from "@/components/GrocerySuggestions";
 import { PriorityPicker } from "@/components/Priority";
+import { ShoppingBanner } from "@/components/ShoppingBanner";
 import { EmptyState, ErrorState, LoadingState } from "@/components/States";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -60,14 +61,22 @@ export default function GroceriesPage() {
         title={t("tabs.groceries")}
         action={
           open.length > 0 && (
-            <Button variant="secondary" size="sm" asChild>
-              <Link href="/compare">
-                <Scale /> {t("compare.open")}
-              </Link>
-            </Button>
+            <div className="flex gap-2">
+              <Button variant="secondary" size="sm" asChild>
+                <Link href="/compare">
+                  <Scale /> {t("compare.open")}
+                </Link>
+              </Button>
+              <Button size="sm" asChild>
+                <Link href="/shopping">
+                  <ShoppingBasket /> {t("shopping.start")}
+                </Link>
+              </Button>
+            </div>
           )
         }
       />
+      <ShoppingBanner className="mb-3" />
       <form onSubmit={submit} className="sticky top-0 z-10 -mx-4 mb-4 grid gap-2 bg-background/95 px-4 py-2 backdrop-blur">
         <div className="flex gap-2">
           <Input dir="auto" placeholder={t("grocery.placeholder")} value={name} onChange={(e) => setName(e.target.value)} />
