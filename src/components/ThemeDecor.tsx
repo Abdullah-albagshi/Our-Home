@@ -95,6 +95,7 @@ const PICTURE_SPOTS: [number, number, number, number][] = [
 /** Scattered motifs behind the app, plus the theme's own picture if it has one. */
 export function ThemeBackdrop() {
   const theme = themeById(useAppStore((s) => s.resolved));
+  const dark = useAppStore((s) => s.dark);
   const motifs = MOTIFS[theme.id];
   const art = themeArt(theme.id);
 
@@ -105,7 +106,7 @@ export function ThemeBackdrop() {
         return (
           <Icon
             key={i}
-            className={cn("absolute", theme.mode === "dark" ? "opacity-[0.14]" : "opacity-[0.12]")}
+            className={cn("absolute", dark ? "opacity-[0.14]" : "opacity-[0.12]")}
             style={{ top: `${top}%`, left: `${left}%`, width: size, height: size, rotate: `${rotate}deg`, color }}
             strokeWidth={1.75}
           />

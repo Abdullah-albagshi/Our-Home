@@ -17,7 +17,6 @@ import { capturePendingJoinCode } from "@/lib/invite";
 import i18n from "@/lib/i18n";
 import { queryClient, useMembership } from "@/lib/queries";
 import { useAppStore } from "@/lib/store";
-import { themeById } from "@/lib/themes";
 import { cloudEnabled } from "@/lib/supabase";
 
 // Pages anyone can open without signing in (Google links to the privacy policy).
@@ -62,7 +61,7 @@ const persister = createSyncStoragePersister({
 
 function AppToaster() {
   const locale = useAppStore((s) => s.locale);
-  const dark = useAppStore((s) => themeById(s.resolved).mode === "dark");
+  const dark = useAppStore((s) => s.dark);
   return (
     <Toaster
       position="top-center"
