@@ -66,7 +66,7 @@ function CameraView({ onCode, onUnavailable }: { onCode: (code: string) => void;
 }
 
 /** Scan a product's barcode and add it to the grocery list. Names the household picks are remembered per barcode. */
-export function BarcodeScanner() {
+export function BarcodeScanner({ className }: { className?: string }) {
   const { t, i18n } = useTranslation();
   const household = useHousehold();
   const add = useAddGrocery();
@@ -116,9 +116,9 @@ export function BarcodeScanner() {
     <>
       <Button
         type="button"
-        variant="outline"
-        size="icon-lg"
-        className="shrink-0"
+        variant="secondary"
+        size="sm"
+        className={className}
         aria-label={t("scan.barcode")}
         title={t("scan.barcode")}
         onClick={() => {
@@ -126,7 +126,7 @@ export function BarcodeScanner() {
           setOpen(true);
         }}
       >
-        <ScanBarcode />
+        <ScanBarcode /> <span className="truncate">{t("scan.barcodeShort")}</span>
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto">

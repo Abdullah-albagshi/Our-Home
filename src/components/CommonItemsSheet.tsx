@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
  * Browse common groceries by category, tick several and add them to the list in one go.
  * Names are added in the app's current language.
  */
-export function CommonItemsSheet({ existing }: { existing: string[] }) {
+export function CommonItemsSheet({ existing, className }: { existing: string[]; className?: string }) {
   const { t, i18n } = useTranslation();
   const fmt = useFormat();
   const add = useAddGrocery();
@@ -55,8 +55,8 @@ export function CommonItemsSheet({ existing }: { existing: string[] }) {
 
   return (
     <>
-      <Button type="button" variant="secondary" className="w-full" onClick={() => setOpen(true)}>
-        <ListPlus /> {t("catalog.open")}
+      <Button type="button" variant="secondary" size="sm" className={className} onClick={() => setOpen(true)}>
+        <ListPlus /> <span className="truncate">{t("catalog.open")}</span>
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="flex max-h-[90dvh] w-[calc(100vw-1.5rem)] max-w-lg flex-col gap-3 p-4">
