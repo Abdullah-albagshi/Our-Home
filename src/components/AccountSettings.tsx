@@ -98,7 +98,7 @@ export function AccountSettings() {
         >
           <div className="flex-1">
             <Field label={t("setup.yourName")} htmlFor="profile-name">
-              <Input id="profile-name" value={name} onChange={(e) => setName(e.target.value)} />
+              <Input id="profile-name" placeholder={t("ph.yourName")} value={name} onChange={(e) => setName(e.target.value)} />
             </Field>
           </div>
           <Button type="submit" disabled={!nameChanged || update.isPending}>
@@ -166,7 +166,7 @@ function CredentialDialog({ kind, onClose }: { kind: "password" | "email"; onClo
             <>
               <Field label={t("auth.newPassword")} htmlFor="acc-new-password">
                 <PasswordInput
-                  id="acc-new-password"
+                  id="acc-new-password" placeholder={t("ph.newPassword")}
                   autoComplete="new-password"
                   minLength={8}
                   required
@@ -177,7 +177,7 @@ function CredentialDialog({ kind, onClose }: { kind: "password" | "email"; onClo
               </Field>
               <Field label={t("auth.confirmPassword")} htmlFor="acc-confirm-password">
                 <PasswordInput
-                  id="acc-confirm-password"
+                  id="acc-confirm-password" placeholder={t("ph.confirmPassword")}
                   autoComplete="new-password"
                   minLength={8}
                   required
@@ -189,7 +189,7 @@ function CredentialDialog({ kind, onClose }: { kind: "password" | "email"; onClo
           ) : (
             <Field label={t("account.newEmail")} htmlFor="acc-email">
               <Input
-                id="acc-email"
+                id="acc-email" placeholder={t("ph.email")}
                 type="email"
                 autoComplete="email"
                 required

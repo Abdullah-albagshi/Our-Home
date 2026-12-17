@@ -72,7 +72,7 @@ export function HouseholdSetup() {
           <form onSubmit={submit} className="grid gap-4">
             <Field label={t("setup.yourName")} htmlFor="display-name">
               <Input
-                id="display-name"
+                id="display-name" placeholder={t("ph.yourName")}
                 autoComplete="given-name"
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
@@ -90,7 +90,7 @@ export function HouseholdSetup() {
             ) : (
               <Field label={t("setup.joinCode")} htmlFor="join-code">
                 <Input
-                  id="join-code"
+                  id="join-code" placeholder={t("ph.joinCode")}
                   autoCapitalize="characters"
                   className="text-center text-lg font-semibold uppercase tracking-[0.4em]"
                   maxLength={6}

@@ -40,6 +40,38 @@ export const usePicks = create<PicksState>()(
   ),
 );
 
+/** Grocery items left out of Compare on this device (by item id). New items are included. */
+interface SkipState {
+  skip: Record<string, true>;
+  toggle: (id: string) => void;
+  set: (ids: string[], skipped: boolean) => void;
+}
+
+export const useCompareSkip = create<SkipState>()(
+  persist(
+    (set) => ({
+      skip: {},
+      toggle: (id) =>
+        set((s) => {
+          const skip = { ...s.skip };
+          if (skip[id]) delete skip[id];
+          else skip[id] = true;
+          return { skip };
+        }),
+      set: (ids, skipped) =>
+        set((s) => {
+          const skip = { ...s.skip };
+          for (const id of ids) {
+            if (skipped) skip[id] = true;
+            else delete skip[id];
+          }
+          return { skip };
+        }),
+    }),
+    { name: "compare-skip" },
+  ),
+);
+
 export interface PriceSearch {
   q: string;
   results: StoreResult[];
