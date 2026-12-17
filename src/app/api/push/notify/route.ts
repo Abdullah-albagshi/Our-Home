@@ -9,6 +9,7 @@ import { messages } from "@/lib/push/messages";
  *   { "event": "grocery_added", "names": ["Milk", "Eggs"] }
  *   { "event": "todo_assigned", "todoId": "…" }
  *   { "event": "todo_done", "todoId": "…" }
+ *   { "event": "shopping_started" }        // shopping mode opened
  *   { "event": "test" }                     // only to the caller's own devices
  */
 export async function POST(request: Request) {
@@ -53,6 +54,11 @@ export async function POST(request: Request) {
       if (!names.length) return Response.json({ ok: true, sent: 0 });
       const subs = await findSubscriptions(admin, householdId, "groceries", { exceptUser: userId });
       return Response.json({ ok: true, ...(await sendPush(admin, subs, (l) => messages.groceryAdded(l, who, names))) });
+    }
+
+    case "shopping_started": {
+      const subs = await findSubscriptions(admin, householdId, "groceries", { exceptUser: userId });
+      return Response.json({ ok: true, ...(await sendPush(admin, subs, (l) => messages.shoppingStarted(l, who))) });
     }
 
     case "todo_assigned":
