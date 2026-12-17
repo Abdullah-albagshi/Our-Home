@@ -212,8 +212,33 @@
   * {
     @apply border-border outline-ring/50;
   }
+  /*
+   * Set on body, where next/font defines --font-geist-sans and --font-arabic. On html those
+   * variables don't exist yet, so the theme's font stack fell back to the system font and
+   * English lost the Riyal font (the riyal sign showed as an empty box).
+   */
+  body {
+    font-family: "Riyal", var(--font-geist-sans), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
+  }
   html[lang="ar"] body {
     font-family: "Riyal", var(--font-arabic), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  }
+  /*
+   * Fields take the page direction (so placeholders, the caret, padding and icons sit on the
+   * right in Arabic), while each line of typed text follows its own language. Number, date
+   * and password fields hold no letters to go by, so they simply follow the page.
+   */
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="date"], [type="password"], [inputmode="decimal"], [inputmode="numeric"]),
+  textarea {
+    unicode-bidi: plaintext;
+    text-align: start;
+  }
+  /* Names and notes keep their own text direction but line up with the page, not with their language. */
+  html[dir="rtl"] :is(p, .block, .truncate)[dir="auto"] {
+    text-align: right;
+  }
+  html[dir="ltr"] :is(p, .block, .truncate)[dir="auto"] {
+    text-align: left;
   }
   /* Never let one wide element make the whole app scroll sideways on a phone. */
   html,
@@ -258,4 +283,9 @@
 
 .pb-safe {
   padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
+}
+
+/* Toasts set their own system font stack; keep ours so the riyal sign renders there too. */
+body [data-sonner-toaster] {
+  font-family: inherit;
 }

@@ -93,7 +93,7 @@ function PurchaseDialog({ purchase, open, onClose }: { purchase: Purchase | null
         </DialogHeader>
         <form onSubmit={submit} className="grid gap-4">
           <Field label={t("purchase.title")} htmlFor="p-title">
-            <Input id="p-title" dir="auto" required value={values.title} onChange={(e) => set("title", e.target.value)} />
+            <Input id="p-title" required value={values.title} onChange={(e) => set("title", e.target.value)} />
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label={t("purchase.amount")} htmlFor="p-amount">
@@ -114,17 +114,16 @@ function PurchaseDialog({ purchase, open, onClose }: { purchase: Purchase | null
           </div>
           <div className="grid grid-cols-2 gap-3">
             <Field label={t("purchase.store")} htmlFor="p-store">
-              <Input id="p-store" dir="auto" value={values.store ?? ""} onChange={(e) => set("store", e.target.value)} />
+              <Input id="p-store" value={values.store ?? ""} onChange={(e) => set("store", e.target.value)} />
             </Field>
             <Field label={t("purchase.category")} htmlFor="p-category">
-              <Input id="p-category" dir="auto" value={values.category ?? ""} onChange={(e) => set("category", e.target.value)} />
+              <Input id="p-category" value={values.category ?? ""} onChange={(e) => set("category", e.target.value)} />
             </Field>
           </div>
           <Field label={t("purchase.location")} htmlFor="p-location">
             <div className="flex gap-2">
               <Input
                 id="p-location"
-                dir="auto"
                 placeholder={t("purchase.locationPlaceholder")}
                 value={values.location_name ?? ""}
                 onChange={(e) => set("location_name", e.target.value)}
@@ -164,7 +163,7 @@ function PurchaseDialog({ purchase, open, onClose }: { purchase: Purchase | null
             )}
           </Field>
           <Field label={t("purchase.notes")} htmlFor="p-notes">
-            <Textarea id="p-notes" dir="auto" rows={2} value={values.notes ?? ""} onChange={(e) => set("notes", e.target.value)} />
+            <Textarea id="p-notes" rows={2} value={values.notes ?? ""} onChange={(e) => set("notes", e.target.value)} />
           </Field>
           <Field label={t("purchase.receipts")}>
             {purchase && <SavedAttachments owner={{ kind: "purchase", id: purchase.id }} editable />}
@@ -233,7 +232,7 @@ export default function PurchasesPage() {
       </Card>
       <div className="relative mb-4">
         <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input dir="auto" className="ps-9" placeholder={t("common.search")} value={query} onChange={(e) => setQuery(e.target.value)} />
+        <Input className="ps-9" placeholder={t("common.search")} value={query} onChange={(e) => setQuery(e.target.value)} />
       </div>
 
       {isPending ? (
@@ -255,7 +254,7 @@ export default function PurchasesPage() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-1.5">
-                    <span dir="auto" className="truncate text-start font-medium">{p.title}</span>
+                    <span dir="auto" className="truncate font-medium">{p.title}</span>
                     {p.source === "apple_pay" && (
                       <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-secondary px-1.5 py-0.5 text-[11px] text-muted-foreground">
                         <Apple className="size-3" /> Pay

@@ -91,7 +91,6 @@ export function HouseholdSetup() {
               <Field label={t("setup.joinCode")} htmlFor="join-code">
                 <Input
                   id="join-code"
-                  dir="ltr"
                   autoCapitalize="characters"
                   className="text-center text-lg font-semibold uppercase tracking-[0.4em]"
                   maxLength={6}

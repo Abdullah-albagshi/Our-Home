@@ -67,7 +67,7 @@ export function HomeSettings() {
             {members.data?.map((m) => (
               <li key={m.user_id} className="flex items-center gap-3">
                 <Avatar name={m.display_name} path={m.avatar_path} />
-                <span dir="auto" className="flex-1 text-start">
+                <span dir="auto" className="flex-1">
                   {m.display_name}
                 </span>
                 {m.user_id === me && <span className="text-xs text-muted-foreground">{t("home.you")}</span>}
