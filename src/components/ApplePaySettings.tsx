@@ -9,7 +9,7 @@ import { useFormat } from "@/lib/format";
 import { useApiTokens, useCreateApiToken, useRevokeApiToken } from "@/lib/queries";
 import { errorMessage } from "@/lib/utils";
 
-function CopyButton({ text, label }: { text: string; label: string }) {
+export function CopyButton({ text, label }: { text: string; label: string }) {
   const [done, setDone] = useState(false);
   return (
     <Button
@@ -28,7 +28,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
   );
 }
 
-function Code({ children }: { children: string }) {
+export function Code({ children }: { children: string }) {
   return (
     <div className="flex min-w-0 items-start gap-1 rounded-md bg-secondary ps-3">
       {/* Wraps anywhere so long URLs and keys never push the page wider than the phone. */}
