@@ -229,7 +229,7 @@ export default function PurchasesPage() {
       />
       <Card className="mb-4 gap-1 bg-primary/15 p-4">
         <p className="text-sm text-muted-foreground">{t("purchase.thisMonth")}</p>
-        <p className="text-2xl font-bold">{fmt.money(monthTotal)}</p>
+        <p className="text-2xl font-semibold tabular-nums">{fmt.money(monthTotal)}</p>
       </Card>
       <div className="relative mb-4">
         <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />

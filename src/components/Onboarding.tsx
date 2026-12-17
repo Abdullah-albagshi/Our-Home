@@ -46,7 +46,7 @@ export function OnboardingTour() {
         </div>
         <div className="flex justify-center gap-1.5 py-2">
           {STEPS.map((s, i) => (
-            <span key={s.key} className={cn("h-1.5 rounded-full bg-muted transition-all", i === step ? "w-5 bg-primary" : "w-1.5")} />
+            <span key={s.key} className={cn("h-1.5 rounded-full bg-muted transition-colors", i === step ? "w-5 bg-primary" : "w-1.5")} />
           ))}
         </div>
         <div className="grid grid-cols-2 gap-2">

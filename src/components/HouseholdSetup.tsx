@@ -52,7 +52,7 @@ export function HouseholdSetup() {
         <LanguageToggle />
       </div>
       <div className="text-center">
-        <h1 className="text-2xl font-bold">{t("setup.title")}</h1>
+        <h1 className="text-2xl font-semibold">{t("setup.title")}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{t("setup.subtitle")}</p>
       </div>
       <Card className="animate-in fade-in-0 slide-in-from-bottom-2 duration-300">

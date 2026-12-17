@@ -49,7 +49,7 @@ function Shell({ children }: { children: ReactNode }) {
         <div className="rounded-2xl bg-primary p-3 text-primary-foreground shadow-lg shadow-primary/25">
           <Home className="size-8" />
         </div>
-        <h1 className="text-2xl font-bold">{t("appName")}</h1>
+        <h1 className="text-2xl font-semibold">{t("appName")}</h1>
         <p className="max-w-xs text-sm text-muted-foreground">{t("auth.tagline")}</p>
       </div>
       {children}
