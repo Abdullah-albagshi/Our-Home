@@ -3,7 +3,7 @@ import { BADGE_WINDOW, reminderBadgeCount } from "@/lib/badge-count";
 import type { PushLocale, PushPayload } from "./messages";
 import { riyadhDate, sendPush, type Subscription } from "./server";
 
-/** Unread chat messages for one person (sent by others after they last read). */
+/** Unread chat messages for one person (sent by others after they last read, not deleted). */
 export async function chatUnread(admin: SupabaseClient, householdId: string, userId: string): Promise<number> {
   const { data: read } = await admin
     .from("chat_reads")
@@ -15,7 +15,8 @@ export async function chatUnread(admin: SupabaseClient, householdId: string, use
     .from("chat_messages")
     .select("id", { count: "exact", head: true })
     .eq("household_id", householdId)
-    .neq("sender", userId);
+    .neq("sender", userId)
+    .is("deleted_at", null);
   if (read?.last_read_at) q = q.gt("created_at", read.last_read_at);
   const { count } = await q;
   return count ?? 0;

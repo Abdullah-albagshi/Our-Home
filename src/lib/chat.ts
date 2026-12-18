@@ -103,7 +103,7 @@ function upsertMessage(client: QueryClient, householdId: string, msg: ChatMessag
     const i = old.findIndex((m) => m.id === msg.id);
     if (i >= 0) {
       const next = old.slice();
-      next[i] = { ...msg, localImage: old[i].localImage };
+      next[i] = { ...msg, localImage: msg.deleted_at ? undefined : old[i].localImage };
       return next;
     }
     return [...old, msg].sort((a, b) => a.created_at.localeCompare(b.created_at));
@@ -374,12 +374,61 @@ export function useDeleteChatMessage() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async (m: ChatMessage) => {
-      const { error } = await db().from("chat_messages").delete().eq("id", m.id);
+      const { data: imagePath, error } = await db().rpc("delete_chat_message", { p_message: m.id });
       if (error) throw error;
-      if (m.image_path) await db().storage.from(RECEIPTS_BUCKET).remove([m.image_path]);
+      if (imagePath) await db().storage.from(RECEIPTS_BUCKET).remove([imagePath as string]);
     },
     onMutate: (m) =>
-      client.setQueryData<ChatMessage[]>(chatKeys.messages(household.id), (old) => old?.filter((x) => x.id !== m.id)),
+      client.setQueryData<ChatMessage[]>(chatKeys.messages(household.id), (old) =>
+        old?.map((x) =>
+          x.id === m.id
+            ? {
+                ...x,
+                body: null,
+                image_path: null,
+                localImage: undefined,
+                grocery_id: null,
+                todo_id: null,
+                ref_label: null,
+                needs_approval: false,
+                approval: null,
+                deleted_at: new Date().toISOString(),
+              }
+            : x,
+        ),
+      ),
     onError: () => client.invalidateQueries({ queryKey: chatKeys.messages(household.id) }),
   });
+}
+
+export function useEditChatMessage() {
+  const household = useHousehold();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { id: string; body: string }) => {
+      const { error } = await db().rpc("edit_chat_message", { p_message: v.id, p_body: v.body });
+      if (error) throw error;
+    },
+    onMutate: (v) =>
+      client.setQueryData<ChatMessage[]>(chatKeys.messages(household.id), (old) =>
+        old?.map((m) => (m.id === v.id ? { ...m, body: v.body.trim() || null, edited_at: new Date().toISOString() } : m)),
+      ),
+    onError: () => client.invalidateQueries({ queryKey: chatKeys.messages(household.id) }),
+  });
+}
+
+// "Delete for me": hidden on this phone only.
+const HIDDEN_KEY = "chat.hidden";
+
+export function hiddenChatIds(): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? "[]") as string[]);
+  } catch {
+    return new Set();
+  }
+}
+
+export function hideChatMessage(id: string) {
+  const ids = [...hiddenChatIds(), id].slice(-500);
+  localStorage.setItem(HIDDEN_KEY, JSON.stringify(ids));
 }

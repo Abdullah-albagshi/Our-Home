@@ -896,7 +896,15 @@
     "messageActions": "Message",
     "copy": "Copy",
     "copied": "Copied",
-    "unsend": "Delete for everyone"
+    "unsend": "Delete for everyone",
+    "edit": "Edit",
+    "editTitle": "Edit message",
+    "edited": "edited",
+    "deleted": "This message was deleted",
+    "youDeleted": "You deleted this message",
+    "deleteForMe": "Delete for me",
+    "confirmUnsend": "Delete this message for everyone?",
+    "holdHint": "Tip: press and hold a message to edit or delete it."
   },
   "remind": {
     "label": "Remind me",

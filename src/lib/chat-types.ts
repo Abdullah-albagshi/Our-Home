@@ -14,6 +14,9 @@ export interface ChatMessage {
   approved_by: string | null;
   approved_at: string | null;
   created_at: string;
+  edited_at?: string | null;
+  /** Deleted for everyone: the contents are cleared and a placeholder shows. */
+  deleted_at?: string | null;
   /** Client only: still uploading/sending, or failed. */
   status?: "sending" | "failed";
   /** Client only: local preview of a photo being sent. */
@@ -30,5 +33,5 @@ export interface ChatRead {
 export function countUnread(messages: ChatMessage[], reads: ChatRead[], userId: string | null): number {
   if (!userId) return 0;
   const mine = reads.find((r) => r.user_id === userId)?.last_read_at;
-  return messages.filter((m) => m.sender !== userId && !m.status && (!mine || m.created_at > mine)).length;
+  return messages.filter((m) => m.sender !== userId && !m.status && !m.deleted_at && (!mine || m.created_at > mine)).length;
 }
