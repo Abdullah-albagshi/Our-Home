@@ -87,7 +87,9 @@ export function useAddPantryItems() {
   const userId = useUserId();
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async (items: Omit<PantryItem, "id" | "household_id" | "created_by" | "created_at" | "remind_offsets">[]) => {
+    mutationFn: async (
+      items: Omit<PantryItem, "id" | "household_id" | "created_by" | "created_at" | "remind_offsets" | "auto_list" | "low_at">[],
+    ) => {
       if (!items.length) return;
       const { error } = await db()
         .from("pantry_items")

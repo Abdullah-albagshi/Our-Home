@@ -1,11 +1,12 @@
 "use client";
 
-import { Camera, ImageOff, Pencil, Trash2 } from "lucide-react";
+import { Camera, ImageOff, Pencil, Repeat, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Field } from "@/components/Field";
 import { PriorityPicker, PriorityTag } from "@/components/Priority";
 import { QtyStepper } from "@/components/QtyStepper";
+import { RepeatPicker } from "@/components/RepeatPicker";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -13,8 +14,10 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { parseAmount } from "@/lib/amount";
 import { itemEmoji } from "@/lib/catalog-emoji";
+import { addDays, todayISO } from "@/lib/dates";
 import { useFormat } from "@/lib/format";
 import { matchCatalog } from "@/lib/grocery-catalog";
+import { useDeleteRecurring, useRepeatFor, useSaveRecurring } from "@/lib/home-queries";
 import { RIYAL } from "@/lib/i18n";
 import { shrinkImage } from "@/lib/image";
 import {
@@ -162,6 +165,26 @@ function EditDialog({ item, onClose }: { item: GroceryItem; onClose: () => void 
   const [photoPath, setPhotoPath] = useState(item.photo_path);
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [saving, setSaving] = useState(false);
+  const rule = useRepeatFor(item.name);
+  const saveRule = useSaveRecurring();
+  const deleteRule = useDeleteRecurring();
+  const ruleDays = rule?.active ? rule.every_days : null;
+  const [repeat, setRepeat] = useState<number | null>(ruleDays);
+
+  /** Creates, changes or removes the item's repeat rule. The next time counts from today. */
+  function saveRepeat(newName: string, quantity: number | null) {
+    if (repeat === ruleDays && (!rule || rule.name === newName)) return;
+    // Renaming alone keeps the schedule; a new repeat starts counting from today.
+    const next_on = repeat === ruleDays && rule ? rule.next_on : addDays(todayISO(), repeat ?? 0);
+    if (repeat == null) {
+      if (rule) deleteRule.mutate(rule.id, { onError: toast.error });
+    } else {
+      saveRule.mutate(
+        { id: rule?.id, name: newName, quantity: rule ? rule.quantity : quantity, every_days: repeat, next_on, active: true },
+        { onError: toast.error },
+      );
+    }
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -181,6 +204,7 @@ function EditDialog({ item, onClose }: { item: GroceryItem; onClose: () => void 
         priority,
         photo_path,
       });
+      saveRepeat(name.trim(), quantity);
       onClose();
     } catch (err) {
       toast.error(err);
@@ -239,6 +263,9 @@ function EditDialog({ item, onClose }: { item: GroceryItem; onClose: () => void 
           <Field label={t("priority.label")}>
             <PriorityPicker value={priority} onChange={setPriority} />
           </Field>
+          <Field label={t("recurring.repeat")}>
+            <RepeatPicker value={repeat} onChange={setRepeat} allowOff />
+          </Field>
           <Field label={t("grocery.note")} htmlFor="g-note">
             <Textarea
               id="g-note"
@@ -279,6 +306,7 @@ export function GroceryRow({ item, names }: { item: GroceryItem; names: Map<stri
   const rowRef = useRef<HTMLLIElement>(null);
   const moved = useRef(false);
 
+  const repeats = useRepeatFor(item.name)?.active;
   const who = item.added_by ? names.get(item.added_by) : undefined;
   const typical = item.price == null ? matchCatalog(item.name)?.price : undefined;
   // Positive "pull" = distance dragged toward the end edge, whatever the direction.
@@ -349,6 +377,7 @@ export function GroceryRow({ item, names }: { item: GroceryItem; names: Map<stri
               >
                 {item.name}
               </p>
+              {repeats && <Repeat className="size-3.5 shrink-0 self-center text-muted-foreground" aria-label={t("recurring.repeats")} />}
               <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs font-semibold tabular-nums">
                 ×{item.quantity ?? 1}
               </span>
