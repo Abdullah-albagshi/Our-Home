@@ -1,9 +1,10 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Home, KeyRound, Loader2, MailCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Home, Info, KeyRound, Loader2, MailCheck } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Field } from "@/components/Field";
+import { Landing } from "@/components/Landing";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { PasswordInput } from "@/components/PasswordInput";
 import { ThemeBackdrop } from "@/components/ThemeDecor";
@@ -65,7 +66,30 @@ function GoogleIcon() {
   );
 }
 
+/** Signed out: the landing page with the sign-in card. Inside the installed app, the card comes first. */
 export function AuthScreen() {
+  const { t } = useTranslation();
+  const [about, setAbout] = useState(false);
+  if (!isInstalledApp() || about) return <Landing signIn={<AuthCard />} />;
+  return (
+    <Shell>
+      <AuthCard />
+      <Button type="button" variant="link" className="mx-auto" onClick={() => setAbout(true)}>
+        <Info /> {t("landing.whatIsIt")}
+      </Button>
+    </Shell>
+  );
+}
+
+function isInstalledApp() {
+  if (typeof window === "undefined") return false;
+  return (
+    window.matchMedia?.("(display-mode: standalone)").matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true
+  );
+}
+
+function AuthCard() {
   const { t } = useTranslation();
   const toMessage = useAuthError();
   const [mode, setMode] = useState<Mode>("signin");
@@ -145,95 +169,93 @@ export function AuthScreen() {
   );
 
   return (
-    <Shell>
-      <Card className="animate-in fade-in-0 slide-in-from-bottom-2 duration-300">
-        <CardContent className="grid gap-5">
-          {mode === "signin" || mode === "signup" ? (
-            <>
-              {googleButton}
-              <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                <span className="h-px flex-1 bg-border" />
-                {t("auth.orEmail")}
-                <span className="h-px flex-1 bg-border" />
+    <Card className="animate-in fade-in-0 slide-in-from-bottom-2 duration-300">
+      <CardContent className="grid gap-5">
+        {mode === "signin" || mode === "signup" ? (
+          <>
+            {googleButton}
+            <div className="flex items-center gap-3 text-xs text-muted-foreground">
+              <span className="h-px flex-1 bg-border" />
+              {t("auth.orEmail")}
+              <span className="h-px flex-1 bg-border" />
+            </div>
+            <Tabs value={mode} onValueChange={(v) => go(v as Mode)}>
+              <TabsList className="w-full">
+                <TabsTrigger value="signin">{t("auth.signIn")}</TabsTrigger>
+                <TabsTrigger value="signup">{t("auth.signUp")}</TabsTrigger>
+              </TabsList>
+            </Tabs>
+          </>
+        ) : (
+          <div className="flex items-center gap-2">
+            <Button type="button" variant="ghost" size="icon" onClick={() => go("signin")} aria-label={t("auth.back")}>
+              <ArrowLeft className="rtl:rotate-180" />
+            </Button>
+            <h2 className="text-lg font-semibold">{mode === "forgot" ? t("auth.forgotTitle") : t("auth.checkInbox")}</h2>
+          </div>
+        )}
+
+        {mode === "sent" ? (
+          <div className="grid justify-items-center gap-3 py-2 text-center">
+            <span className="rounded-full bg-primary/12 p-4 text-primary">
+              <MailCheck className="size-7" />
+            </span>
+            {notice && <p className="text-sm">{notice}</p>}
+            <p className="text-xs text-muted-foreground">{t("auth.sameDevice")}</p>
+            <Button type="button" variant="ghost" onClick={() => go("signin")}>
+              {t("auth.backToSignIn")}
+            </Button>
+          </div>
+        ) : (
+          <form onSubmit={submit} className="grid gap-4">
+            {mode === "forgot" && <p className="text-sm text-muted-foreground">{t("auth.forgotIntro")}</p>}
+            {mode === "signup" && (
+              <Field label={t("auth.name")} htmlFor="name">
+                <Input id="name" placeholder={t("ph.yourName")} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+              </Field>
+            )}
+            {emailField}
+            {(mode === "signin" || mode === "signup") && (
+              <Field label={t("auth.password")} htmlFor="password">
+                <PasswordInput
+                  id="password" placeholder={t(mode === "signup" ? "ph.newPassword" : "ph.password")}
+                  minLength={mode === "signup" ? 8 : 6}
+                  autoComplete={mode === "signin" ? "current-password" : "new-password"}
+                  required
+                  showStrength={mode === "signup"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </Field>
+            )}
+
+            {mode === "signin" && (
+              <div className="flex items-center justify-between gap-2">
+                <Label className="flex items-center gap-2 font-normal">
+                  <Checkbox checked={remember} onCheckedChange={(v) => setRemember(v === true)} />
+                  {t("auth.remember")}
+                </Label>
+                <Button type="button" variant="link" size="sm" className="px-0" onClick={() => go("forgot")}>
+                  {t("auth.forgot")}
+                </Button>
               </div>
-              <Tabs value={mode} onValueChange={(v) => go(v as Mode)}>
-                <TabsList className="w-full">
-                  <TabsTrigger value="signin">{t("auth.signIn")}</TabsTrigger>
-                  <TabsTrigger value="signup">{t("auth.signUp")}</TabsTrigger>
-                </TabsList>
-              </Tabs>
-            </>
-          ) : (
-            <div className="flex items-center gap-2">
-              <Button type="button" variant="ghost" size="icon" onClick={() => go("signin")} aria-label={t("auth.back")}>
-                <ArrowLeft className="rtl:rotate-180" />
-              </Button>
-              <h2 className="text-lg font-semibold">{mode === "forgot" ? t("auth.forgotTitle") : t("auth.checkInbox")}</h2>
-            </div>
-          )}
+            )}
 
-          {mode === "sent" ? (
-            <div className="grid justify-items-center gap-3 py-2 text-center">
-              <span className="rounded-full bg-primary/12 p-4 text-primary">
-                <MailCheck className="size-7" />
-              </span>
-              {notice && <p className="text-sm">{notice}</p>}
-              <p className="text-xs text-muted-foreground">{t("auth.sameDevice")}</p>
-              <Button type="button" variant="ghost" onClick={() => go("signin")}>
-                {t("auth.backToSignIn")}
-              </Button>
-            </div>
-          ) : (
-            <form onSubmit={submit} className="grid gap-4">
-              {mode === "forgot" && <p className="text-sm text-muted-foreground">{t("auth.forgotIntro")}</p>}
-              {mode === "signup" && (
-                <Field label={t("auth.name")} htmlFor="name">
-                  <Input id="name" placeholder={t("ph.yourName")} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
-                </Field>
-              )}
-              {emailField}
-              {(mode === "signin" || mode === "signup") && (
-                <Field label={t("auth.password")} htmlFor="password">
-                  <PasswordInput
-                    id="password" placeholder={t(mode === "signup" ? "ph.newPassword" : "ph.password")}
-                    minLength={mode === "signup" ? 8 : 6}
-                    autoComplete={mode === "signin" ? "current-password" : "new-password"}
-                    required
-                    showStrength={mode === "signup"}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
-                </Field>
-              )}
+            {error && (
+              <p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+                {error}
+              </p>
+            )}
 
-              {mode === "signin" && (
-                <div className="flex items-center justify-between gap-2">
-                  <Label className="flex items-center gap-2 font-normal">
-                    <Checkbox checked={remember} onCheckedChange={(v) => setRemember(v === true)} />
-                    {t("auth.remember")}
-                  </Label>
-                  <Button type="button" variant="link" size="sm" className="px-0" onClick={() => go("forgot")}>
-                    {t("auth.forgot")}
-                  </Button>
-                </div>
-              )}
-
-              {error && (
-                <p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-                  {error}
-                </p>
-              )}
-
-              <Button type="submit" size="lg" disabled={busy}>
-                {busy ? <Loader2 className="animate-spin" /> : null}
-                {submitLabel}
-                {!busy && <ArrowRight className="rtl:rotate-180" />}
-              </Button>
-            </form>
-          )}
-        </CardContent>
-      </Card>
-    </Shell>
+            <Button type="submit" size="lg" disabled={busy}>
+              {busy ? <Loader2 className="animate-spin" /> : null}
+              {submitLabel}
+              {!busy && <ArrowRight className="rtl:rotate-180" />}
+            </Button>
+          </form>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
