@@ -37,13 +37,24 @@ type Filter = "open" | "mine" | "done";
 /** To-dos also remind every morning while they are overdue. */
 const TODO_REMIND_OPTIONS = [0, 1, 2, 3, 7, 14, 30];
 
-function TodoDialog({ todo, onClose }: { todo: Todo | null; onClose: () => void }) {
+/** `draft` prefills a new to-do (from something shared into the app); `onSaved` runs after saving. */
+export function TodoDialog({
+  todo,
+  draft,
+  onClose,
+  onSaved,
+}: {
+  todo: Todo | null;
+  draft?: { title: string; notes: string };
+  onClose: () => void;
+  onSaved?: () => void;
+}) {
   const { t } = useTranslation();
   const save = useSaveTodo();
   const del = useDeleteTodo();
   const members = useMembers();
-  const [title, setTitle] = useState(todo?.title ?? "");
-  const [notes, setNotes] = useState(todo?.notes ?? "");
+  const [title, setTitle] = useState(todo?.title ?? draft?.title ?? "");
+  const [notes, setNotes] = useState(todo?.notes ?? draft?.notes ?? "");
   const [due, setDue] = useState(todo?.due_date ?? "");
   const [assignee, setAssignee] = useState(todo?.assignee ?? "anyone");
   const [priority, setPriority] = useState<TodoPriority>(todo?.priority ?? 1);
@@ -63,6 +74,7 @@ function TodoDialog({ todo, onClose }: { todo: Todo | null; onClose: () => void 
         remind_offsets: remind,
       },
     });
+    onSaved?.();
     onClose();
   }
 

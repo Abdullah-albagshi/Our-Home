@@ -13,6 +13,7 @@ import {
   Repeat,
   Search,
   Settings,
+  Share2,
   ShieldCheck,
   Wrench,
   type LucideIcon,
@@ -121,6 +122,11 @@ export default function MorePage() {
           </Section>
         ))}
         <Section title={t("moreMenu.app")}>
+          <li>
+            <Link href="/share" className={ROW}>
+              <RowContent icon={Share2} label={t("moreMenu.share")} />
+            </Link>
+          </li>
           <li>
             <Link href="/settings" className={ROW}>
               <RowContent icon={Settings} label={t("tabs.settings")} />

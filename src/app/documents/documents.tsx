@@ -24,20 +24,31 @@ import { cn } from "@/lib/utils";
 
 const VALID_YEARS = [1, 2, 3, 5, 10];
 
-function DocumentDialog({ doc, onClose }: { doc: HomeDocument | null; onClose: () => void }) {
+/** `draft` prefills a new document (from something shared into the app); `onSaved` runs after saving. */
+export function DocumentDialog({
+  doc,
+  draft,
+  onClose,
+  onSaved,
+}: {
+  doc: HomeDocument | null;
+  draft?: { title: string; notes: string; files: File[] };
+  onClose: () => void;
+  onSaved?: () => void;
+}) {
   const { t } = useTranslation();
   const save = useSaveDocument();
   const del = useDeleteDocument();
-  const [kind, setKind] = useState<DocumentKind>(doc?.kind ?? "car_registration");
-  const [title, setTitle] = useState(doc?.title ?? "");
+  const [kind, setKind] = useState<DocumentKind>(doc?.kind ?? (draft ? "other" : "car_registration"));
+  const [title, setTitle] = useState(doc?.title ?? draft?.title ?? "");
   const [holder, setHolder] = useState(doc?.holder ?? "");
   const [number, setNumber] = useState(doc?.number ?? "");
   const [issue, setIssue] = useState(doc?.issue_date ?? "");
   const [noExpiry, setNoExpiry] = useState(doc ? !doc.expiry_date : false);
   const [expiry, setExpiry] = useState(doc?.expiry_date ?? "");
   const [remind, setRemind] = useState<number[]>(doc?.remind_offsets ?? [...DEFAULT_REMINDERS.documents]);
-  const [notes, setNotes] = useState(doc?.notes ?? "");
-  const [files, setFiles] = useState<File[]>([]);
+  const [notes, setNotes] = useState(doc?.notes ?? draft?.notes ?? "");
+  const [files, setFiles] = useState<File[]>(draft?.files ?? []);
 
   function pickKind(k: DocumentKind) {
     // Fill the name from the type while it is still the default for the old type.
@@ -64,6 +75,7 @@ function DocumentDialog({ doc, onClose }: { doc: HomeDocument | null; onClose: (
         files,
       });
       toast.success(t("common.saved"));
+      onSaved?.();
       onClose();
     } catch (err) {
       toast.error(err as Error);

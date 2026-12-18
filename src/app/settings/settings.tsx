@@ -7,6 +7,7 @@ import { AccountSettings } from "@/components/AccountSettings";
 import { ApplePaySettings } from "@/components/ApplePaySettings";
 import { HomeSettings } from "@/components/HomeSettings";
 import { NotificationSettings } from "@/components/NotificationSettings";
+import { ShareSettings } from "@/components/ShareSettings";
 import { SiriWidgetSettings } from "@/components/SiriWidgetSettings";
 import { ThemeEditor, type ThemeDraft } from "@/components/ThemeEditor";
 import { Button } from "@/components/ui/button";
@@ -165,6 +166,7 @@ export default function SettingsPage() {
         <ApplePaySettings />
 
         <SiriWidgetSettings />
+        <ShareSettings />
 
         <Card>
           <CardHeader className="flex items-center gap-2 font-semibold">
