@@ -981,5 +981,92 @@
     "step4": "In WhatsApp, long-press a message → Forward → Share (or Share in Photos, Safari or Files) → Run Script → pick the script. Add “Run Script” to your favourites in the share sheet so it's near the front.",
     "step5": "Choose Groceries, To-do or Document. A shopping list becomes one item per line, and photos are saved on the document so you can set its type and expiry later. Run the script from Scriptable or a widget and it uses what you copied.",
     "android": "On Android and computers, install the app and it shows up in the share sheet by itself."
+  },
+  "landing": {
+    "whatIsIt": "What is this app?",
+    "badge": "For Saudi homes · Arabic & English",
+    "title": "Run your home together, from one app",
+    "subtitle": "Groceries, spending, warranties, bills and to-dos, shared live between you and your family. Built for iPhone and made for Saudi homes.",
+    "start": "Get started, it's free",
+    "tour": "See what it does",
+    "chips": {
+      "free": "Free",
+      "languages": "Arabic and English",
+      "live": "Live sync",
+      "phone": "Works on iPhone and Android"
+    },
+    "featuresTitle": "Everything the house needs, in one place",
+    "featuresIntro": "Each of you sees the same list, the same bills and the same reminders the moment something changes.",
+    "features": {
+      "groceries": {
+        "title": "Shared grocery list",
+        "text": "Add items in Arabic or English with quantity, brand, notes and priority. The list updates on both phones as you type."
+      },
+      "shopping": {
+        "title": "Shopping mode and prices",
+        "text": "Shop aisle by aisle, tick items off with prices, and compare your basket across Saudi stores before you go."
+      },
+      "purchases": {
+        "title": "Purchases and receipts",
+        "text": "Snap a receipt and the items are read for you. Apple Pay payments can be logged automatically."
+      },
+      "warranties": {
+        "title": "Warranties and documents",
+        "text": "Keep warranties, passports and IDs with their end dates, and get reminded before they expire."
+      },
+      "todos": {
+        "title": "Home to-dos",
+        "text": "Give tasks a due date, a priority and someone to do them, with reminders on your phone."
+      },
+      "bills": {
+        "title": "Bills and maintenance",
+        "text": "Track internet, subscriptions and AC cleaning, and see what's coming up this week."
+      },
+      "chat": {
+        "title": "Household chat",
+        "text": "Message each other, share photos, and ask \"is this the right one?\" about an item on the list."
+      },
+      "report": {
+        "title": "Budgets and monthly report",
+        "text": "See where the money went by category, how this month compares, and how much is left."
+      },
+      "themes": {
+        "title": "Make it yours",
+        "text": "Pick a warm, dark or playful theme, or build your own colours."
+      }
+    },
+    "screensTitle": "Take a look inside",
+    "screensIntro": "Real screens from the app, shown with example data.",
+    "screens": {
+      "home": "Home summary",
+      "groceries": "Grocery list",
+      "shopping": "Shopping mode",
+      "purchases": "Purchases",
+      "warranties": "Warranties",
+      "todos": "To-dos",
+      "chat": "Household chat",
+      "report": "Monthly report"
+    },
+    "stepsTitle": "Start in three steps",
+    "stepN": "Step {{n}}",
+    "steps": {
+      "account": {
+        "title": "Create an account",
+        "text": "Sign in with Google or your email."
+      },
+      "home": {
+        "title": "Set up your home",
+        "text": "Create a home and share its invite code so your family can join."
+      },
+      "install": {
+        "title": "Add it to your Home Screen",
+        "text": "On iPhone, tap Share then Add to Home Screen to use it like an app."
+      }
+    },
+    "notifyNote": "Once it's on your Home Screen, turn on notifications to get reminders.",
+    "signInTitle": "Ready? Sign in or create an account",
+    "privacy": "Privacy policy",
+    "prev": "Previous screen",
+    "next": "Next screen"
   }
 }
