@@ -22,28 +22,41 @@ export interface BadgeInputs {
   groceries?: { checked: boolean; priority: number; archived_at?: string | null }[];
 }
 
-const dayDiff = (today: string, date: string) => Math.round((Date.parse(date) - Date.parse(today)) / 86_400_000);
+export const dayDiff = (today: string, date: string) => Math.round((Date.parse(date) - Date.parse(today)) / 86_400_000);
 
-export function reminderBadgeCount(data: BadgeInputs, userId: string | null, today: string): number {
-  const todos = data.todos.filter(
-    (t) => !t.done && t.due_date && t.due_date <= today && (!t.assignee || t.assignee === userId),
-  ).length;
-  const bills = data.bills.filter((b) => b.active && b.next_due <= today).length;
-  const upkeep = data.maintenance.filter((m) => m.next_due <= today).length;
-  const warranties = (data.warranties ?? []).filter((w) => {
+/** One rule per kind of thing, shared with the Today card so it lists exactly what the badge counts. */
+export const needsAttention = {
+  todo: (t: BadgeInputs["todos"][number], userId: string | null, today: string) =>
+    !t.done && !!t.due_date && t.due_date <= today && (!t.assignee || t.assignee === userId),
+  bill: (b: BadgeInputs["bills"][number], today: string) => b.active && b.next_due <= today,
+  upkeep: (m: BadgeInputs["maintenance"][number], today: string) => m.next_due <= today,
+  warranty: (w: { end_date: string }, today: string) => {
     const d = dayDiff(today, w.end_date);
     return d >= 0 && d <= BADGE_WINDOW.warranties;
-  }).length;
-  const documents = (data.documents ?? []).filter((x) => {
+  },
+  document: (x: { expiry_date: string | null }, today: string) => {
     if (!x.expiry_date) return false;
     const d = dayDiff(today, x.expiry_date);
     return d >= -BADGE_WINDOW.documentsBehind && d <= BADGE_WINDOW.documentsAhead;
-  }).length;
-  const pantry = (data.pantry ?? []).filter((p) => {
+  },
+  pantry: (p: { expires_on: string | null; quantity: number | null }, today: string) => {
     if (!p.expires_on || (p.quantity != null && Number(p.quantity) <= 0)) return false;
     const d = dayDiff(today, p.expires_on);
     return d >= 0 && d <= BADGE_WINDOW.pantry;
-  }).length;
-  const groceries = (data.groceries ?? []).filter((g) => !g.checked && !g.archived_at && g.priority === 2).length;
-  return todos + bills + upkeep + warranties + documents + pantry + groceries;
+  },
+  grocery: (g: { checked: boolean; priority: number; archived_at?: string | null }) =>
+    !g.checked && !g.archived_at && g.priority === 2,
+};
+
+export function reminderBadgeCount(data: BadgeInputs, userId: string | null, today: string): number {
+  const n = needsAttention;
+  return (
+    data.todos.filter((t) => n.todo(t, userId, today)).length +
+    data.bills.filter((b) => n.bill(b, today)).length +
+    data.maintenance.filter((m) => n.upkeep(m, today)).length +
+    (data.warranties ?? []).filter((w) => n.warranty(w, today)).length +
+    (data.documents ?? []).filter((x) => n.document(x, today)).length +
+    (data.pantry ?? []).filter((p) => n.pantry(p, today)).length +
+    (data.groceries ?? []).filter((g) => n.grocery(g)).length
+  );
 }
