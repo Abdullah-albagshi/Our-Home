@@ -7,6 +7,7 @@ import { toast as sonner } from "sonner";
 import { PageHeader } from "@/components/AppShell";
 import { Field } from "@/components/Field";
 import { RemindPicker } from "@/components/RemindPicker";
+import { Switch } from "@/components/Switch";
 import { GrocerySuggestions } from "@/components/GrocerySuggestions";
 import { EmptyState, ErrorState, LoadingState } from "@/components/States";
 import { Badge } from "@/components/ui/badge";
@@ -38,7 +39,8 @@ import {
   useSavePantryItem,
   useSetPantryQuantity,
 } from "@/lib/kitchen-queries";
-import { useAddGrocery, useGroceries } from "@/lib/queries";
+import { useAddGrocery, useGroceries, useUnaddGrocery } from "@/lib/queries";
+import { crossedLow, isRunningLow, onGroceryList } from "@/lib/restock";
 import { DEFAULT_REMINDERS } from "@/lib/reminders";
 import { haptic, toast } from "@/lib/toast";
 import type { GroceryItem } from "@/lib/types";
@@ -96,6 +98,8 @@ function ItemDialog({ item, onClose }: { item: PantryItem | null; onClose: () =>
   const [expires, setExpires] = useState(item?.expires_on ?? "");
   const [notes, setNotes] = useState(item?.notes ?? "");
   const [remind, setRemind] = useState<number[]>(item?.remind_offsets ?? [...DEFAULT_REMINDERS.pantry]);
+  const [autoList, setAutoList] = useState(item?.auto_list ?? true);
+  const [lowAt, setLowAt] = useState(item?.low_at != null ? String(item.low_at) : "");
   // Until the date is typed by hand, it follows the item and where it's kept.
   const [expiryTouched, setExpiryTouched] = useState(!!item);
 
@@ -106,7 +110,8 @@ function ItemDialog({ item, onClose }: { item: PantryItem | null; onClose: () =>
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const quantity = qty.trim() ? parseAmount(qty) : null;
-    if (!name.trim() || (qty.trim() && quantity === null)) return;
+    const low_at = lowAt.trim() ? parseAmount(lowAt) : null;
+    if (!name.trim() || (qty.trim() && quantity === null) || (lowAt.trim() && low_at === null)) return;
     save.mutate(
       {
         id: item?.id,
@@ -117,6 +122,8 @@ function ItemDialog({ item, onClose }: { item: PantryItem | null; onClose: () =>
         expires_on: expires || null,
         notes: notes.trim() || null,
         remind_offsets: remind,
+        auto_list: autoList,
+        low_at: autoList ? low_at : null,
       },
       {
         onSuccess: () => {
@@ -192,6 +199,28 @@ function ItemDialog({ item, onClose }: { item: PantryItem | null; onClose: () =>
             />
           </Field>
           {expires && <RemindPicker value={remind} onChange={setRemind} options={PANTRY_REMIND_OPTIONS} />}
+          <div className="grid gap-3 rounded-lg border p-3">
+            <div className="flex items-center gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium">{t("pantry.autoList")}</p>
+                <p className="text-xs text-muted-foreground">{t("pantry.autoListHint")}</p>
+              </div>
+              <Switch checked={autoList} onChange={setAutoList} label={t("pantry.autoList")} />
+            </div>
+            {autoList && (
+              <Field label={t("pantry.lowAt")} htmlFor="p-low">
+                <Input
+                  id="p-low"
+                  placeholder={t("pantry.lowAtPlaceholder")}
+                  inputMode="decimal"
+                  className="w-28 text-center"
+                  value={lowAt}
+                  onChange={(e) => setLowAt(e.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">{t("pantry.lowAtHint")}</p>
+              </Field>
+            )}
+          </div>
           <Field label={t("purchase.notes")} htmlFor="p-notes">
             <Textarea id="p-notes" placeholder={t("ph.notes")} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </Field>
@@ -309,14 +338,39 @@ function PantryRow({ item, onEdit }: { item: PantryItem; onEdit: () => void }) {
   const del = useDeletePantryItem();
   const restore = useRestoreKitchenRow("pantry_items");
   const addGrocery = useAddGrocery();
+  const unadd = useUnaddGrocery();
+  const groceries = useGroceries();
   const c = matchCatalog(item.name);
   const qty = item.quantity != null ? Number(item.quantity) : null;
+  const lowAt = item.low_at != null ? Number(item.low_at) : null;
+  const low = item.auto_list && lowAt != null && qty != null && qty > 0 && isRunningLow(qty, lowAt);
 
-  /** Removes it, with "Add to list" to buy more and "Undo" in case it was a slip. */
+  /** Adds it to the grocery list unless it's already there. Resolves to the new row's id. */
+  async function putOnList(): Promise<string | null> {
+    if (onGroceryList(groceries.data, item.name)) return null;
+    return addGrocery.mutateAsync({ name: item.name, quantity: null });
+  }
+
+  /** Removes it, with "Undo" in case it was a slip. With auto_list on, it also goes on the list. */
   function usedUp() {
     del.mutate(item.id, {
-      onSuccess: () => {
+      onSuccess: async () => {
         haptic();
+        if (item.auto_list) {
+          const alreadyOnList = onGroceryList(groceries.data, item.name);
+          const added = await putOnList().catch((e) => (toast.error(e), null));
+          sonner(t(alreadyOnList ? "pantry.usedUpOnList" : "pantry.usedUpAdded", { name: item.name }), {
+            duration: 6000,
+            cancel: {
+              label: t("common.undo"),
+              onClick: () => {
+                restore.mutate(item);
+                if (added) unadd.mutate(added);
+              },
+            },
+          });
+          return;
+        }
         sonner(t("pantry.usedUpToast", { name: item.name }), {
           duration: 6000,
           action: {
@@ -334,6 +388,23 @@ function PantryRow({ item, onEdit }: { item: PantryItem; onEdit: () => void }) {
     });
   }
 
+  /** One less; when that makes it run low, it goes on the grocery list (with Undo). */
+  function decrease(from: number) {
+    const to = Math.max(0, from - 1);
+    setQty.mutate({ id: item.id, quantity: to });
+    if (!item.auto_list || !crossedLow(from, to, lowAt) || onGroceryList(groceries.data, item.name)) return;
+    putOnList()
+      .then((added) => {
+        if (!added) return;
+        haptic();
+        sonner(t(to === 0 ? "pantry.finishedAdded" : "pantry.lowAdded", { name: item.name }), {
+          duration: 6000,
+          cancel: { label: t("common.undo"), onClick: () => unadd.mutate(added) },
+        });
+      })
+      .catch(toast.error);
+  }
+
   return (
     <Card className="py-2.5">
       <CardContent className="flex items-center gap-3 px-3">
@@ -345,6 +416,11 @@ function PantryRow({ item, onEdit }: { item: PantryItem; onEdit: () => void }) {
             <bdi>{item.name}</bdi>
           </p>
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            {low && (
+              <Badge variant="secondary" className="bg-warning/15 text-warning">
+                {t("pantry.runningLow")}
+              </Badge>
+            )}
             {item.expires_on ? <ExpiryBadge date={item.expires_on} /> : <span>{t("pantry.noExpiry")}</span>}
             <span>
               {LOCATION_EMOJI[item.location]} {t(`pantry.locations.${item.location}`)}
@@ -361,7 +437,7 @@ function PantryRow({ item, onEdit }: { item: PantryItem; onEdit: () => void }) {
               variant="ghost"
               aria-label={t("pantry.decrease")}
               disabled={qty <= 0}
-              onClick={() => setQty.mutate({ id: item.id, quantity: Math.max(0, qty - 1) })}
+              onClick={() => decrease(qty)}
             >
               <Minus />
             </Button>

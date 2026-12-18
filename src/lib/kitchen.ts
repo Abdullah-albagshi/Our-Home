@@ -12,6 +12,10 @@ export const MEAL_SLOTS: MealSlot[] = ["breakfast", "lunch", "dinner"];
 export interface PantryItem {
   id: string; household_id: string; name: string; quantity: number | null; unit: string | null
   location: PantryLocation; expires_on: string | null; notes: string | null; remind_offsets: number[]
+  /** Put it on the grocery list when it's used up or reaches low_at. */
+  auto_list: boolean
+  /** The amount that counts as running low; null = only when finished. */
+  low_at: number | null
   created_by: string | null; created_at: string
 }
 

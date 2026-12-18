@@ -24,9 +24,13 @@ export async function GET(request: Request) {
   if (configError) return Response.json({ ok: false, error: configError }, { status: 503 });
 
   const admin = adminClient();
+  // Recurring groceries due today go on the list before anyone opens the app.
+  const restock = await admin.rpc("restock_all_recurring_groceries");
+  const restocked = restock.error ? 0 : Number(restock.data ?? 0);
+
   const today = riyadhDate();
   const until = riyadhDate(HORIZON);
-  const result = { warranties: 0, todos: 0, bills: 0, maintenance: 0, documents: 0, pantry: 0, sent: 0 };
+  const result = { restocked, warranties: 0, todos: 0, bills: 0, maintenance: 0, documents: 0, pantry: 0, sent: 0 };
   const daysTo = (date: string) => daysBetween(today, date);
 
   // Everything the reminders need, read up front ------------------------------------

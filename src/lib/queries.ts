@@ -214,7 +214,7 @@ export function useAddGrocery() {
   return useMutation({
     mutationFn: async (v: NewGrocery) => {
       const last = v.brand ? undefined : await rememberedLook(household.id, v.name);
-      const { error } = await db()
+      const { data, error } = await db()
         .from("grocery_items")
         .insert({
           household_id: household.id,
@@ -225,9 +225,25 @@ export function useAddGrocery() {
           brand: v.brand ?? last?.brand ?? null,
           photo_path: last?.photo_path ?? null,
           added_by: userId,
-        });
+        })
+        .select("id")
+        .single();
       if (error) throw error;
       notifyGroceryAdded(v.name);
+      return data.id as string;
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: qk.groceries(household.id) }),
+  });
+}
+
+/** Takes an item off the list quietly, for "Undo" after the app added it by itself. */
+export function useUnaddGrocery() {
+  const household = useHousehold();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await db().from("grocery_items").delete().eq("id", id);
+      if (error) throw error;
     },
     onSettled: () => client.invalidateQueries({ queryKey: qk.groceries(household.id) }),
   });

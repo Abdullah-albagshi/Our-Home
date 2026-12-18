@@ -175,6 +175,30 @@ export function useRestockRecurring() {
   }, [client, household.id]);
 }
 
+/** Puts due recurring items on the list right away (after adding or editing one due today). */
+export function useRestockNow() {
+  const household = useHousehold();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const { data, error } = await db().rpc("restock_recurring_groceries");
+      if (error) throw error;
+      return data as number;
+    },
+    onSettled: () => {
+      client.invalidateQueries({ queryKey: qk.groceries(household.id) });
+      client.invalidateQueries({ queryKey: homeKey("recurring_groceries", household.id) });
+    },
+  });
+}
+
+/** The repeat rule for a grocery name, if there is one (names compared trimmed, any case). */
+export function useRepeatFor(name: string) {
+  const rules = useRecurringGroceries();
+  const key = name.trim().toLowerCase();
+  return rules.data?.find((r) => r.name.trim().toLowerCase() === key);
+}
+
 // ---------------------------------------------------------------- documents and renewals
 // Ordered by expiry, so the next one to renew comes first; ones that never expire go last.
 export const useDocuments = () => useTable<HomeDocument>("documents", "expiry_date");
