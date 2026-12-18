@@ -18,8 +18,10 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/AppShell";
 import { Avatar } from "@/components/Avatar";
+import { TodayCard } from "@/components/TodayCard";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { needsAttention } from "@/lib/badge-count";
 import { categoryLabel, sameCategory } from "@/lib/categories";
 import { daysUntil, todayISO } from "@/lib/dates";
 import { useFormat } from "@/lib/format";
@@ -67,10 +69,12 @@ export default function DashboardPage() {
   const toBuy = groceries.data?.filter((g) => !g.checked).length ?? 0;
 
   type Upcoming = { id: string; icon: LucideIcon; title: string; days: number; href: string; detail?: string };
+  // What the Today card already shows is left out here.
   const upcoming: Upcoming[] = useMemo(() => {
+    const today = todayISO();
     const items: Upcoming[] = [];
     for (const b of bills.data ?? [])
-      if (b.active && daysUntil(b.next_due) <= 14)
+      if (b.active && !needsAttention.bill(b, today) && daysUntil(b.next_due) <= 14)
         items.push({
           id: `b${b.id}`,
           icon: Receipt,
@@ -80,14 +84,15 @@ export default function DashboardPage() {
           detail: b.amount ? fmt.money(Number(b.amount)) : undefined,
         });
     for (const m of maintenance.data ?? [])
-      if (daysUntil(m.next_due) <= 14)
+      if (!needsAttention.upkeep(m, today) && daysUntil(m.next_due) <= 14)
         items.push({ id: `m${m.id}`, icon: Wrench, title: m.title, days: daysUntil(m.next_due), href: "/maintenance" });
     for (const w of warranties.data ?? []) {
+      if (needsAttention.warranty(w, today)) continue;
       const d = daysUntil(w.end_date);
       if (d >= -7 && d <= 30) items.push({ id: `w${w.id}`, icon: ShieldAlert, title: w.product, days: d, href: "/warranties" });
     }
     for (const d of documents.data ?? []) {
-      if (!d.expiry_date) continue;
+      if (!d.expiry_date || needsAttention.document(d, today)) continue;
       const days = daysUntil(d.expiry_date);
       if (days >= -30 && days <= Math.max(14, d.remind_days))
         items.push({ id: `d${d.id}`, icon: FileBadge, title: d.title, days, href: "/documents", detail: d.holder ?? undefined });
@@ -111,6 +116,8 @@ export default function DashboardPage() {
       />
 
       <div className="grid gap-4">
+        <TodayCard />
+
         {/* This month */}
         <Card className="overflow-hidden">
           <CardContent className="grid gap-4">

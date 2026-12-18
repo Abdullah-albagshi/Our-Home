@@ -10,7 +10,9 @@
 // - API routes, Supabase data, RSC requests: always network (data is cached by the app itself).
 const PAGES = "pages";
 const ASSETS = "assets-v1";
-const KEEP = [PAGES, ASSETS];
+// Files shared into the app from Android/desktop, kept until the /share screen picks them up.
+const SHARE = "share-inbox";
+const KEEP = [PAGES, ASSETS, SHARE];
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) =>
@@ -57,10 +59,36 @@ async function page(event) {
   return network;
 }
 
+// Web Share Target (manifest share_target): the share sheet POSTs the shared title, text, link
+// and files here. Files wait in a cache; the rest goes to /share in the address.
+async function receiveShare(request) {
+  const form = await request.formData();
+  await caches.delete(SHARE);
+  const cache = await caches.open(SHARE);
+  const files = form.getAll("files").filter((f) => typeof f === "object" && f.size > 0);
+  await Promise.all(
+    files.map((f, i) =>
+      cache.put(
+        `/share-inbox/${i}`,
+        new Response(f, { headers: { "content-type": f.type || "application/octet-stream", "x-file-name": encodeURIComponent(f.name || "") } }),
+      ),
+    ),
+  );
+  const query = new URLSearchParams();
+  for (const key of ["title", "text", "url"]) {
+    const value = form.get(key);
+    if (typeof value === "string" && value.trim()) query.set(key, value);
+  }
+  if (files.length) query.set("files", String(files.length));
+  return Response.redirect(new URL(`/share?${query}`, self.location.origin).href, 303);
+}
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
-  if (request.method !== "GET") return;
   const url = new URL(request.url);
+  if (request.method === "POST" && url.origin === self.location.origin && url.pathname === "/share-target")
+    return event.respondWith(receiveShare(request));
+  if (request.method !== "GET") return;
   if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
   if (request.mode === "navigate") return event.respondWith(page(event));
   if (isAsset(url)) return event.respondWith(fromCacheOrNetwork(request));
