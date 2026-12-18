@@ -8,6 +8,7 @@ import {
   defaultLocation,
   expiryState,
   missingIngredients,
+  pantryRowForBought,
   plannedDishes,
   sortPantry,
   suggestExpiry,
@@ -100,5 +101,19 @@ describe("kitchen", () => {
     expect(keys).toContain("onions");
     expect(keys).toContain("tomatoes");
     expect(keys).toContain("custom:maple syrup");
+  });
+
+  it("puts bought common foods in the pantry with a rough expiry", () => {
+    const g = (name: string) => ({ id: "g1", name, quantity: 2, unit: null });
+    expect(pantryRowForBought(g("حليب طازج"), "2026-12-18")).toMatchObject({
+      name: "حليب طازج", quantity: 2, location: "fridge", expires_on: "2026-12-25", grocery_item_id: "g1",
+    });
+    expect(pantryRowForBought(g("خبز"), "2026-12-18")).toMatchObject({ location: "cupboard", expires_on: "2026-12-23" });
+    expect(pantryRowForBought(g("بطاطس"), "2026-12-18")).toMatchObject({ location: "cupboard", expires_on: "2027-01-17" });
+    expect(pantryRowForBought(g("Frozen chicken"), "2026-12-18")?.location).toBe("freezer");
+    expect(pantryRowForBought(g("Baby formula"), "2026-12-18")).not.toBeNull();
+    expect(pantryRowForBought(g("Shampoo"), "2026-12-18")).toBeNull();
+    expect(pantryRowForBought(g("Toilet paper"), "2026-12-18")).toBeNull();
+    expect(pantryRowForBought(g("Grandma's sauce"), "2026-12-18")).toBeNull();
   });
 });
