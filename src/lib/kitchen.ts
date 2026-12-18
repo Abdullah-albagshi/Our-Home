@@ -12,6 +12,8 @@ export const MEAL_SLOTS: MealSlot[] = ["breakfast", "lunch", "dinner"];
 export interface PantryItem {
   id: string; household_id: string; name: string; quantity: number | null; unit: string | null
   location: PantryLocation; expires_on: string | null; notes: string | null; remind_offsets: number[]
+  /** The grocery it came from when ticking it as bought added it here. */
+  grocery_item_id?: string | null
   /** Put it on the grocery list when it's used up or reaches low_at. */
   auto_list: boolean
   /** The amount that counts as running low; null = only when finished. */
@@ -82,8 +84,15 @@ export const catalogById = (id: string) => CATALOG_BY_ID.get(id);
 const FRIDGE: CategoryId[] = ["vegetables", "fruits", "dairy", "cheese", "meat"];
 const FREEZER: CategoryId[] = ["frozen"];
 
+/** Items kept somewhere other than the rest of their category. */
+const ITEM_LOCATION: Record<string, PantryLocation> = {
+  potatoes: "cupboard", sweet_potatoes: "cupboard", onions: "cupboard", red_onions: "cupboard", garlic: "cupboard",
+  pumpkin: "cupboard", bananas: "cupboard", frozen_chicken: "freezer", shrimp: "freezer",
+};
+
 export function defaultLocation(item: CatalogItem | undefined): PantryLocation {
   if (!item) return "fridge";
+  if (ITEM_LOCATION[item.id]) return ITEM_LOCATION[item.id];
   if (FREEZER.includes(item.category)) return "freezer";
   return FRIDGE.includes(item.category) ? "fridge" : "cupboard";
 }
@@ -94,13 +103,55 @@ const SHELF_DAYS: Record<PantryLocation, Partial<Record<CategoryId, number>>> = 
   freezer: { meat: 90, frozen: 90, bakery: 30, vegetables: 60, fruits: 60, dairy: 30 },
   cupboard: { pantry: 180, canned: 365, spices: 365, baking: 180, drinks: 180, coffee_tea: 180, snacks: 60, candy: 180, bakery: 3, fruits: 5, vegetables: 5 },
 };
-const ITEM_DAYS: Record<string, number> = { eggs: 21, labneh: 14, butter: 60, ghee: 180, long_life_milk: 90, powder_milk: 180, condensed_milk: 365, evaporated_milk: 365, dates: 90, dates_sukkari: 90, ajwa: 90 };
+/** Typical days for single items, outside the freezer. Rough guides, not printed dates. */
+const ITEM_DAYS: Record<string, number> = {
+  // vegetables
+  potatoes: 30, sweet_potatoes: 21, onions: 30, red_onions: 30, garlic: 60, ginger: 21, pumpkin: 30, carrots: 21,
+  cabbage: 14, beetroot: 14, lemons: 21, lettuce: 5, spinach: 4, parsley: 5, coriander: 5, mint: 5, dill: 5,
+  arugula: 4, mushrooms: 5, avocado: 5, broccoli: 5,
+  // fruits
+  bananas: 5, apples: 30, oranges: 21, mandarins: 14, pomegranate: 30, kiwi: 14, strawberries: 4, figs: 3,
+  mango: 5, peaches: 5, pineapple: 5, dates: 90, dates_sukkari: 90, ajwa: 90,
+  // dairy and cheese
+  eggs: 21, yogurt: 14, nada_yogurt: 14, greek_yogurt: 14, labneh: 14, butter: 60, ghee: 180, vegetable_ghee: 180,
+  long_life_milk: 90, powder_milk: 180, condensed_milk: 365, evaporated_milk: 365,
+  feta: 30, halloumi: 30, akkawi: 30, cream_cheese: 30, puck: 30, kiri: 60, triangles: 60, parmesan: 60,
+  // bread
+  bread: 5, burger_buns: 5, arabic_bread: 3, samoli: 2, tamees: 2, croissant: 3, tortilla: 14,
+  // cold cuts
+  mortadella: 7, turkey_slices: 5, sausage: 7,
+  // baby food
+  baby_milk: 30, cerelac: 30,
+};
+
+/** Categories that aren't food, so they never go in the pantry by themselves. */
+const NOT_FOOD: CategoryId[] = ["household", "plastic", "personal", "baby"];
+const FOOD_EXCEPTIONS = new Set(["baby_milk", "cerelac"]);
 
 /** Suggested expiry date for a new pantry item, or null to leave it blank. */
 export function suggestExpiry(item: CatalogItem | undefined, location: PantryLocation, today: string): string | null {
   if (!item) return null;
   const days = (location !== "freezer" ? ITEM_DAYS[item.id] : undefined) ?? SHELF_DAYS[location][item.category];
   return days ? addDays(today, days) : null;
+}
+
+/** The pantry row for a grocery that was just ticked as bought, or null when it isn't a common food. */
+export function pantryRowForBought(
+  grocery: { id: string; name: string; quantity: number | null; unit: string | null },
+  today: string,
+) {
+  const item = matchCatalog(grocery.name);
+  if (!item || (NOT_FOOD.includes(item.category) && !FOOD_EXCEPTIONS.has(item.id))) return null;
+  const location = defaultLocation(item);
+  return {
+    name: grocery.name.trim(),
+    quantity: grocery.quantity,
+    unit: grocery.unit,
+    location,
+    expires_on: suggestExpiry(item, location, today),
+    notes: null,
+    grocery_item_id: grocery.id,
+  };
 }
 
 export type ExpiryState = "expired" | "soon" | "ok" | "none";

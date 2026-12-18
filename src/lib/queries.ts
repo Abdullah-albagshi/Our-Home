@@ -4,6 +4,8 @@ import { QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/re
 import { useEffect } from "react";
 import { useUserId } from "./auth";
 import i18n from "./i18n";
+import { pantryRowForBought } from "./kitchen";
+import { todayISO } from "./dates";
 import { notifyHousehold } from "./push/client";
 import { db, RECEIPTS_BUCKET, supabase } from "./supabase";
 import { toast } from "./toast";
@@ -266,6 +268,7 @@ export function useToggleGrocery() {
         })
         .eq("id", item.id);
       if (error) throw error;
+      await syncPantry(item, checked);
     },
     // Optimistic: tick instantly, roll back on failure.
     onMutate: async (item) => {
@@ -277,8 +280,33 @@ export function useToggleGrocery() {
       return { prev };
     },
     onError: (_e, _item, ctx) => client.setQueryData(key, ctx?.prev),
-    onSettled: () => client.invalidateQueries({ queryKey: key }),
+    onSettled: () => {
+      client.invalidateQueries({ queryKey: key });
+      client.invalidateQueries({ queryKey: ["pantry_items", household.id] });
+    },
   });
+
+  /**
+   * Bought common foods go in the pantry with a rough expiry date; unticking takes them out.
+   * The tick itself has already saved, so a pantry failure only gets logged.
+   */
+  async function syncPantry(item: GroceryItem, checked: boolean) {
+    try {
+      if (!checked) {
+        const { error } = await db().from("pantry_items").delete().eq("grocery_item_id", item.id);
+        if (error) throw error;
+        return;
+      }
+      const row = pantryRowForBought(item, todayISO());
+      if (!row) return;
+      const { error } = await db()
+        .from("pantry_items")
+        .upsert({ ...row, household_id: household.id, created_by: userId }, { onConflict: "grocery_item_id", ignoreDuplicates: true });
+      if (error) throw error;
+    } catch (e) {
+      console.warn("pantry sync failed", e);
+    }
+  }
 }
 
 export function useSetGroceryPrice() {
