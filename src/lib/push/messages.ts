@@ -21,6 +21,15 @@ const list = (items: string[], locale: PushLocale) => {
   return locale === "ar" ? `${joined} و${more} أخرى` : `${joined} and ${more} more`;
 };
 
+/** "today", "tomorrow", "in 3 days" (Arabic counts take their proper form). */
+export const inDays = (l: PushLocale, days: number) => {
+  if (l === "en") return days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`;
+  if (days === 0) return "اليوم";
+  if (days === 1) return "غداً";
+  if (days === 2) return "بعد يومين";
+  return days <= 10 ? `بعد ${days} أيام` : `بعد ${days} يوماً`;
+};
+
 export const messages = {
   groceryAdded: (l: PushLocale, who: string, names: string[]): PushPayload => ({
     title: l === "ar" ? `🛒 ${who} أضاف للمقاضي` : `🛒 ${who} added to groceries`,
@@ -64,50 +73,30 @@ export const messages = {
     url: "/todos",
     tag: "todos-due",
   }),
+  todoUpcoming: (l: PushLocale, items: { title: string; days: number }[]): PushPayload => ({
+    title: l === "ar" ? "📅 مهام قادمة" : "📅 To-dos coming up",
+    body: list(
+      items.map((t) => `${t.title} (${inDays(l, t.days)})`),
+      l,
+    ),
+    url: "/todos",
+    tag: "todos-upcoming",
+  }),
   warrantyEnding: (l: PushLocale, product: string, days: number): PushPayload => ({
     title: l === "ar" ? "🛡️ ضمان قارب على الانتهاء" : "🛡️ Warranty ending soon",
-    body:
-      l === "ar"
-        ? days === 0
-          ? `ضمان ${product} ينتهي اليوم`
-          : days === 1
-            ? `ضمان ${product} ينتهي غداً`
-            : `ضمان ${product} ينتهي بعد ${days} يوماً`
-        : days === 0
-          ? `${product}'s warranty ends today`
-          : days === 1
-            ? `${product}'s warranty ends tomorrow`
-            : `${product}'s warranty ends in ${days} days`,
+    body: l === "ar" ? `ضمان ${product} ينتهي ${inDays(l, days)}` : `${product}'s warranty ends ${inDays(l, days)}`,
     url: "/warranties",
   }),
   billDue: (l: PushLocale, name: string, days: number, amount: string | null): PushPayload => ({
     title: l === "ar" ? "🧾 فاتورة مستحقة" : "🧾 Bill due",
-    body:
-      (l === "ar"
-        ? days === 0
-          ? `${name} مستحقة اليوم`
-          : `${name} مستحقة بعد ${days} أيام`
-        : days === 0
-          ? `${name} is due today`
-          : `${name} is due in ${days} days`) + (amount ? ` · ${amount}` : ""),
+    body: (l === "ar" ? `${name} مستحقة ${inDays(l, days)}` : `${name} is due ${inDays(l, days)}`) + (amount ? ` · ${amount}` : ""),
     url: "/bills",
   }),
   documentExpiring: (l: PushLocale, title: string, holder: string | null, days: number): PushPayload => {
     const name = holder ? `${title} (${holder})` : title;
     return {
       title: l === "ar" ? "🪪 مستند يحتاج تجديد" : "🪪 Document to renew",
-      body:
-        l === "ar"
-          ? days === 0
-            ? `${name} ينتهي اليوم`
-            : days === 1
-              ? `${name} ينتهي غداً`
-              : `${name} ينتهي بعد ${days} يوماً`
-          : days === 0
-            ? `${name} expires today`
-            : days === 1
-              ? `${name} expires tomorrow`
-              : `${name} expires in ${days} days`,
+      body: l === "ar" ? `${name} ينتهي ${inDays(l, days)}` : `${name} expires ${inDays(l, days)}`,
       url: "/documents",
     };
   },
@@ -117,18 +106,23 @@ export const messages = {
     url: "/maintenance",
     tag: "maintenance-due",
   }),
-  pantryExpiring: (l: PushLocale, names: string[], today: boolean): PushPayload => ({
+  maintenanceSoon: (l: PushLocale, title: string, days: number): PushPayload => ({
+    title: l === "ar" ? "🔧 صيانة قادمة" : "🔧 Home upkeep coming up",
+    body: l === "ar" ? `${title} ${inDays(l, days)}` : `${title} is due ${inDays(l, days)}`,
+    url: "/maintenance",
+  }),
+  pantryExpiring: (l: PushLocale, names: string[], days: number): PushPayload => ({
     title:
       l === "ar"
-        ? today
+        ? days === 0
           ? "🥛 أصناف تنتهي اليوم"
           : "🥛 أصناف تنتهي قريباً"
-        : today
+        : days === 0
           ? "🥛 Use these today"
           : "🥛 Use these soon",
-    body: l === "ar" ? `${list(names, l)} ${today ? "تنتهي صلاحيتها اليوم" : "تنتهي خلال يومين"}` : `${list(names, l)} ${today ? "expire today" : "expire in 2 days"}`,
+    body: l === "ar" ? `${list(names, l)} تنتهي صلاحيتها ${inDays(l, days)}` : `${list(names, l)} expire ${inDays(l, days)}`,
     url: "/pantry",
-    tag: "pantry-expiring",
+    tag: `pantry-expiring-${days}`,
   }),
   chatMessage: (
     l: PushLocale,

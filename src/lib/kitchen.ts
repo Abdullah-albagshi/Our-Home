@@ -11,7 +11,7 @@ export const MEAL_SLOTS: MealSlot[] = ["breakfast", "lunch", "dinner"];
 
 export interface PantryItem {
   id: string; household_id: string; name: string; quantity: number | null; unit: string | null
-  location: PantryLocation; expires_on: string | null; notes: string | null
+  location: PantryLocation; expires_on: string | null; notes: string | null; remind_offsets: number[]
   created_by: string | null; created_at: string
 }
 

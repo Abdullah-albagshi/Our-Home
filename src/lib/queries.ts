@@ -507,7 +507,7 @@ export function useWarranties() {
 
 export type WarrantyInput = Pick<
   Warranty,
-  "product" | "brand" | "serial_number" | "start_date" | "duration_months" | "end_date" | "provider" | "notes" | "purchase_id"
+  "product" | "brand" | "serial_number" | "start_date" | "duration_months" | "end_date" | "provider" | "notes" | "purchase_id" | "remind_offsets"
 >;
 
 export function useSaveWarranty() {

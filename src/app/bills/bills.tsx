@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/AppShell";
 import { DueBadge } from "@/components/DueBadge";
 import { Field } from "@/components/Field";
+import { RemindPicker } from "@/components/RemindPicker";
 import { EmptyState, ErrorState, LoadingState } from "@/components/States";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -17,6 +18,7 @@ import { todayISO } from "@/lib/dates";
 import { useFormat } from "@/lib/format";
 import { useBills, useDeleteBill, usePayBill, useRestoreRow, useSaveBill } from "@/lib/home-queries";
 import type { Bill, BillCycle } from "@/lib/home-types";
+import { DEFAULT_REMINDERS } from "@/lib/reminders";
 import { monthlyCost } from "@/lib/schedule";
 import { useAppStore } from "@/lib/store";
 import { toast } from "@/lib/toast";
@@ -46,6 +48,7 @@ function BillDialog({ bill, onClose }: { bill: Bill | null; onClose: () => void 
   const [cycle, setCycle] = useState<BillCycle>(bill?.cycle ?? "monthly");
   const [nextDue, setNextDue] = useState(bill?.next_due ?? todayISO());
   const [notes, setNotes] = useState(bill?.notes ?? "");
+  const [remind, setRemind] = useState<number[]>(bill?.remind_offsets ?? [...DEFAULT_REMINDERS.bills]);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -61,6 +64,7 @@ function BillDialog({ bill, onClose }: { bill: Bill | null; onClose: () => void 
         next_due: nextDue,
         notes: notes.trim() || null,
         active: true,
+        remind_offsets: remind,
       },
       {
         onSuccess: () => {
@@ -142,6 +146,7 @@ function BillDialog({ bill, onClose }: { bill: Bill | null; onClose: () => void 
               </datalist>
             </Field>
           </div>
+          <RemindPicker value={remind} onChange={setRemind} />
           <Field label={t("purchase.notes")} htmlFor="bill-notes">
             <Textarea id="bill-notes" placeholder={t("ph.notes")} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </Field>

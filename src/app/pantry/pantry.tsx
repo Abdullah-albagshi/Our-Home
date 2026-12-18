@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { toast as sonner } from "sonner";
 import { PageHeader } from "@/components/AppShell";
 import { Field } from "@/components/Field";
+import { RemindPicker } from "@/components/RemindPicker";
 import { GrocerySuggestions } from "@/components/GrocerySuggestions";
 import { EmptyState, ErrorState, LoadingState } from "@/components/States";
 import { Badge } from "@/components/ui/badge";
@@ -38,6 +39,7 @@ import {
   useSetPantryQuantity,
 } from "@/lib/kitchen-queries";
 import { useAddGrocery, useGroceries } from "@/lib/queries";
+import { DEFAULT_REMINDERS } from "@/lib/reminders";
 import { haptic, toast } from "@/lib/toast";
 import type { GroceryItem } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -81,6 +83,9 @@ function LocationPicker({ value, onChange }: { value: PantryLocation; onChange: 
   );
 }
 
+/** Food goes off quickly, so the lead times stay short. */
+const PANTRY_REMIND_OPTIONS = [0, 1, 2, 3, 7, 14];
+
 function ItemDialog({ item, onClose }: { item: PantryItem | null; onClose: () => void }) {
   const { t } = useTranslation();
   const save = useSavePantryItem();
@@ -90,6 +95,7 @@ function ItemDialog({ item, onClose }: { item: PantryItem | null; onClose: () =>
   const [location, setLocation] = useState<PantryLocation>(item?.location ?? "fridge");
   const [expires, setExpires] = useState(item?.expires_on ?? "");
   const [notes, setNotes] = useState(item?.notes ?? "");
+  const [remind, setRemind] = useState<number[]>(item?.remind_offsets ?? [...DEFAULT_REMINDERS.pantry]);
   // Until the date is typed by hand, it follows the item and where it's kept.
   const [expiryTouched, setExpiryTouched] = useState(!!item);
 
@@ -110,6 +116,7 @@ function ItemDialog({ item, onClose }: { item: PantryItem | null; onClose: () =>
         location,
         expires_on: expires || null,
         notes: notes.trim() || null,
+        remind_offsets: remind,
       },
       {
         onSuccess: () => {
@@ -184,6 +191,7 @@ function ItemDialog({ item, onClose }: { item: PantryItem | null; onClose: () =>
               }}
             />
           </Field>
+          {expires && <RemindPicker value={remind} onChange={setRemind} options={PANTRY_REMIND_OPTIONS} />}
           <Field label={t("purchase.notes")} htmlFor="p-notes">
             <Textarea id="p-notes" placeholder={t("ph.notes")} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </Field>

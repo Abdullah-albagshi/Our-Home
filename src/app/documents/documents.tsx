@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { FilePicker, SavedAttachments } from "@/components/Attachments";
 import { PageHeader } from "@/components/AppShell";
 import { Field } from "@/components/Field";
+import { RemindPicker } from "@/components/RemindPicker";
 import { EmptyState, ErrorState, LoadingState } from "@/components/States";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,8 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { addMonths, todayISO } from "@/lib/dates";
-import { DOCUMENT_KIND_LIST, DOCUMENT_KINDS, documentStatus, REMIND_CHOICES, type DocumentKind } from "@/lib/documents";
+import { DOCUMENT_KIND_LIST, DOCUMENT_KINDS, documentStatus, type DocumentKind } from "@/lib/documents";
+import { DEFAULT_REMINDERS, remindWindow } from "@/lib/reminders";
 import { useFormat } from "@/lib/format";
 import { useDeleteDocument, useDocuments, useSaveDocument } from "@/lib/home-queries";
 import type { HomeDocument } from "@/lib/home-types";
@@ -33,7 +35,7 @@ function DocumentDialog({ doc, onClose }: { doc: HomeDocument | null; onClose: (
   const [issue, setIssue] = useState(doc?.issue_date ?? "");
   const [noExpiry, setNoExpiry] = useState(doc ? !doc.expiry_date : false);
   const [expiry, setExpiry] = useState(doc?.expiry_date ?? "");
-  const [remind, setRemind] = useState(doc?.remind_days ?? 30);
+  const [remind, setRemind] = useState<number[]>(doc?.remind_offsets ?? [...DEFAULT_REMINDERS.documents]);
   const [notes, setNotes] = useState(doc?.notes ?? "");
   const [files, setFiles] = useState<File[]>([]);
 
@@ -55,7 +57,8 @@ function DocumentDialog({ doc, onClose }: { doc: HomeDocument | null; onClose: (
           number: number.trim() || null,
           issue_date: issue || null,
           expiry_date: noExpiry ? null : expiry || null,
-          remind_days: remind,
+          remind_days: remindWindow(remind),
+          remind_offsets: remind,
           notes: notes.trim() || null,
         },
         files,
@@ -121,17 +124,7 @@ function DocumentDialog({ doc, onClose }: { doc: HomeDocument | null; onClose: (
               </div>
             </div>
           </Field>
-          {!noExpiry && (
-            <Field label={t("docs.remind")}>
-              <div className="flex flex-wrap gap-1.5">
-                {REMIND_CHOICES.map((d) => (
-                  <Button key={d} type="button" size="sm" variant={remind === d ? "default" : "outline"} onClick={() => setRemind(d)}>
-                    {t("docs.remindDays", { count: d })}
-                  </Button>
-                ))}
-              </div>
-            </Field>
-          )}
+          {!noExpiry && <RemindPicker value={remind} onChange={setRemind} />}
           <Field label={t("purchase.notes")} htmlFor="d-notes">
             <Textarea id="d-notes" placeholder={t("ph.notes")} rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </Field>

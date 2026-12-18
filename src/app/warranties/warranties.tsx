@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { FilePicker, SavedAttachments } from "@/components/Attachments";
 import { PageHeader } from "@/components/AppShell";
 import { Field } from "@/components/Field";
+import { RemindPicker } from "@/components/RemindPicker";
 import { EmptyState, ErrorState, LoadingState } from "@/components/States";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,7 @@ import { addMonths, todayISO } from "@/lib/dates";
 import { useFormat } from "@/lib/format";
 import { useDeleteWarranty, usePurchases, useSaveWarranty, useWarranties } from "@/lib/queries";
 import type { Purchase, Warranty } from "@/lib/types";
+import { DEFAULT_REMINDERS } from "@/lib/reminders";
 import { cn } from "@/lib/utils";
 import { computeEndDate, warrantyStatus, type DurationChoice } from "@/lib/warranty";
 
@@ -41,6 +43,7 @@ function WarrantyDialog({ draft, onClose }: { draft: Draft; onClose: () => void 
     w ? (w.duration_months === 12 ? "12" : w.duration_months === 24 ? "24" : "custom") : "12",
   );
   const [customEnd, setCustomEnd] = useState(w?.end_date ?? addMonths(todayISO(), 6));
+  const [remind, setRemind] = useState<number[]>(w?.remind_offsets ?? [...DEFAULT_REMINDERS.warranties]);
   const [files, setFiles] = useState<File[]>([]);
   const end = computeEndDate(start, choice, customEnd);
 
@@ -57,6 +60,7 @@ function WarrantyDialog({ draft, onClose }: { draft: Draft; onClose: () => void 
         start_date: start,
         duration_months: choice === "custom" ? null : Number(choice),
         end_date: end,
+        remind_offsets: remind,
         purchase_id: w?.purchase_id ?? p?.id ?? null,
       },
       files,
@@ -103,6 +107,7 @@ function WarrantyDialog({ draft, onClose }: { draft: Draft; onClose: () => void 
               {t("warranty.endDate")}: <span className="font-semibold">{fmt.date(end)}</span>
             </p>
           )}
+          <RemindPicker value={remind} onChange={setRemind} />
           <Field label={t("warranty.provider")} htmlFor="w-provider">
             <Input id="w-provider" placeholder={t("ph.warrantyProvider")} value={provider} onChange={(e) => setProvider(e.target.value)} />
           </Field>

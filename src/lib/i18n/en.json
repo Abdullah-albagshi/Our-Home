@@ -764,9 +764,6 @@
     "validFor": "Valid for",
     "years_one": "{{count}} year",
     "years_other": "{{count}} years",
-    "remind": "Remind me",
-    "remindDays_one": "{{count}} day before",
-    "remindDays_other": "{{count}} days before",
     "files": "Photos or PDF",
     "addFile": "Add photo or PDF",
     "emptyTitle": "No documents yet",
@@ -908,5 +905,18 @@
     "deleteForMe": "Delete for me",
     "confirmUnsend": "Delete this message for everyone?",
     "holdHint": "Tip: press and hold a message to edit or delete it."
+  },
+  "remind": {
+    "label": "Remind me",
+    "onDay": "On the day",
+    "days_one": "1 day before",
+    "days_other": "{{count}} days before",
+    "weeks_one": "1 week before",
+    "weeks_other": "{{count}} weeks before",
+    "months_one": "1 month before",
+    "months_other": "{{count}} months before",
+    "summary_one": "1 reminder, sent at 8 AM",
+    "summary_other": "{{count}} reminders, sent at 8 AM",
+    "none": "No reminders for this one"
   }
 }

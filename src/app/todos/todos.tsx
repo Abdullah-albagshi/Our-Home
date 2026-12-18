@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/AppShell";
 import { Field } from "@/components/Field";
+import { RemindPicker } from "@/components/RemindPicker";
 import { PriorityPicker, PriorityTag } from "@/components/Priority";
 import { EmptyState, ErrorState, LoadingState } from "@/components/States";
 import { Badge } from "@/components/ui/badge";
@@ -28,9 +29,13 @@ import {
   type Todo,
   type TodoPriority,
 } from "@/lib/todos";
+import { DEFAULT_REMINDERS } from "@/lib/reminders";
 import { cn, errorMessage } from "@/lib/utils";
 
 type Filter = "open" | "mine" | "done";
+
+/** To-dos also remind every morning while they are overdue. */
+const TODO_REMIND_OPTIONS = [0, 1, 2, 3, 7, 14, 30];
 
 function TodoDialog({ todo, onClose }: { todo: Todo | null; onClose: () => void }) {
   const { t } = useTranslation();
@@ -42,6 +47,7 @@ function TodoDialog({ todo, onClose }: { todo: Todo | null; onClose: () => void 
   const [due, setDue] = useState(todo?.due_date ?? "");
   const [assignee, setAssignee] = useState(todo?.assignee ?? "anyone");
   const [priority, setPriority] = useState<TodoPriority>(todo?.priority ?? 1);
+  const [remind, setRemind] = useState<number[]>(todo?.remind_offsets ?? [...DEFAULT_REMINDERS.todos]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -54,6 +60,7 @@ function TodoDialog({ todo, onClose }: { todo: Todo | null; onClose: () => void 
         due_date: due || null,
         assignee: assignee === "anyone" ? null : assignee,
         priority,
+        remind_offsets: remind,
       },
     });
     onClose();
@@ -117,6 +124,7 @@ function TodoDialog({ todo, onClose }: { todo: Todo | null; onClose: () => void 
               )}
             </div>
           </Field>
+          {due && <RemindPicker value={remind} onChange={setRemind} options={TODO_REMIND_OPTIONS} />}
           <Field label={t("priority.label")}>
             <PriorityPicker value={priority} onChange={setPriority} />
           </Field>
