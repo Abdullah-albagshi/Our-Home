@@ -850,7 +850,8 @@
     "food": "Shopping & food",
     "money": "Money",
     "home": "Home & documents",
-    "app": "App"
+    "app": "App",
+    "share": "Paste or share in"
   },
   "ph": {
     "billName": "e.g. Electricity",
@@ -945,5 +946,40 @@
     "summary_one": "1 reminder, sent at 8 AM",
     "summary_other": "{{count}} reminders, sent at 8 AM",
     "none": "No reminders for this one"
+  },
+  "share": {
+    "title": "Share to Home",
+    "subtitle": "Turn a message, link or photo into a grocery item, to-do or document",
+    "placeholder": "Paste a WhatsApp message, a list or a link",
+    "paste": "Paste",
+    "pasteFailed": "Couldn't read the clipboard. Long-press the box and tap Paste.",
+    "addAs": "Add as",
+    "asGrocery": "Groceries",
+    "asTodo": "To-do",
+    "asDocument": "Document",
+    "noItems": "No items found. Put each item on its own line or separate them with commas.",
+    "addItems_one": "Add {{count}} item to the list",
+    "addItems_other": "Add {{count}} items to the list",
+    "addedItems_one": "Added {{count}} item",
+    "addedItems_other": "Added {{count}} items",
+    "noText": "Write or paste something first",
+    "makeTodo": "Review and save to-do",
+    "addPhoto": "Add a photo or PDF",
+    "makeDocument": "Review and save document",
+    "iphoneHint": "On iPhone you can also send straight from WhatsApp, Photos or Safari with the share-sheet script in Settings."
+  },
+  "shareSetup": {
+    "title": "Share from any app",
+    "intro": "Share a WhatsApp message, a link or a photo from any app and pick Groceries, To-do or Document. iPhone web apps can't appear in the share sheet themselves, so the free Scriptable app (the same one as the widget) sends it for us.",
+    "pasteInstead": "No setup? Copy the message and paste it in",
+    "createKey": "Create a key for sharing",
+    "keyFilledIn": "Copy it now, it's shown only once. It's already filled into the script below.",
+    "howTo": "Set up the share sheet on iPhone",
+    "step1": "Install “Scriptable” from the App Store, open it and tap + to make a new script. Name it “بيتنا” or “Home”.",
+    "step2": "Paste this script (create a key above first so it's filled in):",
+    "step3": "Tap the settings icon at the bottom of the script → Share Sheet Inputs, and turn on Text, URLs, Images and File URLs.",
+    "step4": "In WhatsApp, long-press a message → Forward → Share (or Share in Photos, Safari or Files) → Run Script → pick the script. Add “Run Script” to your favourites in the share sheet so it's near the front.",
+    "step5": "Choose Groceries, To-do or Document. A shopping list becomes one item per line, and photos are saved on the document so you can set its type and expiry later. Run the script from Scriptable or a widget and it uses what you copied.",
+    "android": "On Android and computers, install the app and it shows up in the share sheet by itself."
   }
 }
