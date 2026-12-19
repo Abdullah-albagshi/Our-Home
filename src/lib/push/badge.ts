@@ -1,7 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { BADGE_WINDOW, reminderBadgeCount } from "@/lib/badge-count";
-import type { PushLocale, PushPayload } from "./messages";
-import { riyadhDate, sendPush, type Subscription } from "./server";
+import { riyadhDate } from "./server";
 
 /** Unread chat messages for one person (sent by others after they last read, not deleted). */
 export async function chatUnread(admin: SupabaseClient, householdId: string, userId: string): Promise<number> {
@@ -59,20 +58,4 @@ export async function remindersDue(admin: SupabaseClient, householdId: string, u
 export async function appBadge(admin: SupabaseClient, householdId: string, userId: string): Promise<number> {
   const [chat, due] = await Promise.all([chatUnread(admin, householdId, userId), remindersDue(admin, householdId, userId)]);
   return chat + due;
-}
-
-/** sendPush, with each person's app icon number added to their notification. */
-export async function sendPushWithBadge(
-  admin: SupabaseClient,
-  householdId: string,
-  subs: Subscription[],
-  build: (locale: PushLocale) => PushPayload,
-) {
-  const counts = new Map<string, number>();
-  await Promise.all(
-    [...new Set(subs.map((s) => s.user_id))].map(async (u) =>
-      counts.set(u, await appBadge(admin, householdId, u).catch(() => 0)),
-    ),
-  );
-  return sendPush(admin, subs, (l, s) => ({ ...build(l), badge: counts.get(s.user_id) }));
 }

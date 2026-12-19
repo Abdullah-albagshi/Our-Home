@@ -111,17 +111,3 @@ export function riyadhDate(addDays = 0): string {
   const now = new Date(Date.now() + addDays * 86_400_000);
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(now);
 }
-
-/**
- * Convenience for scheduled jobs: notify every opted-in device in a household.
- * `payload` can be one text for everyone, or built per language.
- */
-export async function sendPushToHousehold(
-  householdId: string,
-  payload: PushPayload | ((locale: PushLocale) => PushPayload),
-  opts: { kind?: PushKind | null; onlyUsers?: string[]; exceptUser?: string } = {},
-) {
-  const admin = adminClient();
-  const subs = await findSubscriptions(admin, householdId, opts.kind ?? null, opts);
-  return sendPush(admin, subs, typeof payload === "function" ? payload : () => payload);
-}

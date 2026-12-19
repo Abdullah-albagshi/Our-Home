@@ -1,7 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { appBadge } from "@/lib/push/badge";
 import { messages, type PushLocale, type PushPayload } from "@/lib/push/messages";
-import { adminClient, findSubscriptions, pushConfigError, riyadhDate, sendPush, type Subscription } from "@/lib/push/server";
+import { householdMembers, notify, type NotifyOptions } from "@/lib/push/notify";
+import { adminClient, pushConfigError, riyadhDate } from "@/lib/push/server";
 import { daysBetween, DEFAULT_REMINDERS, REMIND_OPTIONS, shouldRemind } from "@/lib/reminders";
 
 /** How far ahead to look: the longest lead time anyone can pick. */
@@ -12,7 +13,8 @@ const HORIZON = Math.max(...REMIND_OPTIONS);
  * Every warranty, document, bill, upkeep task, pantry item and to-do has its own list of
  * lead times (`remind_offsets`, e.g. 30 and 7 days before); a push goes out on each of
  * those days. Overdue to-dos also remind every morning.
- * Each push carries the person's app icon number (see src/lib/push/badge.ts).
+ * Each push carries the person's app icon number (see src/lib/push/badge.ts), and every
+ * reminder is also saved in the notifications center (src/lib/push/notify.ts).
  * Vercel sends `Authorization: Bearer $CRON_SECRET`.
  */
 export async function GET(request: Request) {
@@ -55,10 +57,12 @@ export async function GET(request: Request) {
     if (!badges.has(k)) badges.set(k, appBadge(admin, householdId, userId).catch(() => 0));
     return badges.get(k)!;
   };
-  const send = async (householdId: string, subs: Subscription[], build: (l: PushLocale) => PushPayload) => {
-    const counts = new Map<string, number>();
-    for (const u of new Set(subs.map((s) => s.user_id))) counts.set(u, await badgeFor(householdId, u));
-    const r = await sendPush(admin, subs, (l, s) => ({ ...build(l), badge: counts.get(s.user_id) }));
+  const send = async (
+    householdId: string,
+    opts: Pick<NotifyOptions, "kind" | "onlyUsers">,
+    build: (l: PushLocale) => PushPayload,
+  ) => {
+    const r = await notify(admin, householdId, { ...opts, badgeFor: (u) => badgeFor(householdId, u) }, build);
     result.sent += r.sent;
   };
 
@@ -67,8 +71,7 @@ export async function GET(request: Request) {
     const days = daysTo(w.end_date);
     if (!shouldRemind(days, w.remind_offsets ?? DEFAULT_REMINDERS.warranties)) continue;
     if (!(await claim(admin, `warranty:${w.id}:${w.end_date}:${days}`))) continue;
-    const subs = await findSubscriptions(admin, w.household_id, "warranties");
-    await send(w.household_id, subs, (l) => messages.warrantyEnding(l, w.product, days));
+    await send(w.household_id, { kind: "warranties" }, (l) => messages.warrantyEnding(l, w.product, days));
     result.warranties++;
   }
 
@@ -88,11 +91,10 @@ export async function GET(request: Request) {
   }
   const todoHouseholds = new Set([...dueNow, ...upcoming].map((t) => t.household_id));
   for (const householdId of todoHouseholds) {
-    const subs = await findSubscriptions(admin, householdId, "todos");
-    for (const userId of new Set(subs.map((s) => s.user_id))) {
+    for (const userId of await householdMembers(admin, householdId)) {
       const forMe = <T extends { household_id: string; assignee: string | null }>(list: T[]) =>
         list.filter((t) => t.household_id === householdId && (!t.assignee || t.assignee === userId));
-      const mine = subs.filter((s) => s.user_id === userId);
+      const mine = { kind: "todos" as const, onlyUsers: [userId] };
       const now = forMe(dueNow);
       if (now.length) {
         const overdue = now.every((t) => t.due_date! < today);
@@ -109,9 +111,8 @@ export async function GET(request: Request) {
     const days = daysTo(b.next_due);
     if (!shouldRemind(days, b.remind_offsets ?? DEFAULT_REMINDERS.bills)) continue;
     if (!(await claim(admin, `bill:${b.id}:${b.next_due}:${days}`))) continue;
-    const subs = await findSubscriptions(admin, b.household_id, "home");
     const amount = b.amount != null ? `${Number(b.amount).toFixed(2)} SAR` : null;
-    await send(b.household_id, subs, (l) => messages.billDue(l, b.name, days, amount));
+    await send(b.household_id, { kind: "home" }, (l) => messages.billDue(l, b.name, days, amount));
     result.bills++;
   }
 
@@ -125,14 +126,12 @@ export async function GET(request: Request) {
       dueToday.set(m.household_id, [...(dueToday.get(m.household_id) ?? []), m.title]);
     } else {
       if (!(await claim(admin, `maintenance:${m.id}:${m.next_due}:${days}`))) continue;
-      const subs = await findSubscriptions(admin, m.household_id, "home");
-      await send(m.household_id, subs, (l) => messages.maintenanceSoon(l, m.title, days));
+      await send(m.household_id, { kind: "home" }, (l) => messages.maintenanceSoon(l, m.title, days));
       result.maintenance++;
     }
   }
   for (const [householdId, titles] of dueToday) {
-    const subs = await findSubscriptions(admin, householdId, "home");
-    await send(householdId, subs, (l) => messages.maintenanceDue(l, titles));
+    await send(householdId, { kind: "home" }, (l) => messages.maintenanceDue(l, titles));
     result.maintenance += titles.length;
   }
 
@@ -141,8 +140,7 @@ export async function GET(request: Request) {
     const days = daysTo(d.expiry_date);
     if (!shouldRemind(days, d.remind_offsets ?? DEFAULT_REMINDERS.documents)) continue;
     if (!(await claim(admin, `document:${d.id}:${d.expiry_date}:${days}`))) continue;
-    const subs = await findSubscriptions(admin, d.household_id, "home");
-    await send(d.household_id, subs, (l) => messages.documentExpiring(l, d.title, d.holder, days));
+    await send(d.household_id, { kind: "home" }, (l) => messages.documentExpiring(l, d.title, d.holder, days));
     result.documents++;
   }
 
@@ -157,10 +155,12 @@ export async function GET(request: Request) {
     expiring.set(k, { householdId: p.household_id, days, names: [...(expiring.get(k)?.names ?? []), p.name] });
   }
   for (const { householdId, days, names } of expiring.values()) {
-    const subs = await findSubscriptions(admin, householdId, "home");
-    await send(householdId, subs, (l) => messages.pantryExpiring(l, names, days));
+    await send(householdId, { kind: "home" }, (l) => messages.pantryExpiring(l, names, days));
     result.pantry += names.length;
   }
+
+  // The notifications center keeps 90 days of history.
+  await admin.from("notifications").delete().lt("created_at", new Date(Date.now() - 90 * 86_400_000).toISOString());
 
   return Response.json({ ok: true, date: today, ...result });
 }

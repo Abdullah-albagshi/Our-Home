@@ -1,5 +1,6 @@
 import { messages } from "@/lib/push/messages";
-import { adminClient, pushConfigError, sendPushToHousehold } from "@/lib/push/server";
+import { notifyHousehold } from "@/lib/push/notify";
+import { adminClient, pushConfigError } from "@/lib/push/server";
 import { guessShareKind, parseSharedGroceries, sharedDraft, type ShareKind } from "@/lib/share";
 import { addGroceriesWithKey, anonClient, bearer, fail, hasArabic, keyError, type Lang } from "@/lib/shortcut-server";
 
@@ -77,10 +78,9 @@ export async function POST(request: Request) {
     const todo = data as { id: string; household_id: string; user_id: string; display_name: string | null; title: string };
     if (!pushConfigError()) {
       try {
-        await sendPushToHousehold(todo.household_id, (l) => messages.todoAssigned(l, todo.display_name || "…", todo.title, true), {
-          kind: "todos",
-          exceptUser: todo.user_id,
-        });
+        await notifyHousehold(todo.household_id, { kind: "todos", exceptUser: todo.user_id }, (l) =>
+          messages.todoAssigned(l, todo.display_name || "…", todo.title, true),
+        );
       } catch (e) {
         console.error("share push failed", (e as Error).message);
       }
