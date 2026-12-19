@@ -1,4 +1,4 @@
-export type StoreId = "panda" | "danube" | "tamimi" | "lulu" | "carrefour" | "othaim" | "farm";
+export type StoreId = "panda" | "danube" | "tamimi" | "alamer" | "lulu" | "carrefour" | "othaim" | "farm";
 export type Lang = "ar" | "en";
 
 /** How the app gets a store's prices. */
@@ -21,6 +21,7 @@ export const STORES: StoreInfo[] = [
   { id: "panda", name: { en: "Panda", ar: "بنده" }, mode: "search", url: "https://panda.sa", color: "#00843d" },
   { id: "danube", name: { en: "Danube", ar: "الدانوب" }, mode: "search", url: "https://danube.sa", color: "#e30613" },
   { id: "tamimi", name: { en: "Tamimi", ar: "التميمي" }, mode: "search", url: "https://www.tamimimarkets.com", color: "#c8102e" },
+  { id: "alamer", name: { en: "Al Amer", ar: "العامر" }, mode: "search", url: "https://shop.alamer-market.com", color: "#0b6e4f" },
   // LuLu's website refuses requests from servers (403), so it is offers-and-typed-price only.
   { id: "lulu", name: { en: "LuLu", ar: "لولو" }, mode: "flyer", url: "https://gcc.luluhypermarket.com/ar-sa/", color: "#e2001a" },
   // Carrefour answers hosting servers with a bot check after a few searches, so it is typed-price only.

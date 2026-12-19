@@ -1,5 +1,6 @@
 import { cacheLife } from "next/cache";
 import { catalogForSearch } from "../grocery-catalog";
+import { searchAlamer } from "./alamer";
 import { searchDanube } from "./danube";
 import { rankProducts } from "./match";
 import { searchPanda } from "./panda";
@@ -13,6 +14,7 @@ const SEARCHERS: Partial<Record<StoreId, Searcher>> = {
   panda: searchPanda,
   danube: searchDanube,
   tamimi: searchTamimi,
+  alamer: searchAlamer,
 };
 
 /** Stores whose product names are English whatever the app's language. */
