@@ -13,8 +13,9 @@ import type { Priority } from "./priority";
 import type { ApiToken, Attachment, GroceryItem, Household, Member, Purchase, Warranty } from "./types";
 
 export const queryClient = new QueryClient({
-  // gcTime of a day lets the saved copy on the phone (see Providers) outlive app restarts.
-  defaultOptions: { queries: { staleTime: 30_000, gcTime: 24 * 60 * 60_000, retry: 1 } },
+  // gcTime matches the saved copy's 7-day maxAge (see Providers): a shorter one drops lists from the
+  // saved copy after a day unopened, so a launch after that showed placeholders instead of data.
+  defaultOptions: { queries: { staleTime: 30_000, gcTime: 7 * 24 * 60 * 60_000, retry: 1 } },
 });
 
 /** Central registry of query keys so invalidation stays consistent. */

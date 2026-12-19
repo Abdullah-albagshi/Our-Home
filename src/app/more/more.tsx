@@ -53,6 +53,7 @@ const SECTIONS: { key: string; items: Item[] }[] = [
       { href: "/warranties", icon: ShieldCheck, key: "tabs.warranties" },
       { href: "/documents", icon: FileBadge, key: "docs.title" },
       { href: "/maintenance", icon: Wrench, key: "maintenance.title" },
+      { href: "/todos/repeating", icon: Repeat, key: "taskRepeat.title" },
     ],
   },
 ];

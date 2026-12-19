@@ -754,7 +754,12 @@
     "every": {
       "7": "Every week",
       "14": "Every 2 weeks",
-      "30": "Every month"
+      "30": "Every month",
+      "1": "Every day",
+      "3": "Every 3 days",
+      "90": "Every 3 months",
+      "180": "Every 6 months",
+      "365": "Every year"
     },
     "everyDays_one": "Every day",
     "everyDays_other": "Every {{count}} days",
@@ -1088,6 +1093,27 @@
     "privacy": "Privacy policy",
     "prev": "Previous screen",
     "next": "Next screen"
+  },
+  "taskRepeat": {
+    "title": "Repeating tasks",
+    "subtitle": "These come back on the to-do list by themselves",
+    "placeholder": "e.g. Water the plants",
+    "new": "Add repeating task",
+    "edit": "Edit repeating task",
+    "dialogHint": "It goes on the to-do list on its due day, unless it's already there and not done.",
+    "nextLabel": "Next due",
+    "emptyTitle": "No repeating tasks",
+    "emptySubtitle": "Add chores that come round again, or pick some from Common tasks.",
+    "manage": "Repeating",
+    "common": "Common tasks",
+    "commonTitle": "Common home tasks",
+    "commonHint": "Each one goes on your to-do list today, then repeats on its own. You can change how often later.",
+    "search": "Search tasks…",
+    "already": "Already repeating",
+    "add_one": "Add {{count}} task",
+    "add_other": "Add {{count}} tasks",
+    "added_one": "Added {{count}} repeating task",
+    "added_other": "Added {{count}} repeating tasks"
   },
   "inbox": {
     "title": "Notifications",

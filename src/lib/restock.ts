@@ -20,3 +20,6 @@ export function crossedLow(before: number | null, after: number | null, lowAt: n
 
 /** Preset repeat schedules, in days. Anything else is a custom "every N days". */
 export const REPEAT_PRESETS = [7, 14, 30] as const;
+
+/** Repeat choices for household tasks, which can be daily or a few months apart. */
+export const TASK_REPEAT_PRESETS = [1, 3, 7, 14, 30, 90] as const;

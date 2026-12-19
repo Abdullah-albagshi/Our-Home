@@ -1,12 +1,15 @@
 "use client";
 
-import { CalendarDays, ListTodo, Plus, Trash2, UserRound } from "lucide-react";
+import { CalendarDays, ListTodo, Plus, Repeat, Trash2, UserRound } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/AppShell";
+import { CommonTasksSheet } from "@/components/CommonTasksSheet";
 import { Field } from "@/components/Field";
 import { RemindPicker } from "@/components/RemindPicker";
 import { PriorityPicker, PriorityTag } from "@/components/Priority";
+import { RepeatPicker } from "@/components/RepeatPicker";
 import { EmptyState, ErrorState, LoadingState } from "@/components/States";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,6 +21,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useUserId } from "@/lib/auth";
 import { addDays, daysUntil, todayISO } from "@/lib/dates";
 import { useFormat } from "@/lib/format";
+import { useDeleteRecurringTodo, useRecurringTodos, useSaveRecurringTodo, useTodoRepeatFor } from "@/lib/home-queries";
 import { useMemberNames, useMembers } from "@/lib/queries";
 import {
   sortTodos,
@@ -30,6 +34,8 @@ import {
   type TodoPriority,
 } from "@/lib/todos";
 import { DEFAULT_REMINDERS } from "@/lib/reminders";
+import { TASK_REPEAT_PRESETS } from "@/lib/restock";
+import { toast } from "@/lib/toast";
 import { cn, errorMessage } from "@/lib/utils";
 
 type Filter = "open" | "mine" | "done";
@@ -59,21 +65,53 @@ export function TodoDialog({
   const [assignee, setAssignee] = useState(todo?.assignee ?? "anyone");
   const [priority, setPriority] = useState<TodoPriority>(todo?.priority ?? 1);
   const [remind, setRemind] = useState<number[]>(todo?.remind_offsets ?? [...DEFAULT_REMINDERS.todos]);
+  const rule = useTodoRepeatFor(todo?.title ?? "");
+  const saveRule = useSaveRecurringTodo();
+  const deleteRule = useDeleteRecurringTodo();
+  const ruleDays = rule?.active ? rule.every_days : null;
+  const [repeat, setRepeat] = useState<number | null>(ruleDays);
+
+  /**
+   * Creates, updates or removes the to-do's repeat rule. This to-do is the current
+   * time, so a new or changed repeat counts the next one from its due date (or today).
+   */
+  function saveRepeat(values: { title: string; notes: string | null; due_date: string | null; assignee: string | null; priority: TodoPriority }) {
+    if (repeat == null) {
+      // A paused rule shows as "Don't repeat" here; leave it for the Repeating page.
+      if (rule?.active) deleteRule.mutate(rule.id, { onError: toast.error });
+      return;
+    }
+    const next_on = repeat === ruleDays && rule ? rule.next_on : addDays(values.due_date ?? todayISO(), repeat);
+    saveRule.mutate(
+      {
+        id: rule?.id,
+        title: values.title,
+        notes: values.notes,
+        assignee: values.assignee,
+        priority: values.priority,
+        every_days: repeat,
+        next_on,
+        active: true,
+      },
+      { onError: toast.error },
+    );
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    const values = {
+      title: title.trim(),
+      notes: notes.trim() || null,
+      due_date: due || null,
+      assignee: assignee === "anyone" ? null : assignee,
+      priority,
+    };
     await save.mutateAsync({
       id: todo?.id,
       previousAssignee: todo?.assignee ?? null,
-      values: {
-        title: title.trim(),
-        notes: notes.trim() || null,
-        due_date: due || null,
-        assignee: assignee === "anyone" ? null : assignee,
-        priority,
-        remind_offsets: remind,
-      },
+      values: { ...values, remind_offsets: remind },
     });
+    saveRepeat(values);
     onSaved?.();
     onClose();
   }
@@ -137,6 +175,9 @@ export function TodoDialog({
             </div>
           </Field>
           {due && <RemindPicker value={remind} onChange={setRemind} options={TODO_REMIND_OPTIONS} />}
+          <Field label={t("recurring.repeat")}>
+            <RepeatPicker value={repeat} onChange={setRepeat} allowOff presets={TASK_REPEAT_PRESETS} />
+          </Field>
           <Field label={t("priority.label")}>
             <PriorityPicker value={priority} onChange={setPriority} />
           </Field>
@@ -194,7 +235,17 @@ function DueBadge({ date }: { date: string }) {
   );
 }
 
-function Row({ todo, names, onOpen }: { todo: Todo; names: Map<string, string>; onOpen: () => void }) {
+function Row({
+  todo,
+  names,
+  repeats,
+  onOpen,
+}: {
+  todo: Todo;
+  names: Map<string, string>;
+  repeats: boolean;
+  onOpen: () => void;
+}) {
   const { t } = useTranslation();
   const toggle = useToggleTodo();
   const who = todo.assignee ? names.get(todo.assignee) : null;
@@ -235,6 +286,11 @@ function Row({ todo, names, onOpen }: { todo: Todo; names: Map<string, string>; 
                 <span dir="auto">{who ?? t("todo.anyone")}</span>
               </span>
               <PriorityTag priority={todo.priority} />
+              {repeats && (
+                <span className="inline-flex items-center gap-1">
+                  <Repeat className="size-3.5" /> {t("recurring.repeats")}
+                </span>
+              )}
             </>
           )}
         </p>
@@ -249,6 +305,8 @@ export default function TodosPage() {
   const { data, isPending, error, refetch } = useTodos();
   const names = useMemberNames();
   const clear = useClearDoneTodos();
+  const rules = useRecurringTodos();
+  const repeating = new Set((rules.data ?? []).filter((r) => r.active).map((r) => r.title.trim().toLowerCase()));
   const [filter, setFilter] = useState<Filter>("open");
   const [editing, setEditing] = useState<Todo | "new" | null>(null);
 
@@ -270,6 +328,15 @@ export default function TodosPage() {
             : undefined
         }
       />
+      <div className="mb-3 flex gap-2">
+        <Button asChild variant="secondary" size="sm" className="min-w-0 flex-1 shrink">
+          <Link href="/todos/repeating">
+            <Repeat /> <span className="truncate">{t("taskRepeat.manage")}</span>
+            {rules.data && rules.data.length > 0 && <Badge variant="outline">{rules.data.length}</Badge>}
+          </Link>
+        </Button>
+        <CommonTasksSheet className="min-w-0 flex-1 shrink" />
+      </div>
       <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)} className="mb-4">
         <TabsList className="w-full">
           <TabsTrigger value="open">
@@ -295,7 +362,13 @@ export default function TodosPage() {
         <div className="grid gap-3">
           <ul className="grid gap-2">
             {shown.map((todo) => (
-              <Row key={todo.id} todo={todo} names={names} onOpen={() => setEditing(todo)} />
+              <Row
+                key={todo.id}
+                todo={todo}
+                names={names}
+                repeats={repeating.has(todo.title.trim().toLowerCase())}
+                onOpen={() => setEditing(todo)}
+              />
             ))}
           </ul>
           {filter === "done" && (

@@ -4,12 +4,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useUserId } from "./auth";
 import { todayISO } from "./dates";
-import type { Bill, Budget, HomeDocument, MaintenanceTask, RecurringGrocery } from "./home-types";
+import type { Bill, Budget, HomeDocument, MaintenanceTask, RecurringGrocery, RecurringTodo } from "./home-types";
 import { qk, uploadFiles, useHousehold } from "./queries";
 import { nextBillDue, nextMaintenanceDue } from "./schedule";
 import { db, RECEIPTS_BUCKET, supabase } from "./supabase";
 
-type Table = "budgets" | "bills" | "maintenance_tasks" | "recurring_groceries" | "documents";
+type Table = "budgets" | "bills" | "maintenance_tasks" | "recurring_groceries" | "recurring_todos" | "documents";
 interface Row {
   id: string;
 }
@@ -199,6 +199,51 @@ export function useRepeatFor(name: string) {
   return rules.data?.find((r) => r.name.trim().toLowerCase() === key);
 }
 
+// ---------------------------------------------------------------- repeating to-dos
+export const useRecurringTodos = () => useTable<RecurringTodo>("recurring_todos", "next_on");
+export const useSaveRecurringTodo = () => useSaveRow<RecurringTodo>("recurring_todos");
+export const useDeleteRecurringTodo = () => useDeleteRow<RecurringTodo>("recurring_todos");
+
+/** On app open: add repeating to-dos that are due. Ignores errors (e.g. before the migration runs). */
+export function useRestockTodos() {
+  const household = useHousehold();
+  const client = useQueryClient();
+  useEffect(() => {
+    void db()
+      .rpc("restock_recurring_todos")
+      .then(({ data, error }) => {
+        if (!error && data) {
+          client.invalidateQueries({ queryKey: qk.todos(household.id) });
+          client.invalidateQueries({ queryKey: homeKey("recurring_todos", household.id) });
+        }
+      });
+  }, [client, household.id]);
+}
+
+/** Adds due repeating to-dos right away (after adding or editing one due today). */
+export function useRestockTodosNow() {
+  const household = useHousehold();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const { data, error } = await db().rpc("restock_recurring_todos");
+      if (error) throw error;
+      return data as number;
+    },
+    onSettled: () => {
+      client.invalidateQueries({ queryKey: qk.todos(household.id) });
+      client.invalidateQueries({ queryKey: homeKey("recurring_todos", household.id) });
+    },
+  });
+}
+
+/** The repeat rule for a to-do title, if there is one (titles compared trimmed, any case). */
+export function useTodoRepeatFor(title: string) {
+  const rules = useRecurringTodos();
+  const key = title.trim().toLowerCase();
+  return key ? rules.data?.find((r) => r.title.trim().toLowerCase() === key) : undefined;
+}
+
 // ---------------------------------------------------------------- documents and renewals
 // Ordered by expiry, so the next one to renew comes first; ones that never expire go last.
 export const useDocuments = () => useTable<HomeDocument>("documents", "expiry_date");
@@ -255,7 +300,7 @@ export function useHomeRealtimeSync() {
   useEffect(() => {
     if (!supabase) return;
     const filter = `household_id=eq.${household.id}`;
-    const tables: (Table | "members")[] = ["budgets", "bills", "maintenance_tasks", "recurring_groceries", "documents", "members"];
+    const tables: (Table | "members")[] = ["budgets", "bills", "maintenance_tasks", "recurring_groceries", "recurring_todos", "documents", "members"];
     let channel = supabase.channel(`household-home:${household.id}`);
     for (const table of tables) {
       channel = channel.on("postgres_changes", { event: "*", schema: "public", table, filter }, () =>
