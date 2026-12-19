@@ -16,6 +16,9 @@ const num = (s: string, key: string) => toNumber(s.match(new RegExp(`"${key}":([
 
 /** Pack size from the product name: "… 500 مل" → "500 مل", "بيض × 30" → "30 pcs". */
 export function sizeOf(name: string): string | undefined {
+  // Multipacks: "40*330مل" → "13200 مل", so the auto pick compares whole packs.
+  const multi = name.match(/(\d+)\s*[*×x]\s*(\d+(?:\.\d+)?)\s*(kg|g|ml|l|كجم|جم|غرام|مل|لتر)(?![\p{L}])/iu);
+  if (multi) return `${+(Number(multi[1]) * Number(multi[2])).toFixed(3)} ${multi[3]}`;
   const unit = name.match(/(\d+(?:\.\d+)?)\s*(kg|g|ml|l|litre|liter|pcs|كجم|كغ|كيلو|جم|جرام|غرام|مل|لتر|حبة|حبات|بيضة|بيضات|قطعة|قطع)(?![\p{L}])/iu);
   if (unit) return `${unit[1]} ${unit[2]}`;
   const count = name.match(/[×x]\s*(\d+)(?!\s*(?:مل|جم|غرام|g|ml))/i);
