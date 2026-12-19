@@ -289,3 +289,37 @@
 body [data-sonner-toaster] {
   font-family: inherit;
 }
+
+/* Launch screen: a thin bar slides only if loading takes over a second, so fast launches stay still. */
+.launch-bar {
+  opacity: 0;
+  animation: launch-fade 0.3s ease-out 1s forwards;
+}
+.launch-bar::before {
+  content: "";
+  display: block;
+  height: 100%;
+  width: 40%;
+  border-radius: inherit;
+  background: var(--primary);
+  animation: launch-slide 1.1s ease-in-out infinite;
+}
+@keyframes launch-fade {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes launch-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .launch-bar::before {
+    animation: none;
+    width: 100%;
+  }
+}
