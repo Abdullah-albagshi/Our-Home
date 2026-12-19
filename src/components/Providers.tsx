@@ -11,7 +11,7 @@ import { AppShell } from "@/components/AppShell";
 import { AuthScreen, NewPasswordScreen } from "@/components/AuthScreen";
 import { HouseholdSetup } from "@/components/HouseholdSetup";
 import { UpdateNotice } from "@/components/UpdateNotice";
-import { ErrorState, LoadingState } from "@/components/States";
+import { ErrorState, LaunchScreen } from "@/components/States";
 import { useAuth } from "@/lib/auth";
 import { capturePendingJoinCode } from "@/lib/invite";
 import i18n from "@/lib/i18n";
@@ -43,10 +43,12 @@ function SignedInGate({ children }: { children: ReactNode }) {
   }, [ready, session, client]);
 
   if (!cloudEnabled) return <p className="p-6 text-center text-warning">{t("common.notConfigured")}</p>;
-  if (!ready) return <LoadingState />;
+  // Until the saved sign-in and lists are read (one frame when they exist), show the launch screen
+  // rather than list placeholders: it is also what the page's HTML shows before the JavaScript loads.
+  if (!ready) return <LaunchScreen />;
   if (!session) return <AuthScreen />;
   if (recovering) return <NewPasswordScreen />;
-  if (membership.isPending) return <LoadingState />;
+  if (membership.isPending) return <LaunchScreen />;
   if (membership.isError) return <ErrorState error={membership.error} onRetry={() => membership.refetch()} />;
   if (!membership.data) return <HouseholdSetup />;
   return <AppShell>{children}</AppShell>;

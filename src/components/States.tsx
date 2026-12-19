@@ -7,6 +7,27 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/utils";
 
+/**
+ * What the app shows while it starts: the app icon on the theme background, like the iPhone splash,
+ * so a launch goes splash, then the page. It is also the page's HTML before the JavaScript arrives,
+ * which on a slow connection can be several seconds; a thin bar appears if it takes that long.
+ */
+export function LaunchScreen() {
+  const { t } = useTranslation();
+  return (
+    <div className="fixed inset-0 grid place-items-center bg-background" role="status" aria-label={t("common.loading")}>
+      {/* The app icon, drawn at the same size and place as the splash (28% of the screen width), in theme colours. */}
+      <div className="relative">
+        <svg viewBox="28 28 456 456" className="block w-[28vw] max-w-32" aria-hidden>
+          <rect x="30" y="30" width="452" height="452" rx="80" className="fill-primary" />
+          <path d="M256 120 392 256h-36v135h-68v-91h-64v91h-68V256h-36Z" className="fill-primary-foreground" />
+        </svg>
+        <div className="launch-bar absolute inset-x-0 top-full mt-6 h-1 overflow-hidden rounded-full bg-primary/15" aria-hidden />
+      </div>
+    </div>
+  );
+}
+
 /** Placeholder rows shaped like a list while data loads. */
 export function LoadingState({ rows = 5 }: { rows?: number }) {
   const { t } = useTranslation();
