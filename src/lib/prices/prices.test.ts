@@ -246,5 +246,6 @@ describe("Al Amer", () => {
     expect(out).toHaveLength(2);
     expect(out[0]).toMatchObject({ store: "alamer", id: "1938", name: "الغدير بيض كبير 30'ح", price: 16.5, size: "30 حبة", barcode: "6287002270165", url: "https://shop.alamer-market.com/products/1938" });
     expect(out[1].size).toBe("2 لتر");
+    expect(sizeOf("الظبي مياه شرب 40*330مل")).toBe("13200 مل");
   });
 });
