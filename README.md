@@ -147,3 +147,7 @@ Import the repo in [Vercel](https://vercel.com/new), add the environment variabl
 ## Note on store prices
 
 The price comparison reads the public websites and search endpoints of Saudi supermarkets. It is meant for personal use, can break when a store changes its site, and each store's terms apply.
+
+## License
+
+[MIT](LICENSE)
