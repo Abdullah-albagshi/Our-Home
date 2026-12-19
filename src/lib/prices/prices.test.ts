@@ -3,6 +3,7 @@ import { bestSplit, cheapestStore, storeTotals, type BasketLine } from "./compar
 import { danubeApiUrl, parseDanube } from "./danube";
 import { matchScore, normalizeText, parseSize, rankProducts } from "./match";
 import { parsePanda } from "./panda";
+import { parseAlamer } from "./alamer";
 import { parseCarrefour, sizeOf } from "./carrefour";
 import { parseLulu } from "./lulu";
 import { parseTamimiProduct, parseTamimiSearch } from "./tamimi";
@@ -230,5 +231,21 @@ describe("more stores", () => {
     const out = parseTamimiSearch(json);
     expect(out).toHaveLength(1);
     expect(out[0]).toMatchObject({ store: "tamimi", price: 16.99, regularPrice: 22.5, size: "30 pcs", brand: "Al Watania" });
+  });
+});
+
+describe("Al Amer", () => {
+  it("reads product cards from the search page", () => {
+    const card = (id: number, name: string, price: string, img: string) => `<li class="product card">
+      <a href="https://shop.alamer-market.com/products/${id}"><h3 class="p-name">${name}</h3>
+      <img data-echo="x" src="https://shop.alamer-market.com/storage/images/products/${img}.png?2026-12-19 22:00:16"></a>
+      <ins style="color: black "><span class="amount" > <span class="pricenum" > ${price}
+      </span></ins></li>`;
+    const html = card(1938, "الغدير بيض كبير 30&#039;ح", "16.5", "6287002270165") + card(5, "المراعي حليب طازج كامل الدسم 2لتر", "12.5", "6281007");
+    const out = parseAlamer(html);
+    expect(out).toHaveLength(2);
+    expect(out[0]).toMatchObject({ store: "alamer", id: "1938", name: "الغدير بيض كبير 30'ح", price: 16.5, size: "30 حبة", barcode: "6287002270165", url: "https://shop.alamer-market.com/products/1938" });
+    expect(out[1].size).toBe("2 لتر");
+    expect(sizeOf("الظبي مياه شرب 40*330مل")).toBe("13200 مل");
   });
 });
