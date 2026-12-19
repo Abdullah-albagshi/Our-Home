@@ -1088,5 +1088,21 @@
     "privacy": "Privacy policy",
     "prev": "Previous screen",
     "next": "Next screen"
+  },
+  "inbox": {
+    "title": "Notifications",
+    "subtitle": "Everything the app told you",
+    "all": "All",
+    "unread": "Unread ({{count}})",
+    "markAll": "Mark all read",
+    "markRead": "Mark as read",
+    "markUnread": "Mark as unread",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "empty": "No notifications yet",
+    "emptyHint": "Reminders, grocery updates, to-dos and chat messages will show up here.",
+    "allRead": "All caught up",
+    "allReadHint": "You've read every notification.",
+    "unreadLabel": "Notifications, {{count}} unread"
   }
 }

@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { messages } from "@/lib/push/messages";
-import { pushConfigError, sendPushToHousehold } from "@/lib/push/server";
+import { notifyHousehold } from "@/lib/push/notify";
+import { pushConfigError } from "@/lib/push/server";
 import type { SpokenItem } from "@/lib/shopping";
 
 /**
@@ -55,10 +56,9 @@ export async function addGroceriesWithKey(supabase: AnonClient, token: string, i
   // Tell the other phone, like adding in the app does. Best effort.
   if (added.length && !pushConfigError()) {
     try {
-      await sendPushToHousehold(result.household_id, (l) => messages.groceryAdded(l, result.display_name || "…", added), {
-        kind: "groceries",
-        exceptUser: result.user_id,
-      });
+      await notifyHousehold(result.household_id, { kind: "groceries", exceptUser: result.user_id }, (l) =>
+        messages.groceryAdded(l, result.display_name || "…", added),
+      );
     } catch (e) {
       console.error("shortcut push failed", (e as Error).message);
     }

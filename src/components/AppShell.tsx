@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, House, LayoutGrid, ListTodo, MessageCircle, Receipt, ShoppingCart } from "lucide-react";
+import { Bell, ChevronLeft, House, LayoutGrid, ListTodo, MessageCircle, Receipt, ShoppingCart } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { useChatLive, useChatSync, useChatUnread, type ChatMessage } from "@/lib/chat";
 import { useHomeRealtimeSync, useRestockRecurring } from "@/lib/home-queries";
 import { useKitchenRealtimeSync } from "@/lib/kitchen-queries";
+import { safeUrl, useBellCount, useNotificationsSync, type AppNotification } from "@/lib/notifications";
 import { syncPush } from "@/lib/push/client";
 import { useHousehold, useMemberNames, useRealtimeSync } from "@/lib/queries";
 import { useShoppingPresenceSync } from "@/lib/shopping-presence";
@@ -42,6 +43,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   useRestockRecurring();
   useKitchenRealtimeSync();
   useChatNotices(household.id);
+  useNotificationNotices();
   // Number on the Home Screen icon: things due today or overdue.
   useReminderBadge();
   // Keep this phone's notification subscription (and its language) up to date.
@@ -110,6 +112,41 @@ function useChatNotices(householdId: string) {
   });
 }
 
+/** Keeps the notifications center live, with a toast for new ones (chat has its own). */
+function useNotificationNotices() {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const locale = useAppStore((s) => s.locale);
+  useNotificationsSync((n: AppNotification) => {
+    if (n.kind === "chat" || document.visibilityState !== "visible") return;
+    toast(locale === "ar" ? n.title_ar : n.title_en, {
+      description: (locale === "ar" ? n.body_ar : n.body_en).slice(0, 120),
+      action: { label: t("chat.open"), onClick: () => router.push(safeUrl(n.url)) },
+      duration: 5000,
+    });
+  });
+}
+
+/** Opens the notifications center; shows how many are unread. */
+function BellButton() {
+  const { t } = useTranslation();
+  const unread = useBellCount();
+  return (
+    <Link
+      href="/notifications"
+      aria-label={unread ? t("inbox.unreadLabel", { count: unread }) : t("inbox.title")}
+      className="relative rounded-full p-2 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground active:scale-95"
+    >
+      <Bell className="size-5" />
+      {unread > 0 && (
+        <span className="absolute -end-0.5 -top-0.5 min-w-5 rounded-full bg-destructive px-1 text-center text-[11px] leading-5 font-semibold text-white">
+          {unread > 99 ? "99+" : unread}
+        </span>
+      )}
+    </Link>
+  );
+}
+
 /** Opens the household chat; shows how many messages are unread. */
 function ChatButton() {
   const { t } = useTranslation();
@@ -158,6 +195,7 @@ export function PageHeader({
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {action}
+        <BellButton />
         <ChatButton />
       </div>
     </header>

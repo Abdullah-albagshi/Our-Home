@@ -1,9 +1,11 @@
-import { appBadge, sendPushWithBadge } from "@/lib/push/badge";
-import { adminClient, findSubscriptions, pushConfigError, sendPush } from "@/lib/push/server";
 import { messages } from "@/lib/push/messages";
+import { notify } from "@/lib/push/notify";
+import { adminClient, pushConfigError } from "@/lib/push/server";
 
 /**
  * Tells the rest of the household about something the signed-in user just did.
+ * Each one is saved in the recipients' notifications center and pushed to their
+ * devices with their app icon number (see src/lib/push/notify.ts).
  *
  *   POST /api/push/notify
  *   Authorization: Bearer <Supabase access token>
@@ -11,7 +13,7 @@ import { messages } from "@/lib/push/messages";
  *   { "event": "todo_assigned", "todoId": "…" }
  *   { "event": "todo_done", "todoId": "…" }
  *   { "event": "shopping_started" }        // shopping mode opened
- *   { "event": "chat_message", "messageId": "…" }   // to the others, with their app icon badge (unread chat + things due)
+ *   { "event": "chat_message", "messageId": "…" }   // to the others
  *   { "event": "chat_approval", "messageId": "…" }  // to whoever asked "is this OK?"
  *   { "event": "test" }                     // only to the caller's own devices
  */
@@ -45,8 +47,10 @@ export async function POST(request: Request) {
 
   switch (body.event) {
     case "test": {
-      const subs = await findSubscriptions(admin, householdId, null, { onlyUsers: [userId] });
-      return Response.json({ ok: true, ...(await sendPush(admin, subs, messages.test)) });
+      return Response.json({
+        ok: true,
+        ...(await notify(admin, householdId, { kind: "test", onlyUsers: [userId], badge: false }, messages.test)),
+      });
     }
 
     case "grocery_added": {
@@ -55,13 +59,13 @@ export async function POST(request: Request) {
         .map((n) => n.trim().slice(0, 80))
         .slice(0, 20);
       if (!names.length) return Response.json({ ok: true, sent: 0 });
-      const subs = await findSubscriptions(admin, householdId, "groceries", { exceptUser: userId });
-      return Response.json({ ok: true, ...(await sendPushWithBadge(admin, householdId, subs, (l) => messages.groceryAdded(l, who, names))) });
+      const r = await notify(admin, householdId, { kind: "groceries", exceptUser: userId }, (l) => messages.groceryAdded(l, who, names));
+      return Response.json({ ok: true, ...r });
     }
 
     case "shopping_started": {
-      const subs = await findSubscriptions(admin, householdId, "groceries", { exceptUser: userId });
-      return Response.json({ ok: true, ...(await sendPushWithBadge(admin, householdId, subs, (l) => messages.shoppingStarted(l, who))) });
+      const r = await notify(admin, householdId, { kind: "groceries", exceptUser: userId }, (l) => messages.shoppingStarted(l, who));
+      return Response.json({ ok: true, ...r });
     }
 
     case "todo_assigned":
@@ -78,19 +82,17 @@ export async function POST(request: Request) {
       if (body.event === "todo_assigned") {
         // Assigned to someone else: tell them. For anyone: tell everyone else.
         if (todo.assignee === userId) return Response.json({ ok: true, sent: 0 });
-        const subs = todo.assignee
-          ? await findSubscriptions(admin, householdId, "todos", { onlyUsers: [todo.assignee] })
-          : await findSubscriptions(admin, householdId, "todos", { exceptUser: userId });
-        return Response.json({
-          ok: true,
-          ...(await sendPushWithBadge(admin, householdId, subs, (l) => messages.todoAssigned(l, who, todo.title, !todo.assignee))),
-        });
+        const to = todo.assignee ? { onlyUsers: [todo.assignee as string] } : { exceptUser: userId };
+        const r = await notify(admin, householdId, { kind: "todos", ...to }, (l) => messages.todoAssigned(l, who, todo.title, !todo.assignee));
+        return Response.json({ ok: true, ...r });
       }
 
       // Done: tell whoever asked for it, when that's someone else.
       if (!todo.created_by || todo.created_by === userId) return Response.json({ ok: true, sent: 0 });
-      const subs = await findSubscriptions(admin, householdId, "todos", { onlyUsers: [todo.created_by] });
-      return Response.json({ ok: true, ...(await sendPushWithBadge(admin, householdId, subs, (l) => messages.todoDone(l, who, todo.title))) });
+      const r = await notify(admin, householdId, { kind: "todos", onlyUsers: [todo.created_by as string] }, (l) =>
+        messages.todoDone(l, who, todo.title),
+      );
+      return Response.json({ ok: true, ...r });
     }
 
     case "chat_message":
@@ -98,7 +100,7 @@ export async function POST(request: Request) {
       if (typeof body.messageId !== "string") return Response.json({ ok: false, error: "messageId missing" }, { status: 400 });
       const { data: msg } = await admin
         .from("chat_messages")
-        .select("sender, body, image_path, ref_label, needs_approval, approval, approved_by")
+        .select("sender, body, image_path, ref_label, needs_approval, approval, approved_by, created_at")
         .eq("id", body.messageId)
         .eq("household_id", householdId)
         .maybeSingle();
@@ -108,36 +110,24 @@ export async function POST(request: Request) {
         // Tell whoever asked, once someone else has answered.
         if (!msg.approval || msg.approved_by !== userId || !msg.sender || msg.sender === userId)
           return Response.json({ ok: true, sent: 0 });
-        const subs = await findSubscriptions(admin, householdId, "chat", { onlyUsers: [msg.sender] });
         const about = (msg.body as string | null) ?? (msg.ref_label as string | null);
-        return Response.json({
-          ok: true,
-          ...(await sendPushWithBadge(admin, householdId, subs, (l) => messages.chatApproval(l, who, msg.approval === "approved", about))),
-        });
+        const r = await notify(admin, householdId, { kind: "chat", onlyUsers: [msg.sender as string] }, (l) =>
+          messages.chatApproval(l, who, msg.approval === "approved", about),
+        );
+        return Response.json({ ok: true, ...r });
       }
 
       if (msg.sender !== userId) return Response.json({ ok: false, error: "Not your message" }, { status: 403 });
-      const subs = await findSubscriptions(admin, householdId, "chat", { exceptUser: userId });
-      // Each person's phones get their own app icon badge (unread chat plus things due).
-      const byUser = new Map<string, typeof subs>();
-      for (const s of subs) byUser.set(s.user_id, [...(byUser.get(s.user_id) ?? []), s]);
-      let sent = 0;
-      let failed = 0;
-      for (const [recipient, userSubs] of byUser) {
-        const count = await appBadge(admin, householdId, recipient);
-        const r = await sendPush(admin, userSubs, (l) => ({
-          ...messages.chatMessage(l, who, {
-            body: msg.body as string | null,
-            hasImage: !!msg.image_path,
-            refLabel: msg.ref_label as string | null,
-            needsApproval: !!msg.needs_approval,
-          }),
-          badge: count,
-        }));
-        sent += r.sent;
-        failed += r.failed;
-      }
-      return Response.json({ ok: true, sent, failed });
+      // Dated at the message, so it starts out read for anyone already looking at the chat.
+      const r = await notify(admin, householdId, { kind: "chat", exceptUser: userId, at: msg.created_at as string }, (l) =>
+        messages.chatMessage(l, who, {
+          body: msg.body as string | null,
+          hasImage: !!msg.image_path,
+          refLabel: msg.ref_label as string | null,
+          needsApproval: !!msg.needs_approval,
+        }),
+      );
+      return Response.json({ ok: true, ...r });
     }
 
     default:
