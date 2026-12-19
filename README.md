@@ -1,82 +1,149 @@
+<div align="center">
+
 # بيتنا · Our Home
 
-A shared home app for the family: grocery list, purchases with receipt photos, and warranties. Arabic (RTL) and English, installable on iPhone and Android as a web app, with live sync between everyone in the home.
+**A shared home app for a family: groceries, shopping, spending, warranties, to-dos and chat, in Arabic and English.**
 
-## Features (v1)
+<div dir="rtl">
 
-- **Groceries** – add items in Arabic or English, tick them off, see who added what. Changes appear instantly on every phone.
-- **Purchases** – title, amount (SAR), date, store, category, notes and any number of receipt photos or PDFs. Monthly total and search.
-- **Warranties** – product, brand, serial, start date and duration (1 year, 2 years or a custom end date). The end date is computed and each warranty shows days left / expired. Create one straight from a purchase so it reuses the receipt.
-- **Home sharing** – one person creates the home, the other joins with the 6-letter code shown in Settings.
+تطبيق بيت مشترك للعائلة: قائمة المقاضي، وضع التسوق، المشتريات والفواتير، الضمانات، المهام، والدردشة. يدعم العربية والإنجليزية، ويعمل على الآيفون والأندرويد كتطبيق ويب يُثبَّت على الشاشة الرئيسية، مع مزامنة فورية بين كل أفراد البيت.
+
+</div>
+
+Next.js · Supabase · Tailwind CSS · shadcn/ui · installable PWA
+
+</div>
+
+---
+
+## Screenshots
+
+| Home | Groceries | Shopping mode |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/home-en.webp" width="250" alt="Home screen with today's tasks and monthly spending"> | <img src="docs/screenshots/groceries-en.webp" width="250" alt="Grocery list with photos, brands and prices"> | <img src="docs/screenshots/shopping-en.webp" width="250" alt="Shopping mode grouped by aisle"> |
+
+| Purchases | Household chat | Monthly report |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/purchases-en.webp" width="250" alt="Purchases with monthly total"> | <img src="docs/screenshots/chat-en.webp" width="250" alt="Household chat with a grocery approval card"> | <img src="docs/screenshots/report-en.webp" width="250" alt="Monthly spending report by category"> |
+
+<details>
+<summary><b>بالعربي (Arabic, right to left)</b></summary>
+
+| الرئيسية | المقاضي | وضع التسوق |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/home-ar.webp" width="250" alt="الشاشة الرئيسية"> | <img src="docs/screenshots/groceries-ar.webp" width="250" alt="قائمة المقاضي"> | <img src="docs/screenshots/shopping-ar.webp" width="250" alt="وضع التسوق"> |
+
+| المشتريات | دردشة البيت | التقرير الشهري |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/purchases-ar.webp" width="250" alt="المشتريات"> | <img src="docs/screenshots/chat-ar.webp" width="250" alt="دردشة البيت"> | <img src="docs/screenshots/report-ar.webp" width="250" alt="التقرير الشهري"> |
+
+</details>
+
+Screenshots use demo data (`scripts/landing-shots.mjs`).
+
+## Features
+
+**Groceries and shopping**
+- Shared grocery list with quantities, notes, priority (urgent / normal / whenever), brands and product photos. Changes show up on every phone instantly.
+- A catalog of about 300 common Saudi grocery items with Arabic and English names, search and categories.
+- Shopping mode: items grouped by aisle, a progress bar, and "Finish shopping" saves the trip as a purchase so it counts toward the budget.
+- Recurring groceries on custom schedules, and pantry items that run low go back on the list.
+- Ticked catalog foods go into the pantry with an estimated expiry date.
+- Price comparison across Saudi supermarkets (Panda, Danube, Tamimi, Al Amer and more), with a basket total per store.
+
+**Money**
+- Purchases with amount, store, category, notes and any number of receipt photos or PDFs.
+- Receipt scanning that reads the store, total and line items (Gemini, or Claude as a fallback), plus barcode scanning.
+- Apple Pay auto-logging through an iPhone Shortcuts automation, with automatic category by merchant.
+- Monthly budget, bills and subscriptions, and a monthly report by category against last month.
+- Amounts in SAR using the new Saudi riyal sign.
+
+**Running the home**
+- To-dos with assignees, due dates, priority and repeating schedules, plus a catalog of common household chores.
+- Warranties with start date and 1 year, 2 years or a custom duration, with days left.
+- Documents and renewals (passports, IDs, car registration) with expiry reminders.
+- Maintenance tasks, pantry with expiry dates, and a weekly meal planner.
+- Today card on Home with what's due, urgent, expiring and new in chat.
+
+**Together**
+- Household chat with photos, grocery approval cards ("Is this the right one?"), edit and delete.
+- Web push notifications on iPhone (Home Screen app) and Android, an in-app notifications inbox, and an app icon badge.
+- Several reminder times per item.
+- Share messages, links and photos into the app from the share sheet; Siri and a Home Screen widget for the grocery list.
+
+**Look and feel**
+- Full Arabic (RTL) and English, switchable at any time.
+- Built-in themes (Warm, Honey, Blossom, Reef, Night and more) and a theme editor for your own.
+- Installable PWA with splash screens, offline-friendly caching and a new-version alert.
+- Google sign-in or email and password; one person creates a home and the other joins with a 6-letter code.
 
 ## Tech stack
 
-Same choices as my other projects:
-
-- [Next.js](https://nextjs.org) (App Router) + TypeScript
-- [Tailwind CSS v4](https://tailwindcss.com) + [shadcn/ui](https://ui.shadcn.com) (new-york, Radix, lucide icons) – components in `src/components/ui`
-- [Supabase](https://supabase.com) – auth, Postgres with row level security, receipt storage, realtime (`supabase/migrations`)
-- [TanStack Query](https://tanstack.com/query) for all server state (`src/lib/queries.ts`, central `qk` query keys); realtime events invalidate queries
-- [Zustand](https://zustand.docs.pmnd.rs) for client state: language (`src/lib/store.ts`) and auth session (`src/lib/auth.ts`)
-- [i18next](https://www.i18next.com) + react-i18next – `src/lib/i18n/{ar,en}.json`; `<html dir>` flips for Arabic and layouts use logical Tailwind classes (`ms-`, `pe-`, `start-`, `end-`)
+- [Next.js](https://nextjs.org) 16 (App Router) + React 19 + TypeScript
+- [Tailwind CSS v4](https://tailwindcss.com) + [shadcn/ui](https://ui.shadcn.com) (Radix, lucide icons), components in `src/components/ui`
+- [Supabase](https://supabase.com): auth, Postgres with row level security, storage for receipts and photos, realtime
+- [TanStack Query](https://tanstack.com/query) for server state (`src/lib/queries.ts`), with realtime events invalidating queries
+- [Zustand](https://zustand.docs.pmnd.rs) for client state, [i18next](https://www.i18next.com) for translations (`src/lib/i18n/{ar,en}.json`)
+- [web-push](https://github.com/web-push-libs/web-push) for notifications, a daily [Vercel Cron](https://vercel.com/docs/cron-jobs) job for reminders
 - [Vitest](https://vitest.dev) for unit tests
 
-## Setup
-
-### 1. Supabase (free)
-
-1. Create a project at [supabase.com](https://supabase.com).
-2. Open **SQL Editor**, paste all of `supabase/migrations/0001_init.sql` and run it, then do the same with `0002_grants.sql`. This creates the tables, the sharing rules, the private `receipts` storage bucket and turns on live sync.
-3. **Authentication → URL Configuration**: set *Site URL* to your Vercel URL (and add `http://localhost:3000` to redirect URLs for local dev).
-4. **Project Settings → API**: copy the project URL and the anon / publishable key.
-
-### 2. Run locally
-
-```bash
-cp .env.example .env.local   # paste the URL and key
-npm install
-npm run dev                  # http://localhost:3000
+```
+src/app/            pages (one folder per screen) and API routes (src/app/api)
+src/components/     screens' building blocks and shadcn/ui components
+src/lib/            data hooks, i18n, prices, push, receipt scanning, helpers
+supabase/migrations SQL migrations, applied in order
+public/             icons, splash screens, fonts, service worker
+scripts/            screenshot and splash image generators
 ```
 
-### 3. Deploy on Vercel (free)
+## Getting started
 
-Import the GitHub repo in [Vercel](https://vercel.com/new), add the two `NEXT_PUBLIC_SUPABASE_*` environment variables, and deploy.
+### 1. Supabase
 
-### 4. Create your accounts
+1. Create a free project at [supabase.com](https://supabase.com).
+2. Apply the migrations in `supabase/migrations` in order. With the [Supabase CLI](https://supabase.com/docs/guides/cli):
+   ```bash
+   npx supabase link --project-ref <your-project-ref>
+   npx supabase db push
+   ```
+   Or paste each file into the SQL Editor, oldest first.
+3. **Authentication → URL Configuration**: set the Site URL to your deployed URL and add `http://localhost:3000/**` to the redirect URLs.
+4. Optional: **Authentication → Providers → Google** for Google sign-in.
 
-1. Both of you sign up in the app (confirm the email Supabase sends).
-2. The first person taps **Create a new home**. The join code is in **Settings**.
-3. The second person enters the code under **Join my family’s home**.
-4. Then in Supabase **Authentication → Providers → Email**, turn off **Allow new users to sign up**, so nobody else can create an account.
+### 2. Environment variables
 
-### Push notifications (iPhone and Android)
+Copy `.env.example` to `.env.local` and fill in what you need:
 
-Notifications go to phones that turned them on in **Settings → Notifications**: groceries your family adds, to-dos given to you or finished, to-dos due today, and warranties ending in 30, 7 and 1 days (a daily job at 8 AM Riyadh time, `vercel.json`).
-
-1. Run `npx web-push generate-vapid-keys` once.
-2. In Vercel → Project → Settings → Environment Variables, add:
-   - `NEXT_PUBLIC_VAPID_PUBLIC_KEY` – the public key
-   - `VAPID_PRIVATE_KEY` – the private key
-   - `VAPID_SUBJECT` – `mailto:` plus your email
-   - `SUPABASE_SERVICE_ROLE_KEY` – Supabase → Project Settings → API → `service_role` key (server only, never `NEXT_PUBLIC_`)
-   - `CRON_SECRET` – any long random string (Vercel sends it to the daily job)
-3. Redeploy.
-4. On iPhone (iOS 16.4+), add the app to the Home Screen first, open it from there, then turn notifications on in Settings. Do it on each phone.
-
-### Install on your phone
-
-- **iPhone:** open the site in Safari → Share → *Add to Home Screen*.
-- **Android:** Chrome menu → *Install app*.
-
-## Scripts
-
-| Command | What it does |
+| Variable | Needed for |
 | --- | --- |
-| `npm run dev` | Dev server |
-| `npm run build` | Production build |
-| `npm run lint` | ESLint |
-| `npm test` | Vitest unit tests |
+| `NEXT_PUBLIC_SUPABASE_URL` | Required. Supabase project URL. |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Required. Anon or publishable key (`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` also works). |
+| `NEXT_PUBLIC_SITE_URL` | Public https address shown in the Shortcuts, Siri and share setup screens. |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Push notifications. Generate with `npx web-push generate-vapid-keys`; the subject is a `mailto:` address. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server only: the reminders job and push delivery. Never expose it to the browser. |
+| `CRON_SECRET` | Protects `/api/cron/reminders`. Any long random string. |
+| `GEMINI_API_KEY` (and optional `GEMINI_MODEL`) | Receipt scanning with Google Gemini (free tier). |
+| `ANTHROPIC_API_KEY` | Receipt scanning with Claude, used when no Gemini key is set. |
 
-## Ideas for later
+### 3. Run locally
 
-The data model leaves room for these: warranty expiry push notifications (iOS 16.4+ for Home Screen apps), receipt OCR, monthly spending charts, recurring grocery items, bills and subscriptions, home maintenance reminders, pantry expiry tracking.
+```bash
+npm install
+npm run dev     # http://localhost:3000
+npm test        # unit tests
+```
+
+### 4. Deploy on Vercel
+
+Import the repo in [Vercel](https://vercel.com/new), add the environment variables above and deploy. `vercel.json` schedules the daily reminders job.
+
+### 5. Set up your home
+
+1. Everyone signs up in the app.
+2. The first person taps **Create a new home**; the join code is in **Settings**.
+3. The others enter the code under **Join my family’s home**.
+4. On iPhone, open the site in Safari, tap Share → **Add to Home Screen**, then turn on notifications from inside the installed app.
+
+## Note on store prices
+
+The price comparison reads the public websites and search endpoints of Saudi supermarkets. It is meant for personal use, can break when a store changes its site, and each store's terms apply.
