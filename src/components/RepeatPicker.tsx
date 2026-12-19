@@ -4,23 +4,26 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import type { TFunction } from "i18next";
 import { REPEAT_PRESETS } from "@/lib/restock";
 
 /**
- * How often a grocery comes back on the list: every week, 2 weeks, month, or every N days.
- * With `allowOff`, null means it doesn't repeat.
+ * How often something repeats: one of the preset day counts (every week, 2 weeks, month
+ * by default), or every N days. With `allowOff`, null means it doesn't repeat.
  */
 export function RepeatPicker({
   value,
   onChange,
   allowOff = false,
+  presets = REPEAT_PRESETS,
 }: {
   value: number | null;
   onChange: (days: number | null) => void;
   allowOff?: boolean;
+  presets?: readonly number[];
 }) {
   const { t } = useTranslation();
-  const preset = value == null || (REPEAT_PRESETS as readonly number[]).includes(value);
+  const preset = value == null || presets.includes(value);
   const [custom, setCustom] = useState(!preset);
   const [text, setText] = useState(!preset && value ? String(value) : "");
 
@@ -38,8 +41,8 @@ export function RepeatPicker({
             setCustom(false);
             onChange(null);
           }, "off")}
-        {REPEAT_PRESETS.map((d) =>
-          chip(!custom && value === d, t(`recurring.every.${d}`), () => {
+        {presets.map((d) =>
+          chip(!custom && value === d, repeatLabel(t, d), () => {
             setCustom(false);
             onChange(d);
           }, String(d)),
@@ -72,4 +75,9 @@ export function RepeatPicker({
       )}
     </div>
   );
+}
+
+/** "Every week", "Every 3 months", or "Every N days" for any other count. */
+export function repeatLabel(t: TFunction, days: number): string {
+  return t(`recurring.every.${days}`, { defaultValue: t("recurring.everyDays", { count: days }) });
 }

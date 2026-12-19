@@ -9,7 +9,7 @@ import { ThemeBackdrop, ThemeBadge } from "@/components/ThemeDecor";
 import { OnboardingTour } from "@/components/Onboarding";
 import { toast } from "sonner";
 import { useChatLive, useChatSync, useChatUnread, type ChatMessage } from "@/lib/chat";
-import { useHomeRealtimeSync, useRestockRecurring } from "@/lib/home-queries";
+import { useHomeRealtimeSync, useRestockRecurring, useRestockTodos } from "@/lib/home-queries";
 import { useKitchenRealtimeSync } from "@/lib/kitchen-queries";
 import { syncPush } from "@/lib/push/client";
 import { useHousehold, useMemberNames, useRealtimeSync } from "@/lib/queries";
@@ -40,6 +40,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   useShoppingPresenceSync(household.id);
   useHomeRealtimeSync();
   useRestockRecurring();
+  useRestockTodos();
   useKitchenRealtimeSync();
   useChatNotices(household.id);
   // Number on the Home Screen icon: things due today or overdue.

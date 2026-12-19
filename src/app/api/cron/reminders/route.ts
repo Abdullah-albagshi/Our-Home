@@ -27,10 +27,13 @@ export async function GET(request: Request) {
   // Recurring groceries due today go on the list before anyone opens the app.
   const restock = await admin.rpc("restock_all_recurring_groceries");
   const restocked = restock.error ? 0 : Number(restock.data ?? 0);
+  // Repeating to-dos due today go on the list too, so this morning's reminders include them.
+  const repeated = await admin.rpc("restock_all_recurring_todos");
+  const repeatedTodos = repeated.error ? 0 : Number(repeated.data ?? 0);
 
   const today = riyadhDate();
   const until = riyadhDate(HORIZON);
-  const result = { restocked, warranties: 0, todos: 0, bills: 0, maintenance: 0, documents: 0, pantry: 0, sent: 0 };
+  const result = { restocked, repeatedTodos, warranties: 0, todos: 0, bills: 0, maintenance: 0, documents: 0, pantry: 0, sent: 0 };
   const daysTo = (date: string) => daysBetween(today, date);
 
   // Everything the reminders need, read up front ------------------------------------
