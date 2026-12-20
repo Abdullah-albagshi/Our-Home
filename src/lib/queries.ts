@@ -6,6 +6,7 @@ import { useUserId } from "./auth";
 import i18n from "./i18n";
 import { pantryRowForBought } from "./kitchen";
 import { todayISO } from "./dates";
+import { estimatedPrice } from "./grocery-catalog";
 import { notifyHousehold } from "./push/client";
 import { db, RECEIPTS_BUCKET, supabase } from "./supabase";
 import { toast } from "./toast";
@@ -386,11 +387,26 @@ export function useDeleteGrocery() {
   });
 }
 
+/**
+ * Bought items the user left unpriced get the catalog's typical price when the list is cleared,
+ * so History and the totals aren't missing them. Items not in the catalog stay unpriced.
+ */
+async function fillEstimatedPrices(items: GroceryItem[]) {
+  const updates = items
+    .filter((i) => i.checked && !i.archived_at && i.price == null)
+    .map((i) => ({ id: i.id, price: estimatedPrice(i) }))
+    .filter((u): u is { id: string; price: number } => u.price != null);
+  const results = await Promise.all(updates.map((u) => db().from("grocery_items").update({ price: u.price }).eq("id", u.id)));
+  const failed = results.find((r) => r.error);
+  if (failed?.error) throw failed.error;
+}
+
 export function useClearChecked() {
   const household = useHousehold();
   const client = useQueryClient();
   return useMutation({
     mutationFn: async () => {
+      await fillEstimatedPrices(client.getQueryData<GroceryItem[]>(qk.groceries(household.id)) ?? []);
       // Archive rather than delete, so the items stay in History.
       const { error } = await db()
         .from("grocery_items")

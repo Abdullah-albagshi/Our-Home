@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
-import { ReceiptSchema } from "./schema";
+import { checkReceiptDate, ReceiptSchema, receiptInstructions, riyadhToday } from "./schema";
 
 describe("ReceiptSchema", () => {
   it("accepts a typical Saudi receipt", () => {
@@ -66,5 +66,27 @@ describe("readWithGemini fallback", () => {
     } finally {
       globalThis.fetch = original;
     }
+  });
+});
+
+describe("receipt dates", () => {
+  it("tells the model today's date", () => {
+    expect(receiptInstructions("2026-12-20")).toContain("Today is 2026-12-20");
+  });
+
+  it("gives the Riyadh date, not the UTC one", () => {
+    // 22:30 UTC on Nov 30 is already Dec 1 in Riyadh (UTC+3).
+    expect(riyadhToday(new Date("2026-11-30T22:30:00Z"))).toBe("2026-12-01");
+  });
+
+  it("uses recent dates and flags ones over a year old", () => {
+    expect(checkReceiptDate("2026-11-30", "2026-12-20")).toEqual({ date: "2026-11-30", old: false });
+    expect(checkReceiptDate("2023-11-30", "2026-12-20")).toEqual({ date: "2023-11-30", old: true });
+  });
+
+  it("drops future, malformed and missing dates", () => {
+    expect(checkReceiptDate("2026-12-21", "2026-12-20").date).toBeNull();
+    expect(checkReceiptDate("30/11/2026", "2026-12-20").date).toBeNull();
+    expect(checkReceiptDate(null, "2026-12-20").date).toBeNull();
   });
 });

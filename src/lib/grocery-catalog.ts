@@ -414,6 +414,17 @@ export function matchCatalog(name: string): CatalogItem | undefined {
   );
 }
 
+/**
+ * Rough price for a bought list entry the user didn't price: the catalog's typical pack price
+ * times a whole-number quantity. Undefined for items that aren't in the catalog.
+ */
+export function estimatedPrice(item: { name: string; quantity: number | null }): number | undefined {
+  const price = matchCatalog(item.name)?.price;
+  if (price == null) return undefined;
+  const qty = item.quantity != null && item.quantity >= 1 ? Math.round(item.quantity) : 1;
+  return Math.round(price * qty * 100) / 100;
+}
+
 /** The search term to send to stores for a list entry. */
 export function searchTermFor(name: string, lang: "ar" | "en"): string {
   const item = matchCatalog(name);

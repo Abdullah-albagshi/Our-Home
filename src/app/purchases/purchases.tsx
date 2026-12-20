@@ -18,6 +18,7 @@ import { todayISO } from "@/lib/dates";
 import { useFormat } from "@/lib/format";
 import { useDeletePurchase, usePurchases, useSavePurchase, type PurchaseInput } from "@/lib/queries";
 import { scanReceipt } from "@/lib/receipt/client";
+import { checkReceiptDate } from "@/lib/receipt/schema";
 import { usePurchaseItems, useSavePurchaseItems, type PurchaseItem } from "@/lib/scan-queries";
 import { toast } from "@/lib/toast";
 import type { Purchase } from "@/lib/types";
@@ -50,6 +51,7 @@ function PurchaseDialog({
   scanFile?: File | null;
 }) {
   const { t } = useTranslation();
+  const fmt = useFormat();
   const router = useRouter();
   const save = useSavePurchase();
   const del = useDeletePurchase();
@@ -79,17 +81,20 @@ function PurchaseDialog({
         total: i.total ?? (i.unit_price != null ? round2(i.unit_price * (i.quantity ?? 1)) : null),
       }));
       const total = r.total ?? (lines.length ? round2(lines.reduce((s, i) => s + (i.total ?? 0), 0)) : null);
+      const scannedDate = checkReceiptDate(r.date, todayISO());
       setValues((s) => ({
         ...s,
         title: s.title || r.title,
         store: r.store || s.store,
-        purchased_on: r.date && /^\d{4}-\d{2}-\d{2}$/.test(r.date) && r.date <= todayISO() ? r.date : s.purchased_on,
+        purchased_on: scannedDate.date ?? s.purchased_on,
         category: r.category || s.category,
         location_name: s.location_name || r.store || "",
       }));
       if (total != null) setAmount(String(total));
       if (lines.length) setEditedItems(lines);
       toast.success(t("scan.receiptRead", { count: lines.length }));
+      // An old year is usually a misread: say so, since a wrong year drops it out of this month's totals.
+      if (scannedDate.old && scannedDate.date) toast.warning(t("scan.checkDate", { date: fmt.date(scannedDate.date) }));
     } catch (err) {
       toast.error(err);
     } finally {

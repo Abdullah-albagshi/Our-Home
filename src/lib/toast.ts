@@ -18,6 +18,11 @@ export const toast = {
     haptic([20, 40, 20]);
     sonner.error(i18n.t("common.error"), { description: errorMessage(err) });
   },
+  /** Something the user should double-check; stays up longer than a success. */
+  warning: (message: string) => {
+    haptic([20, 40, 20]);
+    sonner.warning(message, { duration: 8000 });
+  },
   /** "Deleted · Undo": the undo runs when tapped within 5 seconds. */
   undo: (message: string, onUndo: () => void) => {
     haptic();

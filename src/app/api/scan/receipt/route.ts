@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { adminClient } from "@/lib/push/server";
 import { readWithGemini, ScanError } from "@/lib/receipt/gemini";
-import { ReceiptSchema, RECEIPT_INSTRUCTIONS, type ScannedReceipt } from "@/lib/receipt/schema";
+import { ReceiptSchema, receiptInstructions, riyadhToday, type ScannedReceipt } from "@/lib/receipt/schema";
 
 /**
  * Reads a photo of a receipt and returns the store, date, total and line items.
@@ -68,7 +68,7 @@ async function readWithClaude(data: string, mimeType: string): Promise<ScannedRe
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
     output_config: { effort: "medium", format: betaZodOutputFormat(ReceiptSchema) },
-    system: RECEIPT_INSTRUCTIONS,
+    system: receiptInstructions(riyadhToday()),
     messages: [{ role: "user", content: [media, { type: "text", text: "Read this receipt." }] }],
   });
   if (response.stop_reason === "refusal") throw new ScanError(422, "Could not read this receipt.");

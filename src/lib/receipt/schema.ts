@@ -21,10 +21,36 @@ export const ReceiptSchema = z.object({
     .describe("Purchased line items. Leave out VAT, subtotal, discounts summary, payment and change lines."),
 });
 
-export const RECEIPT_INSTRUCTIONS = `You read photos of shop receipts from Saudi Arabia for a household spending app.
+/**
+ * The model has no idea what today is, so without it a faded or two-digit year gets guessed
+ * (a November 2026 receipt came back as 2023-11-30 and dropped out of the monthly stats).
+ */
+export function receiptInstructions(today: string): string {
+  return `You read photos of shop receipts from Saudi Arabia for a household spending app.
 Receipts may be in Arabic, English or both, and may be crumpled, faded or photographed at an angle.
 Copy item names in the language printed (keep Arabic as Arabic). Prices are in SAR unless the receipt says otherwise.
 Use the grand total paid including VAT. Do not invent items or numbers you cannot read; use null instead.
+Today is ${today}. Receipts are almost always from the last few weeks and never from the future.
+Saudi receipts print dates day first (DD/MM/YYYY, DD-MM-YY or DD.MM.YYYY); a two-digit year YY means 20YY.
+Read the year digit by digit. If it is unclear, pick the most recent year that keeps the date on or before today.
 If the image is not a receipt or invoice, return an empty items list and null fields, with title "Not a receipt".`;
+}
+
+/** Today's date in Saudi Arabia as YYYY-MM-DD (the server runs in UTC). */
+export function riyadhToday(now = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}
+
+/**
+ * What the purchase form does with a scanned date: a valid date that isn't in the future is used,
+ * and one more than about a year old is flagged so the user double-checks the year.
+ */
+export function checkReceiptDate(date: string | null, today: string): { date: string | null; old: boolean } {
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date)) || date > today) {
+    return { date: null, old: false };
+  }
+  const days = (Date.parse(today) - Date.parse(date)) / 86_400_000;
+  return { date, old: days > 370 };
+}
 
 export type ScannedReceipt = z.infer<typeof ReceiptSchema>;
