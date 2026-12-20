@@ -35,3 +35,36 @@ describe("geminiSchema", () => {
     expect(Object.keys(s.properties as object)).toContain("items");
   });
 });
+
+describe("readWithGemini fallback", () => {
+  it("moves to the next model when the first one is busy", async () => {
+    const { readWithGemini } = await import("./gemini");
+    process.env.GEMINI_API_KEY = "test";
+    const answer = { store: "Panda", title: "Groceries", date: null, total: 10, currency: "SAR", category: "Groceries", items: [] };
+    const calls: string[] = [];
+    const original = globalThis.fetch;
+    globalThis.fetch = (async (url: string) => {
+      calls.push(url);
+      if (calls.length === 1) return new Response(JSON.stringify({ error: { message: "high demand" } }), { status: 503 });
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(answer) }] } }] }));
+    }) as typeof fetch;
+    try {
+      const r = await readWithGemini("", "image/jpeg");
+      expect(r.store).toBe("Panda");
+      expect(calls[1]).toContain("lite");
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
+  it("says the scanner is busy when every model fails", async () => {
+    const { readWithGemini } = await import("./gemini");
+    const original = globalThis.fetch;
+    globalThis.fetch = (async () => new Response("{}", { status: 503 })) as typeof fetch;
+    try {
+      await expect(readWithGemini("", "image/jpeg")).rejects.toThrow(/busy/);
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+});
