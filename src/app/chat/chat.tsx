@@ -48,6 +48,7 @@ import {
   type ChatDraft,
   type ChatMessage,
 } from "@/lib/chat";
+import { formatters } from "@/lib/i18n";
 import { useFileUrl, useGroceries, useHousehold, useMembers } from "@/lib/queries";
 import { useAppStore } from "@/lib/store";
 import { haptic, toast } from "@/lib/toast";
@@ -594,7 +595,7 @@ function dayLabel(iso: string, locale: string, t: (k: string) => string) {
   const yesterday = new Date(Date.now() - 86_400_000);
   if (key(d) === key(today)) return t("chat.today");
   if (key(d) === key(yesterday)) return t("chat.yesterday");
-  return new Intl.DateTimeFormat(localeTag(locale), { weekday: "long", day: "numeric", month: "long" }).format(d);
+  return formatters(locale === "ar" ? "ar" : "en").dayDate(d);
 }
 
 export default function ChatPage() {

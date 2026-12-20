@@ -14,6 +14,7 @@ import {
   useNotifications,
   type AppNotification,
 } from "@/lib/notifications";
+import { formatters } from "@/lib/i18n";
 import { useAppStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -31,7 +32,6 @@ export default function NotificationsPage() {
 
   const tag = locale === "ar" ? "ar-SA-u-nu-latn-ca-gregory" : "en-SA";
   const time = new Intl.DateTimeFormat(tag, { hour: "numeric", minute: "2-digit" });
-  const day = new Intl.DateTimeFormat(tag, { weekday: "long", day: "numeric", month: "long" });
 
   function open(n: AppNotification) {
     if (!n.read_at) mark.mutate({ ids: [n.id], read: true });
@@ -79,7 +79,7 @@ export default function NotificationsPage() {
           {groups.map((g) => (
             <section key={g.day}>
               <h2 className="mb-2 text-sm font-medium text-muted-foreground">
-                {g.day === "today" || g.day === "yesterday" ? t(`inbox.${g.day}`) : day.format(new Date(g.items[0].created_at))}
+                {g.day === "today" || g.day === "yesterday" ? t(`inbox.${g.day}`) : formatters(locale).dayDate(new Date(g.items[0].created_at))}
               </h2>
               <ul className="grid gap-2">
                 {g.items.map((n) => {

@@ -240,6 +240,14 @@
   html[dir="ltr"] :is(p, .block, .truncate)[dir="auto"] {
     text-align: left;
   }
+  /*
+   * A grid with no grid-cols-* sizes its single column to its widest child, so one long name
+   * (a scanned "BELKIN 8-OUTLET SURGE PROTECTOR") pushed a whole list past the screen edge.
+   * Cap that column at the container width; grid-cols-* utilities still override this.
+   */
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
   /* Never let one wide element make the whole app scroll sideways on a phone. */
   html,
   body {

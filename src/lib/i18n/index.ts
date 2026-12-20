@@ -2,6 +2,7 @@ import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import ar from "./ar.json";
 import en from "./en.json";
+import { formatDMY } from "@/lib/dates";
 
 export type AppLocale = "en" | "ar";
 export const LOCALES: AppLocale[] = ["en", "ar"];
@@ -57,8 +58,14 @@ export function formatters(locale: AppLocale) {
       const amount = new Intl.NumberFormat(tag, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
       return locale === "ar" ? `${amount}\u00A0${RIYAL}` : `${RIYAL}\u00A0${amount}`;
     },
-    date: (iso: string) =>
-      new Intl.DateTimeFormat(tag, { dateStyle: "medium" }).format(new Date(iso + "T00:00:00")),
+    /** dd/mm/yyyy in both languages. */
+    date: (value: string | Date) => formatDMY(value),
+    /** "Sunday, 20/12/2026" (Arabic: "الأحد، 20/12/2026"), for day headings. */
+    dayDate: (value: string | Date) => {
+      const d = typeof value === "string" ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? value + "T00:00:00" : value) : value;
+      const weekday = new Intl.DateTimeFormat(tag, { weekday: "long" }).format(d);
+      return `${weekday}${locale === "ar" ? "، " : ", "}${formatDMY(d)}`;
+    },
   };
 }
 

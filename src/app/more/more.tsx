@@ -26,6 +26,7 @@ import { PageHeader } from "@/components/AppShell";
 import { ExportDialog } from "@/components/ExportDialog";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { useFormat } from "@/lib/format";
 
 type Item = { href: string; icon: LucideIcon; key: string };
 
@@ -80,6 +81,26 @@ function Section({ title, children }: { title: string; children: React.ReactNode
         <ul className="divide-y">{children}</ul>
       </Card>
     </section>
+  );
+}
+
+/** "Our Home · Version 1.0.0 (a1b2c3d)" and the build day, so it's clear which deploy a phone runs. */
+function AppVersion() {
+  const { t } = useTranslation();
+  const fmt = useFormat();
+  const commit = process.env.NEXT_PUBLIC_APP_COMMIT;
+  const builtAt = process.env.NEXT_PUBLIC_BUILT_AT;
+  return (
+    <p className="mt-6 text-center text-xs text-muted-foreground">
+      {t("appName")} · {t("update.version", { version: process.env.NEXT_PUBLIC_APP_VERSION })}
+      {commit && <span dir="ltr"> ({commit})</span>}
+      {builtAt && (
+        <>
+          <br />
+          {t("update.built", { date: fmt.date(builtAt) })}
+        </>
+      )}
+    </p>
   );
 }
 
@@ -140,6 +161,7 @@ export default function MorePage() {
           </li>
         </Section>
       </div>
+      <AppVersion />
       <ExportDialog open={exporting} onClose={() => setExporting(false)} />
     </>
   );
