@@ -14,7 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { itemEmoji } from "@/lib/catalog-emoji";
-import { addDays, todayISO } from "@/lib/dates";
+import { addDays, formatDMY, todayISO } from "@/lib/dates";
 import { norm } from "@/lib/grocery-catalog";
 import {
   dishByKey,
@@ -51,10 +51,10 @@ function useDayLabel() {
   return useMemo(() => {
     const tag = locale === "ar" ? "ar-SA-u-nu-latn-ca-gregory" : "en-SA";
     const long = new Intl.DateTimeFormat(tag, { weekday: "long" });
-    const short = new Intl.DateTimeFormat(tag, { day: "numeric", month: "short" });
     return (iso: string) => {
       const d = new Date(iso + "T00:00:00");
-      return { weekday: long.format(d), date: short.format(d) };
+      // dd/mm, the app's date format without the year.
+      return { weekday: long.format(d), date: formatDMY(d).slice(0, 5) };
     };
   }, [locale]);
 }

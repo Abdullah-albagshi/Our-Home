@@ -190,7 +190,11 @@ export function PageHeader({
           </Link>
         )}
         <h1 className="flex items-center gap-2 text-2xl font-semibold">
-          {title} <ThemeBadge />
+          {title}
+          {/* On narrow phones a page with its own buttons needs this room for the bell and chat. */}
+          <span className={cn("contents", action && "max-[420px]:hidden")}>
+            <ThemeBadge />
+          </span>
         </h1>
         {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
       </div>

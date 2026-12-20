@@ -2,7 +2,9 @@
   "update": {
     "available": "يتوفر إصدار جديد",
     "description": "اضغط تحديث للحصول على آخر التغييرات.",
-    "action": "تحديث"
+    "action": "تحديث",
+    "version": "الإصدار {{version}}",
+    "built": "آخر تحديث {{date}}"
   },
   "appName": "بيتنا",
   "tabs": {

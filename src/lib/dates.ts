@@ -18,6 +18,19 @@ function parse(iso: string): Date {
 }
 
 /** Adds months, clamping to the last day of the month (Jan 31 + 1 month = Feb 28/29). */
+const pad = (n: number) => String(n).padStart(2, '0')
+
+/**
+ * The app's one date format, dd/mm/yyyy, in both languages (he asked for it over the locale
+ * defaults: "Dec 19, 2026" in English, "2026/12/19" in Arabic). Takes a YYYY-MM-DD string,
+ * a full timestamp, or a Date; timestamps show the local calendar day.
+ */
+export function formatDMY(value: string | Date): string {
+  const d = value instanceof Date ? value : /^\d{4}-\d{2}-\d{2}$/.test(value) ? parse(value) : new Date(value)
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`
+}
+
+/** Adds months, clamping to the last day of the month (Jan 31 + 1 month = Feb 28/29). */
 export function addMonths(iso: string, months: number): string {
   const d = parse(iso)
   const day = d.getDate()

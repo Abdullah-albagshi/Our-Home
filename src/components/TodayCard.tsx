@@ -84,11 +84,7 @@ export function TodayCard() {
 
   const loading = todos.isPending || bills.isPending || maintenance.isPending || groceries.isPending;
   const lastMessage = unreadChat > 0 ? (messages.data ?? []).findLast((m) => m.sender !== userId && !m.deleted_at) : undefined;
-  const dateLabel = new Intl.DateTimeFormat(locale === "ar" ? "ar-SA-u-ca-gregory" : "en", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  }).format(new Date());
+  const dateLabel = fmt.dayDate(new Date());
 
   const dueLabel = (days: number) =>
     days < 0 ? t("due.overdue", { count: -days }) : days === 0 ? t("due.today") : t("due.inDays", { count: days });

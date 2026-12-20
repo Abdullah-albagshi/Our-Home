@@ -156,10 +156,11 @@ export default function ShoppingPage() {
             <Button
               variant="ghost"
               size="sm"
-              className="justify-self-start text-muted-foreground"
+              className="max-w-full justify-self-start text-muted-foreground"
               onClick={() => toggle.mutate(lastDone)}
             >
-              <Undo2 className="rtl:-scale-x-100" /> {t("shopping.undo", { name: lastDone.name })}
+              <Undo2 className="rtl:-scale-x-100" />
+              <span className="truncate">{t("shopping.undo", { name: lastDone.name })}</span>
             </Button>
           )}
         </div>

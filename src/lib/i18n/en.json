@@ -2,7 +2,9 @@
   "update": {
     "available": "New version available",
     "description": "Tap Update to get the latest changes.",
-    "action": "Update"
+    "action": "Update",
+    "version": "Version {{version}}",
+    "built": "Updated {{date}}"
   },
   "appName": "Our Home",
   "tabs": {
