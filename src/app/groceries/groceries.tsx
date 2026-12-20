@@ -25,6 +25,7 @@ import {
 } from "@/lib/queries";
 import { parseAmount } from "@/lib/amount";
 import { useFormat } from "@/lib/format";
+import { estimatedPrice } from "@/lib/grocery-catalog";
 import { sortByPriority, type Priority } from "@/lib/priority";
 import { cn } from "@/lib/utils";
 
@@ -158,7 +159,7 @@ export default function GroceriesPage() {
                     </span>
                   )}
                 </h2>
-                <Button variant="ghost" size="sm" onClick={() => (priced.length ? setFinishing(true) : clear.mutate())}
+                <Button variant="ghost" size="sm" onClick={() => (done.some((i) => i.price != null || estimatedPrice(i) != null) ? setFinishing(true) : clear.mutate())}
                   disabled={clear.isPending}
                 >
                   {t("grocery.clearChecked")}

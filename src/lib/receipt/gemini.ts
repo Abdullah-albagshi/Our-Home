@@ -1,5 +1,5 @@
 import { z } from "zod/v4";
-import { ReceiptSchema, RECEIPT_INSTRUCTIONS, type ScannedReceipt } from "./schema";
+import { ReceiptSchema, receiptInstructions, riyadhToday, type ScannedReceipt } from "./schema";
 
 /**
  * Reads a receipt with Google's Gemini API (free tier available).
@@ -49,7 +49,7 @@ export async function readWithGemini(data: string, mimeType: string): Promise<Sc
         signal: AbortSignal.timeout(Math.min(timeoutMs, left)),
         headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY! },
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: RECEIPT_INSTRUCTIONS }] },
+          systemInstruction: { parts: [{ text: receiptInstructions(riyadhToday()) }] },
           contents: [{ role: "user", parts: [{ inlineData: { mimeType, data } }, { text: "Read this receipt." }] }],
           generationConfig: {
             responseMimeType: "application/json",

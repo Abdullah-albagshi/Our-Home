@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { parseAmount } from "@/lib/amount";
 import { categoryKey } from "@/lib/categories";
+import { estimatedPrice } from "@/lib/grocery-catalog";
 import { todayISO } from "@/lib/dates";
 import { useFormat } from "@/lib/format";
 import { useClearChecked, usePurchases, useSavePurchase } from "@/lib/queries";
@@ -28,7 +29,11 @@ export function FinishShoppingDialog({ items, onClose }: { items: GroceryItem[];
   const save = useSavePurchase();
   const clear = useClearChecked();
 
-  const priced = items.filter((i) => i.price != null);
+  // Unpriced items count at their typical catalog price, the same one saved on them when cleared.
+  const priced = items
+    .map((i) => ({ ...i, price: i.price ?? estimatedPrice(i) ?? null }))
+    .filter((i) => i.price != null);
+  const estimated = items.filter((i) => i.price == null && estimatedPrice(i) != null).length;
   const total = Math.round(priced.reduce((s, i) => s + Number(i.price), 0) * 100) / 100;
   const today = todayISO();
   const existing = useMemo(
@@ -78,7 +83,10 @@ export function FinishShoppingDialog({ items, onClose }: { items: GroceryItem[];
         <form onSubmit={finish} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>{t("finish.heading")}</DialogTitle>
-            <DialogDescription>{t("finish.intro", { count: priced.length })}</DialogDescription>
+            <DialogDescription>
+              {t("finish.intro", { count: priced.length })}
+              {estimated > 0 && <> {t("finish.estimated", { count: estimated })}</>}
+            </DialogDescription>
           </DialogHeader>
 
           <label className="flex items-center justify-between gap-3">
