@@ -152,7 +152,7 @@ export const messages = {
   }),
   test: (l: PushLocale): PushPayload => ({
     title: l === "ar" ? "🔔 الإشعارات تعمل" : "🔔 Notifications are on",
-    body: l === "ar" ? "هذا إشعار تجريبي من بيتنا." : "This is a test notification from Our Home.",
+    body: l === "ar" ? "هذا إشعار اختبار من بيتنا." : "This is a test notification from Our Home.",
     url: "/settings",
     tag: "test",
   }),
