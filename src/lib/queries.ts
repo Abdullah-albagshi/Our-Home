@@ -169,16 +169,31 @@ export function useGroceryHistory() {
 }
 
 // Items added in quick succession go out as one notification ("Milk, Eggs, Bread").
+// The wait is short, and anything still waiting is sent the moment the app is closed or
+// switched away from: an iPhone freezes a backgrounded web app, so a timer alone was lost
+// whenever someone added an item and left the app within the wait.
 let pendingGroceries: string[] = [];
 let groceryTimer: ReturnType<typeof setTimeout> | undefined;
+let flushHooked = false;
+function flushGroceryAdded() {
+  clearTimeout(groceryTimer);
+  groceryTimer = undefined;
+  if (!pendingGroceries.length) return;
+  const names = pendingGroceries;
+  pendingGroceries = [];
+  void notifyHousehold({ event: "grocery_added", names });
+}
 function notifyGroceryAdded(name: string) {
+  if (!flushHooked && typeof window !== "undefined") {
+    flushHooked = true;
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") flushGroceryAdded();
+    });
+    window.addEventListener("pagehide", flushGroceryAdded);
+  }
   pendingGroceries.push(name);
   clearTimeout(groceryTimer);
-  groceryTimer = setTimeout(() => {
-    const names = pendingGroceries;
-    pendingGroceries = [];
-    void notifyHousehold({ event: "grocery_added", names });
-  }, 8_000);
+  groceryTimer = setTimeout(flushGroceryAdded, 3_000);
 }
 
 /** Uploads a grocery item photo (already shrunk) and returns its storage path. */
