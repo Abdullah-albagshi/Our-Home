@@ -67,10 +67,10 @@ function MemberMenu({ member, isMe }: { member: Member; isMe: boolean }) {
         <Button
           variant="ghost"
           size="icon-sm"
-          disabled={busy}
+          loading={busy}
           aria-label={t("home.manageMember", { name: member.display_name })}
         >
-          <MoreHorizontal className={busy ? "animate-pulse" : undefined} />
+          <MoreHorizontal />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
@@ -121,7 +121,7 @@ export function HomeSettings() {
             }}
           >
             <Input value={name} placeholder={t("ph.homeName")} onChange={(e) => setName(e.target.value)} autoFocus className="h-8" />
-            <Button size="sm" type="submit" disabled={rename.isPending}>
+            <Button size="sm" type="submit" loading={rename.isPending}>
               {t("common.save")}
             </Button>
           </form>
@@ -189,7 +189,7 @@ export function HomeSettings() {
             <Button
               variant="ghost"
               size="sm"
-              disabled={regenerate.isPending}
+              loading={regenerate.isPending}
               onClick={() => {
                 if (!confirm(t("home.newCodeConfirm"))) return;
                 regenerate.mutate(undefined, { onSuccess: () => toast.success(t("home.newCodeDone")), onError: toast.error });

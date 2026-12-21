@@ -154,7 +154,7 @@ function BillDialog({ bill, onClose }: { bill: Bill | null; onClose: () => void 
             <Button type="button" variant="ghost" onClick={onClose}>
               {t("common.cancel")}
             </Button>
-            <Button type="submit" disabled={!name.trim() || save.isPending}>
+            <Button type="submit" disabled={!name.trim()} loading={save.isPending}>
               {t("common.save")}
             </Button>
           </DialogFooter>
@@ -199,7 +199,7 @@ function PayDialog({ bill, onClose }: { bill: Bill; onClose: () => void }) {
             <Button type="button" variant="ghost" onClick={onClose}>
               {t("common.cancel")}
             </Button>
-            <Button type="submit" disabled={pay.isPending}>
+            <Button type="submit" loading={pay.isPending}>
               <CheckCircle2 /> {t("bills.markPaid")}
             </Button>
           </DialogFooter>

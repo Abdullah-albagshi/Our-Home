@@ -125,6 +125,7 @@ function WarrantyDialog({ draft, onClose }: { draft: Draft; onClose: () => void 
           <DialogFooter className="gap-2 sm:justify-between">
             {w && (
               <Button
+                loading={del.isPending}
                 type="button"
                 variant="ghost"
                 className="text-destructive"
@@ -137,7 +138,7 @@ function WarrantyDialog({ draft, onClose }: { draft: Draft; onClose: () => void 
                 <Trash2 /> {t("common.delete")}
               </Button>
             )}
-            <Button type="submit" disabled={save.isPending}>
+            <Button type="submit" loading={save.isPending}>
               {t("common.save")}
             </Button>
           </DialogFooter>

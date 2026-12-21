@@ -93,7 +93,6 @@
     "emptyTitle": "The list is empty",
     "emptySubtitle": "Add what you need above. It shows up on everyone’s phone instantly.",
     "bought": "Bought ({{count}})",
-    "addedBy": "Added by {{name}}",
     "price": "Price",
     "total": "Total {{amount}}",
     "note": "Note",
@@ -111,7 +110,9 @@
     "pricePaid": "Paid",
     "pricePlaceholder": "0.00",
     "photoOf": "Photo of {{name}}",
-    "qtyPlaceholder": "1"
+    "qtyPlaceholder": "1",
+    "addedAt": "Added {{when}}",
+    "addedByAt": "Added by {{name}} · {{when}}"
   },
   "purchase": {
     "new": "New purchase",
@@ -297,7 +298,9 @@
     "back": "Back",
     "undo": "Undo",
     "saved": "Saved",
-    "deleted": "Deleted “{{name}}”"
+    "deleted": "Deleted “{{name}}”",
+    "saving": "Saving…",
+    "adding": "Adding…"
   },
   "history": {
     "any": "Any",
@@ -434,7 +437,8 @@
     "onlyMe": "Only me",
     "privateHint": "Personal to-dos are only visible to you. Nobody else in the home can see them or gets reminders about them.",
     "filterPrivate": "Personal",
-    "emptyPrivateTitle": "No personal to-dos"
+    "emptyPrivateTitle": "No personal to-dos",
+    "addedAt": "Added {{when}}"
   },
   "priority": {
     "label": "Priority",
@@ -1155,5 +1159,10 @@
     "allRead": "All caught up",
     "allReadHint": "You've read every notification.",
     "unreadLabel": "Notifications, {{count}} unread"
+  },
+  "when": {
+    "today": "Today, {{time}}",
+    "yesterday": "Yesterday, {{time}}",
+    "on": "{{date}}, {{time}}"
   }
 }

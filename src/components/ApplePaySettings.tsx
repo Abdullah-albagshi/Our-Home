@@ -77,7 +77,7 @@ export function ApplePaySettings() {
             <Button
               type="button"
               className="h-auto justify-self-stretch whitespace-normal py-2 sm:justify-self-start"
-              disabled={create.isPending}
+              loading={create.isPending}
               onClick={async () => setNewKey(await create.mutateAsync("iPhone"))}
             >
               <KeyRound /> {t("applePay.createKey")}
@@ -101,7 +101,7 @@ export function ApplePaySettings() {
                     variant="ghost"
                     size="sm"
                     className="text-destructive"
-                    disabled={revoke.isPending}
+                    loading={revoke.isPending}
                     onClick={() => confirm(t("applePay.revokeConfirm")) && revoke.mutate(k.id)}
                   >
                     <Trash2 /> {t("applePay.revoke")}

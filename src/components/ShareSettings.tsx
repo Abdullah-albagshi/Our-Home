@@ -145,7 +145,7 @@ export function ShareSettings() {
             <Button
               type="button"
               className="h-auto justify-self-stretch whitespace-normal py-2 sm:justify-self-start"
-              disabled={create.isPending}
+              loading={create.isPending}
               onClick={async () => setNewKey(await create.mutateAsync("Share"))}
             >
               <KeyRound /> {t("shareSetup.createKey")}
