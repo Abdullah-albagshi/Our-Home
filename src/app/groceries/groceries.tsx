@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Plus, Scale, ShoppingBasket, ShoppingCart, StickyNote } from "lucide-react";
+import { Check, Loader2, Plus, Scale, ShoppingBasket, ShoppingCart, StickyNote } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -17,23 +17,27 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/States";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
+  GROCERY_ADD_KEY,
   useAddGrocery,
   useClearChecked,
   useGroceries,
   useHousehold,
   useMemberNames,
+  type NewGrocery,
 } from "@/lib/queries";
 import { parseAmount } from "@/lib/amount";
 import { useFormat } from "@/lib/format";
 import { estimatedPrice } from "@/lib/grocery-catalog";
 import { sortByPriority, type Priority } from "@/lib/priority";
 import { cn } from "@/lib/utils";
+import { usePendingInputs } from "@/lib/pending";
 
 export default function GroceriesPage() {
   const { t } = useTranslation();
   const { data, isPending, error, refetch } = useGroceries();
   const names = useMemberNames();
   const add = useAddGrocery();
+  const adding = usePendingInputs<NewGrocery>(GROCERY_ADD_KEY);
   const clear = useClearChecked();
   const household = useHousehold();
   const fmt = useFormat();
@@ -139,11 +143,14 @@ export default function GroceriesPage() {
         <LoadingState />
       ) : error ? (
         <ErrorState error={error} onRetry={refetch} />
-      ) : !data.length ? (
+      ) : !data.length && !adding.length ? (
         <EmptyState icon={ShoppingCart} title={t("grocery.emptyTitle")} subtitle={t("grocery.emptySubtitle")} />
       ) : (
         <div className="grid gap-6">
           <ul className="grid gap-2">
+            {adding.map((g, n) => (
+              <AddingRow key={`adding-${n}`} item={g} />
+            ))}
             {open.map((i) => (
               <GroceryRow key={i.id} item={i} names={names} />
             ))}
@@ -160,7 +167,7 @@ export default function GroceriesPage() {
                   )}
                 </h2>
                 <Button variant="ghost" size="sm" onClick={() => (done.some((i) => i.price != null || estimatedPrice(i) != null) ? setFinishing(true) : clear.mutate())}
-                  disabled={clear.isPending}
+                  loading={clear.isPending}
                 >
                   {t("grocery.clearChecked")}
                 </Button>
@@ -176,5 +183,23 @@ export default function GroceriesPage() {
       )}
       {finishing && <FinishShoppingDialog items={done} onClose={() => setFinishing(false)} />}
     </>
+  );
+}
+
+/** An item that was just added and is still on its way to the server. */
+function AddingRow({ item }: { item: NewGrocery }) {
+  const { t } = useTranslation();
+  return (
+    <li className="flex items-center gap-3 rounded-xl border border-dashed bg-card/70 p-3" aria-busy>
+      <span className="flex size-14 shrink-0 items-center justify-center rounded-lg bg-muted">
+        <Loader2 className="size-5 animate-spin text-primary" aria-hidden />
+      </span>
+      <div className="grid min-w-0 flex-1 gap-0.5">
+        <p dir="auto" className="truncate font-medium">
+          {item.name}
+        </p>
+        <p className="text-xs text-muted-foreground">{t("common.adding")}</p>
+      </div>
+    </li>
   );
 }

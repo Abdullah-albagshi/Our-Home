@@ -147,6 +147,7 @@ export function DocumentDialog({
           <DialogFooter className="gap-2 sm:justify-between">
             {doc && (
               <Button
+                loading={del.isPending}
                 type="button"
                 variant="ghost"
                 className="text-destructive"
@@ -159,7 +160,7 @@ export function DocumentDialog({
                 <Trash2 /> {t("common.delete")}
               </Button>
             )}
-            <Button type="submit" disabled={save.isPending}>
+            <Button type="submit" loading={save.isPending}>
               {t("common.save")}
             </Button>
           </DialogFooter>

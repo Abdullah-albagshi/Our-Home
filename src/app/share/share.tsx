@@ -164,7 +164,7 @@ function Share() {
               ) : (
                 <p className="text-sm text-muted-foreground">{t("share.noItems")}</p>
               )}
-              <Button type="button" disabled={!chosen.length || adding} onClick={addGroceries}>
+              <Button type="button" disabled={!chosen.length} loading={adding} onClick={addGroceries}>
                 <ShoppingCart /> {t("share.addItems", { count: chosen.length })}
               </Button>
             </CardContent>
