@@ -1,19 +1,12 @@
 "use client";
 
-import { ClipboardPaste, Clock, Download, Loader2, Plus, Smile, Sticker, Type } from "lucide-react";
+import { ClipboardPaste, Clock, Download, Loader2, Plus, Sticker } from "lucide-react";
 import { useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useFileUrl } from "@/lib/queries";
-import {
-  builtinSticker,
-  builtinValue,
-  EMOJI_STICKERS,
-  isWordSticker,
-  WORD_STICKERS,
-  type WordSticker,
-} from "@/lib/sticker-packs";
+import { builtinSticker, isBuiltin, isWordSticker, type WordSticker } from "@/lib/sticker-packs";
 import { clipboardImage, useAddStickers, useHouseStickers, useRecentStickers, useRemoveSticker, type HouseSticker } from "@/lib/stickers";
 import { haptic, toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -79,7 +72,7 @@ export function StickerView({ value, size = 140 }: { value: string; size?: numbe
 
 // ---------------------------------------------------------------- picker
 
-type Tab = "recent" | "mine" | "emoji" | "words";
+type Tab = "recent" | "mine";
 
 const CELL = 72;
 
@@ -142,8 +135,10 @@ export function StickerPanel({ onSend }: { onSend: (value: string) => void }) {
   const mine = useHouseStickers();
   const add = useAddStickers();
   const remove = useRemoveSticker();
-  const { recent, remember } = useRecentStickers();
-  const [tab, setTab] = useState<Tab>(() => (recent.length ? "recent" : "emoji"));
+  const { recent: recentAll, remember } = useRecentStickers();
+  // Only the home's own stickers; built-in ones from before are no longer offered.
+  const recent = recentAll.filter((v) => !isBuiltin(v));
+  const [tab, setTab] = useState<Tab>(() => (recent.length ? "recent" : "mine"));
   const [help, setHelp] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -183,8 +178,6 @@ export function StickerPanel({ onSend }: { onSend: (value: string) => void }) {
   const tabs: { id: Tab; icon: typeof Clock; label: string }[] = [
     { id: "recent", icon: Clock, label: t("stickers.recent") },
     { id: "mine", icon: Sticker, label: t("stickers.mine") },
-    { id: "emoji", icon: Smile, label: t("stickers.emoji") },
-    { id: "words", icon: Type, label: t("stickers.words") },
   ];
 
   return (
@@ -249,26 +242,6 @@ export function StickerPanel({ onSend }: { onSend: (value: string) => void }) {
                 addFiles(files);
               }}
             />
-          </div>
-        )}
-
-        {tab === "emoji" && (
-          <div className="grid grid-cols-4 gap-1 sm:grid-cols-6">
-            {EMOJI_STICKERS.map((s) => (
-              <Cell key={s.id} label={s.emoji} onClick={() => send(builtinValue(s.id))}>
-                <StickerView value={builtinValue(s.id)} size={CELL} />
-              </Cell>
-            ))}
-          </div>
-        )}
-
-        {tab === "words" && (
-          <div className="grid grid-cols-3 gap-1 sm:grid-cols-5">
-            {WORD_STICKERS.map((s) => (
-              <Cell key={s.id} label={s.text} onClick={() => send(builtinValue(s.id))}>
-                <StickerView value={builtinValue(s.id)} size={96} />
-              </Cell>
-            ))}
           </div>
         )}
       </div>

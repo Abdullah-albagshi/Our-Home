@@ -185,8 +185,8 @@ async function addStickers(supabase: NonNullable<ReturnType<typeof anonClient>>,
   const n = paths.length;
   const message = ar
     ? n === 1
-      ? "أضفت الملصق لملصقاتكم ⭐ تلقاه في المحادثة ← الملصقات ← حقّنا."
-      : `أضفت ${n} ملصقات ⭐ تلقاها في المحادثة ← الملصقات ← حقّنا.`
-    : `Added ${n === 1 ? "the sticker" : `${n} stickers`} ⭐ Find ${n === 1 ? "it" : "them"} in Chat → Stickers → Ours.`;
+      ? "أضفت الملصق لملصقاتكم ⭐ تلقاه في المحادثة ← الملصقات ← ملصقات البيت."
+      : `أضفت ${n} ملصقات ⭐ تلقاها في المحادثة ← الملصقات ← ملصقات البيت.`
+    : `Added ${n === 1 ? "the sticker" : `${n} stickers`} ⭐ Find ${n === 1 ? "it" : "them"} in Chat → Stickers → Home stickers.`;
   return Response.json({ ok: true, kind: "sticker", added: n, message }, { status: 201 });
 }
