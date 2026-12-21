@@ -102,7 +102,7 @@ export async function POST(request: Request) {
       if (typeof body.messageId !== "string") return Response.json({ ok: false, error: "messageId missing" }, { status: 400 });
       const { data: msg } = await admin
         .from("chat_messages")
-        .select("sender, body, image_path, ref_label, needs_approval, approval, approved_by, created_at")
+        .select("sender, body, image_path, sticker, ref_label, needs_approval, approval, approved_by, created_at")
         .eq("id", body.messageId)
         .eq("household_id", householdId)
         .maybeSingle();
@@ -125,6 +125,7 @@ export async function POST(request: Request) {
         messages.chatMessage(l, who, {
           body: msg.body as string | null,
           hasImage: !!msg.image_path,
+          hasSticker: !!msg.sticker,
           refLabel: msg.ref_label as string | null,
           needsApproval: !!msg.needs_approval,
         }),

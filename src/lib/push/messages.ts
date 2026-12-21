@@ -127,12 +127,13 @@ export const messages = {
   chatMessage: (
     l: PushLocale,
     who: string,
-    m: { body: string | null; hasImage: boolean; refLabel: string | null; needsApproval: boolean },
+    m: { body: string | null; hasImage: boolean; hasSticker?: boolean; refLabel: string | null; needsApproval: boolean },
   ): PushPayload => {
     const parts: string[] = [];
     if (m.needsApproval) parts.push(l === "ar" ? "يسأل: مناسب؟" : "asks: is this OK?");
     if (m.body) parts.push(m.body.slice(0, 160));
     else if (m.hasImage) parts.push(l === "ar" ? "📷 صورة" : "📷 Photo");
+    else if (m.hasSticker) parts.push(l === "ar" ? "💟 ملصق" : "💟 Sticker");
     if (m.refLabel) parts.push(`🔗 ${m.refLabel}`);
     return { title: `💬 ${who}`, body: parts.join(" · "), url: "/chat", tag: "chat" };
   },

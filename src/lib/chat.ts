@@ -254,6 +254,8 @@ export interface ChatDraft {
   image: File | null;
   ref: { kind: "grocery" | "todo"; id: string; label: string } | null;
   needsApproval: boolean;
+  /** Sends a sticker on its own (no text, photo or link). */
+  sticker?: string | null;
 }
 
 // Drafts of messages that are sending or failed, so a failed one can be retried.
@@ -287,6 +289,7 @@ export function useSendChat() {
           todo_id: draft.ref?.kind === "todo" ? draft.ref.id : null,
           ref_label: draft.ref?.label.slice(0, 200) ?? null,
           needs_approval: draft.needsApproval,
+          ...(draft.sticker ? { sticker: draft.sticker } : {}),
         })
         .select("*")
         .single();
@@ -312,6 +315,7 @@ export function useSendChat() {
         todo_id: draft.ref?.kind === "todo" ? draft.ref.id : null,
         ref_label: draft.ref?.label ?? null,
         needs_approval: draft.needsApproval,
+        sticker: draft.sticker ?? null,
         approval: null,
         approved_by: null,
         approved_at: null,
@@ -388,6 +392,7 @@ export function useDeleteChatMessage() {
                 ...x,
                 body: null,
                 image_path: null,
+                sticker: null,
                 localImage: undefined,
                 grocery_id: null,
                 todo_id: null,

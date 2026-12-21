@@ -6,6 +6,8 @@ export interface ChatMessage {
   sender: string | null;
   body: string | null;
   image_path: string | null;
+  /** "b:<id>" for a built-in sticker, or the file path of one of the household's stickers. */
+  sticker?: string | null;
   grocery_id: string | null;
   todo_id: string | null;
   ref_label: string | null;

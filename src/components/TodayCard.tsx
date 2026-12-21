@@ -133,7 +133,7 @@ export function TodayCard() {
                     detail={
                       lastMessage
                         ? `${names.get(lastMessage.sender ?? "") ?? ""}${names.get(lastMessage.sender ?? "") ? ": " : ""}${
-                            lastMessage.body || (lastMessage.image_path ? t("chat.photo") : lastMessage.ref_label ?? "")
+                            lastMessage.body || (lastMessage.image_path ? t("chat.photo") : lastMessage.sticker ? t("chat.sticker") : lastMessage.ref_label ?? "")
                           }`
                         : undefined
                     }
