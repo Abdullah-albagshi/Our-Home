@@ -211,11 +211,15 @@ export interface NewGrocery {
   brand?: string | null;
 }
 
+/** Key of grocery adds, so the list can show items still being saved. */
+export const GROCERY_ADD_KEY = ["grocery-add"] as const;
+
 export function useAddGrocery() {
   const household = useHousehold();
   const userId = useUserId();
   const client = useQueryClient();
   return useMutation({
+    mutationKey: GROCERY_ADD_KEY,
     mutationFn: async (v: NewGrocery) => {
       const last = v.brand ? undefined : await rememberedLook(household.id, v.name);
       const { data, error } = await db()

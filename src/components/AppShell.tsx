@@ -7,6 +7,7 @@ import { useEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ThemeBackdrop, ThemeBadge } from "@/components/ThemeDecor";
 import { OnboardingTour } from "@/components/Onboarding";
+import { SavingIndicator } from "@/components/SavingIndicator";
 import { toast } from "sonner";
 import { useChatLive, useChatSync, useChatUnread, type ChatMessage } from "@/lib/chat";
 import { useHomeRealtimeSync, useRestockRecurring, useRestockTodos } from "@/lib/home-queries";
@@ -58,6 +59,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     return (
       <div className="mx-auto flex max-w-2xl flex-col">
         <ThemeBackdrop />
+        <SavingIndicator />
         {children}
       </div>
     );
@@ -66,6 +68,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto flex min-h-dvh max-w-2xl flex-col">
       <ThemeBackdrop />
+      <SavingIndicator />
       <main className="flex-1 px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-28">{children}</main>
       <nav className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur">
         <ul className="mx-auto grid max-w-2xl grid-cols-5">

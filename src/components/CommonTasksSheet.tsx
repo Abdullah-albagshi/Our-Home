@@ -144,7 +144,7 @@ export function CommonTasksSheet({ className }: { className?: string }) {
             })}
           </ul>
 
-          <Button onClick={addPicked} disabled={!picked.size || saving}>
+          <Button onClick={addPicked} disabled={!picked.size} loading={saving}>
             {saving ? <Loader2 className="animate-spin" /> : <ListPlus />}
             {t("taskRepeat.add", { count: picked.size })}
           </Button>

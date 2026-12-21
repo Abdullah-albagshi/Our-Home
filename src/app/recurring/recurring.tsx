@@ -82,7 +82,7 @@ function RecurringDialog({ item, onClose }: { item: RecurringGrocery | null; onC
             <Button type="button" variant="ghost" onClick={onClose}>
               {t("common.cancel")}
             </Button>
-            <Button type="submit" disabled={!name.trim() || !every || !next || save.isPending}>
+            <Button type="submit" disabled={!name.trim() || !every || !next} loading={save.isPending}>
               {t("common.save")}
             </Button>
           </DialogFooter>
