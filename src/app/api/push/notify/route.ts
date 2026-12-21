@@ -73,11 +73,13 @@ export async function POST(request: Request) {
       if (typeof body.todoId !== "string") return Response.json({ ok: false, error: "todoId missing" }, { status: 400 });
       const { data: todo } = await admin
         .from("todos")
-        .select("title, assignee, created_by, household_id")
+        .select("title, assignee, created_by, household_id, is_private")
         .eq("id", body.todoId)
         .eq("household_id", householdId)
         .maybeSingle();
       if (!todo) return Response.json({ ok: false, error: "Not found" }, { status: 404 });
+      // Personal to-dos only concern their owner, so nobody else hears about them.
+      if (todo.is_private) return Response.json({ ok: true, sent: 0 });
 
       if (body.event === "todo_assigned") {
         // Assigned to someone else: tell them. For anyone: tell everyone else.

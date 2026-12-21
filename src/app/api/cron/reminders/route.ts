@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { isTodoFor, type TodoOwner } from "@/lib/badge-count";
 import { appBadge } from "@/lib/push/badge";
 import { messages, type PushLocale, type PushPayload } from "@/lib/push/messages";
 import { householdMembers, notify, type NotifyOptions } from "@/lib/push/notify";
@@ -41,7 +42,9 @@ export async function GET(request: Request) {
   // Everything the reminders need, read up front ------------------------------------
   const [warranties, todos, bills, tasks, docs, pantry] = await Promise.all([
     admin.from("warranties").select("id, household_id, product, end_date, remind_offsets").gte("end_date", today).lte("end_date", until),
-    admin.from("todos").select("id, household_id, title, assignee, due_date, done, remind_offsets").eq("done", false).lte("due_date", until),
+    admin
+      .from("todos")
+      .select("id, household_id, title, assignee, due_date, done, remind_offsets, is_private, created_by").eq("done", false).lte("due_date", until),
     admin.from("bills").select("id, household_id, name, amount, next_due, active, remind_offsets").eq("active", true).lte("next_due", until),
     admin.from("maintenance_tasks").select("id, household_id, title, next_due, remind_offsets").lte("next_due", until),
     admin.from("documents").select("id, household_id, title, holder, expiry_date, remind_offsets").gte("expiry_date", today).lte("expiry_date", until),
@@ -92,8 +95,8 @@ export async function GET(request: Request) {
   const todoHouseholds = new Set([...dueNow, ...upcoming].map((t) => t.household_id));
   for (const householdId of todoHouseholds) {
     for (const userId of await householdMembers(admin, householdId)) {
-      const forMe = <T extends { household_id: string; assignee: string | null }>(list: T[]) =>
-        list.filter((t) => t.household_id === householdId && (!t.assignee || t.assignee === userId));
+      const forMe = <T extends { household_id: string } & TodoOwner>(list: T[]) =>
+        list.filter((t) => t.household_id === householdId && isTodoFor(t, userId));
       const mine = { kind: "todos" as const, onlyUsers: [userId] };
       const now = forMe(dueNow);
       if (now.length) {

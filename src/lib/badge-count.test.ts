@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { reminderBadgeCount } from "./badge-count";
+import { isTodoFor, reminderBadgeCount } from "./badge-count";
 
 const today = "2026-12-17";
 
@@ -56,5 +56,19 @@ describe("reminderBadgeCount, everything else", () => {
       today,
     );
     expect(n).toBe(1 + 2 + 1 + 1);
+  });
+});
+
+describe("isTodoFor", () => {
+  it("keeps personal to-dos to their owner", () => {
+    const mine = { assignee: null, is_private: true, created_by: "me" };
+    expect(isTodoFor(mine, "me")).toBe(true);
+    expect(isTodoFor(mine, "wife")).toBe(false);
+    expect(isTodoFor({ ...mine, created_by: null }, "me")).toBe(false);
+  });
+  it("sends shared to-dos to their assignee or everyone", () => {
+    expect(isTodoFor({ assignee: null }, "wife")).toBe(true);
+    expect(isTodoFor({ assignee: "me", is_private: false, created_by: "wife" }, "me")).toBe(true);
+    expect(isTodoFor({ assignee: "me" }, "wife")).toBe(false);
   });
 });
