@@ -1,8 +1,7 @@
 /**
- * Built-in chat stickers. They are drawn by the app (an emoji, or a short phrase with
- * an emoji), so nothing is downloaded and they look the same on both phones. A sent
- * built-in sticker is stored as "b:<id>"; the household's own stickers are stored by
- * their file path.
+ * Chat stickers are the household's own pictures, stored by their file path. The app
+ * briefly offered built-in stickers drawn by the app ("b:<id>"); they're no longer in
+ * the tray, but these definitions stay so messages that used them still show.
  */
 
 export interface EmojiSticker {
