@@ -43,7 +43,7 @@ export function HomeSettings() {
             }}
           >
             <Input value={name} placeholder={t("ph.homeName")} onChange={(e) => setName(e.target.value)} autoFocus className="h-8" />
-            <Button size="sm" type="submit" disabled={rename.isPending}>
+            <Button size="sm" type="submit" loading={rename.isPending}>
               {t("common.save")}
             </Button>
           </form>
@@ -103,7 +103,7 @@ export function HomeSettings() {
           <Button
             variant="ghost"
             size="sm"
-            disabled={regenerate.isPending}
+            loading={regenerate.isPending}
             onClick={() => {
               if (!confirm(t("home.newCodeConfirm"))) return;
               regenerate.mutate(undefined, { onSuccess: () => toast.success(t("home.newCodeDone")), onError: toast.error });

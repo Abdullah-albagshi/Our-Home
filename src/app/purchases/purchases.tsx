@@ -263,6 +263,7 @@ function PurchaseDialog({
             {purchase && (
               <div className="flex gap-2">
                 <Button
+                  loading={del.isPending}
                   type="button"
                   variant="ghost"
                   className="text-destructive"
@@ -279,7 +280,7 @@ function PurchaseDialog({
                 </Button>
               </div>
             )}
-            <Button type="submit" disabled={save.isPending || saveItems.isPending || scanning}>
+            <Button type="submit" disabled={scanning} loading={save.isPending || saveItems.isPending}>
               {t("common.save")}
             </Button>
           </DialogFooter>

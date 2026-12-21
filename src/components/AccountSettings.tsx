@@ -101,7 +101,7 @@ export function AccountSettings() {
               <Input id="profile-name" placeholder={t("ph.yourName")} value={name} onChange={(e) => setName(e.target.value)} />
             </Field>
           </div>
-          <Button type="submit" disabled={!nameChanged || update.isPending}>
+          <Button type="submit" disabled={!nameChanged} loading={update.isPending}>
             {t("common.save")}
           </Button>
         </form>

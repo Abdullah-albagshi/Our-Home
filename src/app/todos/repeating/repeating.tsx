@@ -104,7 +104,7 @@ function RepeatingTaskDialog({ item, onClose }: { item: RecurringTodo | null; on
             <Button type="button" variant="ghost" onClick={onClose}>
               {t("common.cancel")}
             </Button>
-            <Button type="submit" disabled={!title.trim() || !every || !next || save.isPending}>
+            <Button type="submit" disabled={!title.trim() || !every || !next} loading={save.isPending}>
               {t("common.save")}
             </Button>
           </DialogFooter>

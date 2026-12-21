@@ -168,7 +168,7 @@ function DishDialog({ meal, onClose, onSaved }: { meal: Meal | null; onClose: ()
                 <Trash2 /> {t("meals.deleteDish")}
               </Button>
             )}
-            <Button type="submit" disabled={!name.trim() || save.isPending}>
+            <Button type="submit" disabled={!name.trim()} loading={save.isPending}>
               {t("common.save")}
             </Button>
           </DialogFooter>
@@ -331,7 +331,7 @@ function ShopDialog({ missing, onClose }: { missing: NeededIngredient[]; onClose
           <Button type="button" variant="ghost" onClick={onClose}>
             {t("common.cancel")}
           </Button>
-          <Button onClick={addAll} disabled={!picked.size || saving}>
+          <Button onClick={addAll} disabled={!picked.size} loading={saving}>
             <ListPlus /> {t("meals.addCount", { count: picked.size })}
           </Button>
         </DialogFooter>

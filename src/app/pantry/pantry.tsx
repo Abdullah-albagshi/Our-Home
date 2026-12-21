@@ -228,7 +228,7 @@ function ItemDialog({ item, onClose }: { item: PantryItem | null; onClose: () =>
             <Button type="button" variant="ghost" onClick={onClose}>
               {t("common.cancel")}
             </Button>
-            <Button type="submit" disabled={!name.trim() || save.isPending}>
+            <Button type="submit" disabled={!name.trim()} loading={save.isPending}>
               {t("common.save")}
             </Button>
           </DialogFooter>
@@ -323,7 +323,7 @@ function FromGroceriesDialog({ onClose, existing }: { onClose: () => void; exist
           <Button type="button" variant="ghost" onClick={onClose}>
             {t("common.cancel")}
           </Button>
-          <Button onClick={move} disabled={!chosen.size || add.isPending}>
+          <Button onClick={move} disabled={!chosen.size} loading={add.isPending}>
             <Check /> {t("pantry.moveCount", { count: chosen.size })}
           </Button>
         </DialogFooter>

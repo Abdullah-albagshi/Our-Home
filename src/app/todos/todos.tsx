@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, ListTodo, Plus, Repeat, Trash2, UserRound } from "lucide-react";
+import { CalendarDays, ListTodo, Loader2, Plus, Repeat, Trash2, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -21,6 +21,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useUserId } from "@/lib/auth";
 import { addDays, daysUntil, todayISO } from "@/lib/dates";
 import { useFormat } from "@/lib/format";
+import { usePendingIds } from "@/lib/pending";
 import { useDeleteRecurringTodo, useRecurringTodos, useSaveRecurringTodo, useTodoRepeatFor } from "@/lib/home-queries";
 import { useMemberNames, useMembers } from "@/lib/queries";
 import {
@@ -188,6 +189,7 @@ export function TodoDialog({
           <DialogFooter className="gap-2 sm:justify-between">
             {todo && (
               <Button
+                loading={del.isPending}
                 type="button"
                 variant="ghost"
                 className="text-destructive"
@@ -200,7 +202,7 @@ export function TodoDialog({
                 <Trash2 /> {t("common.delete")}
               </Button>
             )}
-            <Button type="submit" disabled={save.isPending || !title.trim()}>
+            <Button type="submit" disabled={!title.trim()} loading={save.isPending}>
               {t("common.save")}
             </Button>
           </DialogFooter>
@@ -247,7 +249,9 @@ function Row({
   onOpen: () => void;
 }) {
   const { t } = useTranslation();
+  const fmt = useFormat();
   const toggle = useToggleTodo();
+  const saving = usePendingIds().has(todo.id);
   const who = todo.assignee ? names.get(todo.assignee) : null;
   const doneBy = todo.done_by ? names.get(todo.done_by) : null;
   return (
@@ -264,11 +268,14 @@ function Row({
         onCheckedChange={() => toggle.mutate(todo)}
       />
       <button type="button" className="min-w-0 flex-1 text-start" onClick={onOpen}>
-        <p
-          dir="auto"
-          className={cn("text-start font-medium break-words", todo.done && "text-muted-foreground line-through")}
-        >
-          {todo.title}
+        <p className="flex items-start gap-2">
+          <span
+            dir="auto"
+            className={cn("min-w-0 flex-1 text-start font-medium break-words", todo.done && "text-muted-foreground line-through")}
+          >
+            {todo.title}
+          </span>
+          {saving && <Loader2 className="mt-1 size-3.5 shrink-0 animate-spin text-primary" aria-label={t("common.saving")} />}
         </p>
         {todo.notes && !todo.done && (
           <p dir="auto" className="line-clamp-2 text-sm text-muted-foreground">
@@ -293,6 +300,7 @@ function Row({
               )}
             </>
           )}
+          <span>{t("todo.addedAt", { when: fmt.when(todo.created_at) })}</span>
         </p>
       </button>
     </li>
@@ -376,7 +384,7 @@ export default function TodosPage() {
               variant="ghost"
               size="sm"
               className="justify-self-center text-muted-foreground"
-              disabled={clear.isPending}
+              loading={clear.isPending}
               onClick={() => confirm(t("todo.clearDoneConfirm")) && clear.mutate()}
             >
               <Trash2 /> {t("todo.clearDone")}

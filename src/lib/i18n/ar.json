@@ -93,7 +93,6 @@
     "emptyTitle": "القائمة فارغة",
     "emptySubtitle": "أضف ما تحتاجه بالأعلى، وسيظهر فوراً على جوالات الجميع.",
     "bought": "تم شراؤه ({{count}})",
-    "addedBy": "أضافه {{name}}",
     "price": "السعر",
     "total": "المجموع {{amount}}",
     "note": "ملاحظة",
@@ -111,7 +110,9 @@
     "pricePaid": "المدفوع",
     "pricePlaceholder": "0.00",
     "photoOf": "صورة {{name}}",
-    "qtyPlaceholder": "1"
+    "qtyPlaceholder": "1",
+    "addedAt": "أُضيف {{when}}",
+    "addedByAt": "أضافه {{name}} · {{when}}"
   },
   "purchase": {
     "new": "مشتريات جديدة",
@@ -313,7 +314,9 @@
     "back": "رجوع",
     "undo": "تراجع",
     "saved": "تم الحفظ",
-    "deleted": "تم حذف «{{name}}»"
+    "deleted": "تم حذف «{{name}}»",
+    "saving": "جارٍ الحفظ…",
+    "adding": "جارٍ الإضافة…"
   },
   "history": {
     "any": "الكل",
@@ -460,7 +463,8 @@
     "emptyDoneTitle": "ما أنجزتوا شيء بعد",
     "emptyDoneSubtitle": "المهام المنجزة تظهر هنا.",
     "clearDone": "مسح المنجزة",
-    "clearDoneConfirm": "حذف كل المهام المنجزة؟"
+    "clearDoneConfirm": "حذف كل المهام المنجزة؟",
+    "addedAt": "أُضيفت {{when}}"
   },
   "priority": {
     "label": "الأهمية",
@@ -1290,5 +1294,10 @@
     "allRead": "قريت كل شي",
     "allReadHint": "ما بقى إشعار ما قريته.",
     "unreadLabel": "الإشعارات، {{count}} غير مقروءة"
+  },
+  "when": {
+    "today": "اليوم، {{time}}",
+    "yesterday": "أمس، {{time}}",
+    "on": "{{date}}، {{time}}"
   }
 }

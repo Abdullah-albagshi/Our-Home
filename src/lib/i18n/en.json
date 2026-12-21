@@ -93,7 +93,6 @@
     "emptyTitle": "The list is empty",
     "emptySubtitle": "Add what you need above. It shows up on everyone’s phone instantly.",
     "bought": "Bought ({{count}})",
-    "addedBy": "Added by {{name}}",
     "price": "Price",
     "total": "Total {{amount}}",
     "note": "Note",
@@ -111,7 +110,9 @@
     "pricePaid": "Paid",
     "pricePlaceholder": "0.00",
     "photoOf": "Photo of {{name}}",
-    "qtyPlaceholder": "1"
+    "qtyPlaceholder": "1",
+    "addedAt": "Added {{when}}",
+    "addedByAt": "Added by {{name}} · {{when}}"
   },
   "purchase": {
     "new": "New purchase",
@@ -297,7 +298,9 @@
     "back": "Back",
     "undo": "Undo",
     "saved": "Saved",
-    "deleted": "Deleted “{{name}}”"
+    "deleted": "Deleted “{{name}}”",
+    "saving": "Saving…",
+    "adding": "Adding…"
   },
   "history": {
     "any": "Any",
@@ -428,7 +431,8 @@
     "emptyDoneTitle": "Nothing finished yet",
     "emptyDoneSubtitle": "Ticked to-dos show up here.",
     "clearDone": "Clear finished",
-    "clearDoneConfirm": "Delete all finished to-dos?"
+    "clearDoneConfirm": "Delete all finished to-dos?",
+    "addedAt": "Added {{when}}"
   },
   "priority": {
     "label": "Priority",
@@ -1134,5 +1138,10 @@
     "allRead": "All caught up",
     "allReadHint": "You've read every notification.",
     "unreadLabel": "Notifications, {{count}} unread"
+  },
+  "when": {
+    "today": "Today, {{time}}",
+    "yesterday": "Yesterday, {{time}}",
+    "on": "{{date}}, {{time}}"
   }
 }

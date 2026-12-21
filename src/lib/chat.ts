@@ -9,6 +9,7 @@ import { notifyHousehold } from "./push/client";
 import { useHousehold } from "./queries";
 import { db, RECEIPTS_BUCKET, supabase } from "./supabase";
 import { countUnread, type ChatMessage, type ChatRead } from "./chat-types";
+import { SILENT } from "./pending";
 
 export { countUnread, type ChatMessage, type ChatRead };
 
@@ -265,6 +266,7 @@ export function useSendChat() {
   const key = chatKeys.messages(household.id);
 
   const send = useMutation({
+    meta: SILENT,
     mutationFn: async ({ draft, tempId }: { draft: ChatDraft; tempId: string }) => {
       let imagePath: string | null = null;
       if (draft.image) {
