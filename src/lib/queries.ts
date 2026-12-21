@@ -48,7 +48,7 @@ export function useMembership() {
     queryFn: async () => {
       const { data, error } = await db()
         .from("members")
-        .select("household_id, user_id, display_name, households(id, name, join_code, currency)")
+        .select("household_id, user_id, display_name, avatar_path, role, households(id, name, join_code, currency)")
         .eq("user_id", userId!)
         .maybeSingle();
       if (error) throw error;
@@ -76,6 +76,11 @@ export function useMembers() {
       return data as Member[];
     },
   });
+}
+
+/** Whether the signed-in user is an admin of their home (can manage its members). */
+export function useIsAdmin(): boolean {
+  return useMembership().data?.member.role === "admin";
 }
 
 /** user id → display name, for "added by" labels. */

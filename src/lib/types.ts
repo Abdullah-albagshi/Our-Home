@@ -1,7 +1,8 @@
 import type { Priority } from "./priority";
 
 export interface Household { id: string; name: string; join_code: string; currency: string }
-export interface Member { household_id: string; user_id: string; display_name: string; avatar_path?: string | null }
+export type MemberRole = "admin" | "member";
+export interface Member { household_id: string; user_id: string; display_name: string; avatar_path?: string | null; role: MemberRole }
 
 export interface GroceryItem {
   id: string; household_id: string; name: string; quantity: number | null; unit: string | null

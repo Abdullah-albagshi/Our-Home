@@ -428,7 +428,13 @@
     "emptyDoneTitle": "Nothing finished yet",
     "emptyDoneSubtitle": "Ticked to-dos show up here.",
     "clearDone": "Clear finished",
-    "clearDoneConfirm": "Delete all finished to-dos?"
+    "clearDoneConfirm": "Delete all finished to-dos?",
+    "visibility": "Who can see it",
+    "shared": "Household",
+    "onlyMe": "Only me",
+    "privateHint": "Personal to-dos are only visible to you. Nobody else in the home can see them or gets reminders about them.",
+    "filterPrivate": "Personal",
+    "emptyPrivateTitle": "No personal to-dos"
   },
   "priority": {
     "label": "Priority",
@@ -501,7 +507,22 @@
     "shareLink": "Share invite link",
     "newCodeConfirm": "Make a new code? The old code and links stop working.",
     "newCodeDone": "New code ready",
-    "newCode": "Make a new code"
+    "newCode": "Make a new code",
+    "admin": "Admin",
+    "manageMember": "Manage {{name}}",
+    "makeAdmin": "Make admin",
+    "makeMember": "Make member",
+    "stepDown": "Stop being admin",
+    "stepDownConfirm": "Stop being an admin? You won't be able to manage members anymore.",
+    "madeAdmin": "{{name}} is now an admin",
+    "madeMember": "{{name}} is now a member",
+    "remove": "Remove from home",
+    "removeConfirm": "Remove {{name}} from the home? Their account stays and everything they added stays. They can join again with an invite.",
+    "removed": "{{name}} was removed from the home",
+    "errLastAdmin": "The home needs at least one admin. Make someone else admin first.",
+    "errNotAdmin": "Only an admin can do this.",
+    "errRemoveSelf": "You can't remove yourself.",
+    "adminOnlyHint": "Only an admin can manage members or make a new code."
   },
   "dashboard": {
     "morning": "Good morning, {{name}}",

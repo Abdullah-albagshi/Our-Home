@@ -379,7 +379,8 @@ function MentionPicker({ open, onClose, onPick }: { open: boolean; onClose: () =
           .filter((g) => !g.checked)
           .map((g) => ({ kind: "grocery" as const, id: g.id, label: g.name }))
       : (todos.data ?? [])
-          .filter((x) => !x.done)
+          // Personal to-dos stay out of the shared chat.
+          .filter((x) => !x.done && !x.is_private)
           .map((x) => ({ kind: "todo" as const, id: x.id, label: x.title }));
   const shown = needle ? items.filter((i) => i.label.toLowerCase().includes(needle)) : items;
 

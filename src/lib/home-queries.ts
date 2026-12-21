@@ -8,6 +8,7 @@ import type { Bill, Budget, HomeDocument, MaintenanceTask, RecurringGrocery, Rec
 import { qk, uploadFiles, useHousehold } from "./queries";
 import { nextBillDue, nextMaintenanceDue } from "./schedule";
 import { db, RECEIPTS_BUCKET, supabase } from "./supabase";
+import type { MemberRole } from "./types";
 
 type Table = "budgets" | "bills" | "maintenance_tasks" | "recurring_groceries" | "recurring_todos" | "documents";
 interface Row {
@@ -238,10 +239,10 @@ export function useRestockTodosNow() {
 }
 
 /** The repeat rule for a to-do title, if there is one (titles compared trimmed, any case). */
-export function useTodoRepeatFor(title: string) {
+export function useTodoRepeatFor(title: string, isPrivate = false) {
   const rules = useRecurringTodos();
   const key = title.trim().toLowerCase();
-  return key ? rules.data?.find((r) => r.title.trim().toLowerCase() === key) : undefined;
+  return key ? rules.data?.find((r) => r.title.trim().toLowerCase() === key && r.is_private === isPrivate) : undefined;
 }
 
 // ---------------------------------------------------------------- documents and renewals
@@ -303,9 +304,11 @@ export function useHomeRealtimeSync() {
     const tables: (Table | "members")[] = ["budgets", "bills", "maintenance_tasks", "recurring_groceries", "recurring_todos", "documents", "members"];
     let channel = supabase.channel(`household-home:${household.id}`);
     for (const table of tables) {
-      channel = channel.on("postgres_changes", { event: "*", schema: "public", table, filter }, () =>
-        client.invalidateQueries({ queryKey: table === "members" ? qk.members(household.id) : homeKey(table, household.id) }),
-      );
+      channel = channel.on("postgres_changes", { event: "*", schema: "public", table, filter }, () => {
+        client.invalidateQueries({ queryKey: table === "members" ? qk.members(household.id) : homeKey(table, household.id) });
+        // A role change changes what this person can do in the app.
+        if (table === "members") client.invalidateQueries({ queryKey: ["membership"] });
+      });
     }
     channel.subscribe();
     return () => {
@@ -366,6 +369,40 @@ export function useRegenerateJoinCode() {
       return data as string;
     },
     onSettled: () => client.invalidateQueries({ queryKey: ["membership"] }),
+  });
+}
+
+/** Admins only: make a member an admin, or an admin a member (the home keeps one admin). */
+export function useSetMemberRole() {
+  const household = useHousehold();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { userId: string; role: MemberRole }) => {
+      const { error } = await db().rpc("set_member_role", { p_user: v.userId, p_role: v.role });
+      if (error) throw error;
+    },
+    onSettled: () => {
+      client.invalidateQueries({ queryKey: qk.members(household.id) });
+      client.invalidateQueries({ queryKey: ["membership"] });
+    },
+  });
+}
+
+/** Admins only: take someone out of the home. Their account stays; they can join again with an invite. */
+export function useRemoveMember() {
+  const household = useHousehold();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (userId: string) => {
+      const { error } = await db().rpc("remove_member", { p_user: userId });
+      if (error) throw error;
+    },
+    onSettled: () => {
+      client.invalidateQueries({ queryKey: qk.members(household.id) });
+      // Their shared to-dos went back to "anyone".
+      client.invalidateQueries({ queryKey: qk.todos(household.id) });
+      client.invalidateQueries({ queryKey: homeKey("recurring_todos", household.id) });
+    },
   });
 }
 

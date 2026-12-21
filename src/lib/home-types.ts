@@ -25,7 +25,7 @@ export interface RecurringGrocery {
 export interface RecurringTodo {
   id: string; household_id: string; title: string; notes: string | null; assignee: string | null
   priority: import("./priority").Priority; every_days: number; next_on: string; active: boolean
-  created_by: string | null; created_at: string
+  created_by: string | null; created_at: string; is_private: boolean
 }
 
 export interface HomeDocument {
