@@ -12,6 +12,7 @@ import {
   EyeOff,
   Pencil,
   ImagePlus,
+  Sticker,
   Link2,
   ListTodo,
   MessageCircle,
@@ -54,6 +55,10 @@ import { useAppStore } from "@/lib/store";
 import { haptic, toast } from "@/lib/toast";
 import { useTodos } from "@/lib/todos";
 import { cn } from "@/lib/utils";
+import { db, RECEIPTS_BUCKET } from "@/lib/supabase";
+import { isBuiltin } from "@/lib/sticker-packs";
+import { useAddStickers, useHouseStickers, useKeepSticker } from "@/lib/stickers";
+import { StickerPanel, StickerView } from "./stickers";
 
 type Ref = NonNullable<ChatDraft["ref"]>;
 
@@ -301,13 +306,19 @@ function Bubble({
     }, 450);
   };
   const endPress = () => clearTimeout(press.current);
+  const sticker = !msg.deleted_at ? msg.sticker : null;
 
   return (
     <div className={cn("flex flex-col", mine ? "items-end" : "items-start")}>
       <div
         className={cn(
-          "grid max-w-[82%] gap-1.5 rounded-2xl px-3 py-2 shadow-xs select-none [-webkit-touch-callout:none]",
-          mine ? "rounded-ee-md bg-primary text-primary-foreground" : "rounded-es-md border bg-card",
+          "grid max-w-[82%] select-none [-webkit-touch-callout:none]",
+          sticker
+            ? "animate-in gap-0.5 duration-300 zoom-in-75"
+            : cn(
+                "gap-1.5 rounded-2xl px-3 py-2 shadow-xs",
+                mine ? "rounded-ee-md bg-primary text-primary-foreground" : "rounded-es-md border bg-card",
+              ),
           msg.status === "sending" && "opacity-70",
         )}
         onPointerDown={startPress}
@@ -324,6 +335,7 @@ function Bubble({
             <Ban className="size-4" /> {mine ? t("chat.youDeleted") : t("chat.deleted")}
           </p>
         )}
+        {sticker && <StickerView value={sticker} />}
         <ChatImage msg={msg} onOpen={onOpenImage} />
         <RefChip msg={msg} mine={mine} />
         {msg.body && (
@@ -332,7 +344,16 @@ function Bubble({
           </p>
         )}
         <Approval msg={msg} mine={mine} names={names} />
-        <span className={cn("flex items-center gap-1 justify-self-end text-[11px]", mine ? "opacity-80" : "text-muted-foreground")}>
+        <span
+          className={cn(
+            "flex items-center gap-1 justify-self-end text-[11px]",
+            sticker
+              ? "rounded-full bg-background/85 px-1.5 py-0.5 text-muted-foreground shadow-xs"
+              : mine
+                ? "opacity-80"
+                : "text-muted-foreground",
+          )}
+        >
           {msg.edited_at && !msg.deleted_at && <span>{t("chat.edited")} ·</span>}
           {time}
           {mine &&
@@ -437,6 +458,7 @@ function Composer({ onSent }: { onSent: () => void }) {
   const [ref, setRef] = useState<Ref | null>(null);
   const [ask, setAsk] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [stickers, setStickers] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const textInput = useRef<HTMLTextAreaElement>(null);
   const lastTyping = useRef(0);
@@ -553,6 +575,20 @@ function Composer({ onSent }: { onSent: () => void }) {
         <Button type="button" variant="ghost" size="icon-lg" aria-label={t("chat.mention")} onClick={() => setPicking(true)}>
           <AtSign className="size-5" />
         </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-lg"
+          aria-label={t("chat.stickers")}
+          aria-pressed={stickers}
+          className={cn(stickers && "bg-primary/12 text-primary")}
+          onClick={() => {
+            if (!stickers) textInput.current?.blur();
+            setStickers((v) => !v);
+          }}
+        >
+          <Sticker className="size-5" />
+        </Button>
         <textarea
           ref={textInput}
           rows={1}
@@ -560,6 +596,7 @@ function Composer({ onSent }: { onSent: () => void }) {
           enterKeyHint="send"
           placeholder={t("chat.placeholder")}
           onChange={(e) => onChange(e.target.value)}
+          onFocus={() => setStickers(false)}
           onBlur={stopTyping}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -573,6 +610,14 @@ function Composer({ onSent }: { onSent: () => void }) {
           <SendHorizontal className="size-5 rtl:rotate-180" />
         </Button>
       </form>
+      {stickers && (
+        <StickerPanel
+          onSend={(sticker) => {
+            send({ body: "", image: null, ref: null, needsApproval: false, sticker });
+            onSent();
+          }}
+        />
+      )}
       <MentionPicker
         open={picking}
         onClose={() => setPicking(false)}
@@ -618,6 +663,10 @@ export default function ChatPage() {
   const [hidden, setHidden] = useState(hiddenChatIds);
   const list = useMemo(() => (messages.data ?? []).filter((m) => !hidden.has(m.id)), [messages.data, hidden]);
   const edit = useEditChatMessage();
+  const houseStickers = useHouseStickers();
+  const addStickers = useAddStickers();
+  const keepSticker = useKeepSticker();
+  const inPack = useMemo(() => new Set((houseStickers.data ?? []).map((s) => s.image_path)), [houseStickers.data]);
   const [editing, setEditing] = useState<{ id: string; body: string; needsText: boolean } | null>(null);
   const latest = [...list].reverse().find((m) => !m.status)?.created_at;
 
@@ -744,7 +793,37 @@ export default function ChatPage() {
                 <Copy /> {t("chat.copy")}
               </Button>
             )}
-            {actionsFor?.sender === userId && !actionsFor.deleted_at && (
+            {actionsFor?.image_path && !actionsFor.deleted_at && (
+              <Button
+                variant="secondary"
+                disabled={addStickers.isPending}
+                onClick={async () => {
+                  const path = actionsFor.image_path!;
+                  setActionsFor(null);
+                  const { data, error } = await db().storage.from(RECEIPTS_BUCKET).download(path);
+                  if (error || !data) return toast.error(error ?? new Error("download failed"));
+                  addStickers.mutate([new File([data], path.split("/").pop() ?? "photo.jpg", { type: data.type })], {
+                    onSuccess: ({ added }) => (added ? toast.success(t("stickers.saved")) : toast.error(t("stickers.notImages"))),
+                    onError: (e) => toast.error(e),
+                  });
+                }}
+              >
+                <Sticker /> {t("stickers.saveAsSticker")}
+              </Button>
+            )}
+            {actionsFor?.sticker && !actionsFor.deleted_at && !isBuiltin(actionsFor.sticker) && !inPack.has(actionsFor.sticker) && (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  const path = actionsFor.sticker!;
+                  setActionsFor(null);
+                  keepSticker.mutate(path, { onSuccess: () => toast.success(t("stickers.saved")), onError: (e) => toast.error(e) });
+                }}
+              >
+                <Sticker /> {t("stickers.addToMine")}
+              </Button>
+            )}
+            {actionsFor?.sender === userId && !actionsFor.deleted_at && !actionsFor.sticker && (
               <Button
                 variant="secondary"
                 onClick={() => {

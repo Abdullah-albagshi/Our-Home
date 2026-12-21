@@ -107,7 +107,7 @@ function useChatNotices(householdId: string) {
   useChatSync(householdId, (m: ChatMessage) => {
     if (useChatLive.getState().inChat || document.visibilityState !== "visible") return;
     const who = (m.sender && names.get(m.sender)) || "";
-    const text = m.body ?? (m.image_path ? t("chat.photo") : (m.ref_label ?? ""));
+    const text = m.body ?? (m.image_path ? t("chat.photo") : m.sticker ? t("chat.sticker") : (m.ref_label ?? ""));
     toast(`💬 ${who}`, {
       description: text.slice(0, 120),
       action: { label: t("chat.open"), onClick: () => router.push("/chat") },
