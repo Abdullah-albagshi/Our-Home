@@ -11,7 +11,30 @@ export interface PushPayload {
   tag?: string;
   /** Number for the Home Screen app icon (the service worker sets it). */
   badge?: number;
+  /** Attention call: the service worker keeps one notification per call. */
+  callId?: string;
+  /** Vibration for phones that let web apps choose it (Android). */
+  vibrate?: number[];
 }
+
+/** What a chat message says, without its files. */
+export interface ChatText {
+  body: string | null;
+  hasImage: boolean;
+  hasSticker?: boolean;
+  refLabel: string | null;
+  needsApproval: boolean;
+}
+
+const chatText = (l: PushLocale, m: ChatText) => {
+  const parts: string[] = [];
+  if (m.needsApproval) parts.push(l === "ar" ? "يسأل: مناسب؟" : "asks: is this OK?");
+  if (m.body) parts.push(m.body.slice(0, 160));
+  else if (m.hasImage) parts.push(l === "ar" ? "📷 صورة" : "📷 Photo");
+  else if (m.hasSticker) parts.push(l === "ar" ? "💟 ملصق" : "💟 Sticker");
+  if (m.refLabel) parts.push(`🔗 ${m.refLabel}`);
+  return parts.join(" · ");
+};
 
 const list = (items: string[], locale: PushLocale) => {
   const shown = items.slice(0, 4);
@@ -124,19 +147,32 @@ export const messages = {
     url: "/pantry",
     tag: `pantry-expiring-${days}`,
   }),
-  chatMessage: (
-    l: PushLocale,
-    who: string,
-    m: { body: string | null; hasImage: boolean; hasSticker?: boolean; refLabel: string | null; needsApproval: boolean },
-  ): PushPayload => {
-    const parts: string[] = [];
-    if (m.needsApproval) parts.push(l === "ar" ? "يسأل: مناسب؟" : "asks: is this OK?");
-    if (m.body) parts.push(m.body.slice(0, 160));
-    else if (m.hasImage) parts.push(l === "ar" ? "📷 صورة" : "📷 Photo");
-    else if (m.hasSticker) parts.push(l === "ar" ? "💟 ملصق" : "💟 Sticker");
-    if (m.refLabel) parts.push(`🔗 ${m.refLabel}`);
-    return { title: `💬 ${who}`, body: parts.join(" · "), url: "/chat", tag: "chat" };
-  },
+  chatMessage: (l: PushLocale, who: string, m: ChatText): PushPayload => ({
+    title: `💬 ${who}`,
+    body: chatText(l, m),
+    url: "/chat",
+    tag: "chat",
+  }),
+  /** Sent again and again while a call rings. No tag: each one has to alert. */
+  chatCall: (l: PushLocale, who: string, callId: string, about: ChatText | null): PushPayload => ({
+    title: l === "ar" ? `📞 ${who} يتصل بك` : `📞 ${who} is calling you`,
+    body: (about && chatText(l, about)) || (l === "ar" ? "اضغط للرد في الدردشة" : "Tap to answer in the chat"),
+    url: `/chat?call=${callId}`,
+    callId,
+    vibrate: [500, 200, 500, 200, 500],
+  }),
+  chatCallMissed: (l: PushLocale, who: string, callId: string, about: ChatText | null): PushPayload => ({
+    title: l === "ar" ? `📵 مكالمة فائتة من ${who}` : `📵 Missed call from ${who}`,
+    body: (about && chatText(l, about)) || (l === "ar" ? "افتح الدردشة" : "Open the chat"),
+    url: "/chat",
+    callId,
+  }),
+  /** The one line kept in the notifications center. */
+  chatCalled: (l: PushLocale, who: string, about: ChatText | null): PushPayload => ({
+    title: l === "ar" ? `📞 مكالمة من ${who}` : `📞 Call from ${who}`,
+    body: about ? chatText(l, about) : "",
+    url: "/chat",
+  }),
   chatApproval: (l: PushLocale, who: string, approved: boolean, about: string | null): PushPayload => ({
     title:
       l === "ar"

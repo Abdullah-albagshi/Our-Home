@@ -98,7 +98,7 @@ export const useChatLive = create<LiveState>((set) => ({
   sendTyping: () => {},
 }));
 
-function upsertMessage(client: QueryClient, householdId: string, msg: ChatMessage) {
+export function upsertMessage(client: QueryClient, householdId: string, msg: ChatMessage) {
   client.setQueryData<ChatMessage[]>(chatKeys.messages(householdId), (old) => {
     if (!old) return old;
     const i = old.findIndex((m) => m.id === msg.id);

@@ -938,6 +938,27 @@
     "joinCode": "ABC123",
     "homeName": "Home name"
   },
+  "call": {
+    "start": "Call {{name}} to get their attention",
+    "everyone": "Everyone at home",
+    "calling": "Calling {{name}}",
+    "incoming": "{{name}} is calling you",
+    "ringing": "Ringing…",
+    "wantsYou": "wants your attention",
+    "hangUp": "Cancel",
+    "later": "Later",
+    "answer": "I'm here",
+    "answeredToast": "{{name}} is here",
+    "laterToast": "{{name}} will reply later",
+    "noAnswerToast": "{{name}} didn't answer",
+    "notifyOff": "{{name}} has no phone with chat notifications on, so this only rings if the app is open there.",
+    "byMe": "You called",
+    "fromThem": "Called you",
+    "answered": "Answered",
+    "saidLater": "Replied “later”",
+    "noAnswer": "No answer",
+    "missed": "Missed call"
+  },
   "chat": {
     "title": "Chat",
     "subtitle": "Household chat",
