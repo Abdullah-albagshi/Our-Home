@@ -94,6 +94,14 @@ self.addEventListener("fetch", (event) => {
   if (isAsset(url)) return event.respondWith(fromCacheOrNetwork(request));
 });
 
+async function closeCall(callId) {
+  try {
+    for (const n of await self.registration.getNotifications()) if (n.data && n.data.callId === callId) n.close();
+  } catch {
+    // Some browsers can't list notifications; the older ones just stay.
+  }
+}
+
 self.addEventListener("push", (event) => {
   let data = {};
   try {
@@ -110,19 +118,26 @@ self.addEventListener("push", (event) => {
   // A new version is out: open it straight away instead of the saved pages of the old one.
   if (data.fresh) event.waitUntil(caches.delete(PAGES));
   event.waitUntil(
-    self.registration.showNotification(title, {
-      body: data.body || "",
-      icon: "/icon-192.png",
-      badge: "/icon-192.png",
-      tag: data.tag,
-      renotify: Boolean(data.tag),
-      data: { url: data.url || "/" },
-    }),
+    (async () => {
+      // A call rings by sending its notification again; keep only the newest one of it.
+      if (data.callId) await closeCall(data.callId);
+      await self.registration.showNotification(title, {
+        body: data.body || "",
+        icon: "/icon-192.png",
+        badge: "/icon-192.png",
+        tag: data.tag,
+        renotify: Boolean(data.tag),
+        ...(data.vibrate ? { vibrate: data.vibrate, requireInteraction: true } : {}),
+        data: { url: data.url || "/", callId: data.callId },
+      });
+    })(),
   );
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+  const callId = event.notification.data && event.notification.data.callId;
+  if (callId) event.waitUntil(closeCall(callId));
   const url = new URL((event.notification.data && event.notification.data.url) || "/", self.location.origin).href;
   event.waitUntil(
     (async () => {

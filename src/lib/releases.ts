@@ -11,6 +11,11 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "1.2.0",
+    ar: "مكالمات التنبيه: اضغط زر الهاتف في الدردشة ليرن جوال الطرف الآخر حتى يرد.",
+    en: "Attention calls: tap the phone button in the chat to ring the other person until they answer.",
+  },
+  {
     version: "1.1.0",
     ar: "صار التطبيق يرسل لك إشعاراً مع كل إصدار جديد، وفيه أهم التغييرات.",
     en: "The app now sends you a notification for each new version, with what changed.",

@@ -1,6 +1,12 @@
+import { after } from "next/server";
+import { isRinging } from "@/lib/chat-types";
+import { ringHousehold } from "@/lib/push/call";
 import { messages } from "@/lib/push/messages";
 import { notify } from "@/lib/push/notify";
 import { adminClient, pushConfigError } from "@/lib/push/server";
+
+// A call keeps ringing for up to 40 seconds after the response is sent.
+export const maxDuration = 60;
 
 /**
  * Tells the rest of the household about something the signed-in user just did.
@@ -15,6 +21,7 @@ import { adminClient, pushConfigError } from "@/lib/push/server";
  *   { "event": "shopping_started" }        // shopping mode opened
  *   { "event": "chat_message", "messageId": "…" }   // to the others
  *   { "event": "chat_approval", "messageId": "…" }  // to whoever asked "is this OK?"
+ *   { "event": "chat_call", "messageId": "…" }      // rings the others until answered
  *   { "event": "test" }                     // only to the caller's own devices
  */
 export async function POST(request: Request) {
@@ -131,6 +138,23 @@ export async function POST(request: Request) {
         }),
       );
       return Response.json({ ok: true, ...r });
+    }
+
+    case "chat_call": {
+      if (typeof body.messageId !== "string") return Response.json({ ok: false, error: "messageId missing" }, { status: 400 });
+      const { data: call } = await admin
+        .from("chat_messages")
+        .select("sender, call_status, created_at")
+        .eq("id", body.messageId)
+        .eq("household_id", householdId)
+        .maybeSingle();
+      if (!call) return Response.json({ ok: false, error: "Not found" }, { status: 404 });
+      if (call.sender !== userId) return Response.json({ ok: false, error: "Not your call" }, { status: 403 });
+      const at = call.created_at as string;
+      if (!isRinging(call.call_status, at, Date.now())) return Response.json({ ok: true, sent: 0 });
+      const { sent, failed, keepRinging } = await ringHousehold(admin, householdId, { id: body.messageId, caller: userId, who, at });
+      if (keepRinging) after(() => keepRinging().catch((e) => console.error("call ring failed", (e as Error).message)));
+      return Response.json({ ok: true, sent, failed });
     }
 
     default:

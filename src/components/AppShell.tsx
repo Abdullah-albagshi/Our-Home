@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ThemeBackdrop, ThemeBadge } from "@/components/ThemeDecor";
+import { CallLayer } from "@/components/CallLayer";
 import { OnboardingTour } from "@/components/Onboarding";
 import { UPDATE_EVENT } from "@/components/UpdateNotice";
 import { SavingIndicator } from "@/components/SavingIndicator";
@@ -62,6 +63,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <ThemeBackdrop />
         <SavingIndicator />
         {children}
+        <CallLayer />
       </div>
     );
   }
@@ -96,6 +98,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </ul>
       </nav>
       <OnboardingTour />
+      <CallLayer />
     </div>
   );
 }
@@ -106,6 +109,8 @@ function useChatNotices(householdId: string) {
   const router = useRouter();
   const names = useMemberNames();
   useChatSync(householdId, (m: ChatMessage) => {
+    // A call has its own full-screen ring.
+    if (m.call_status) return;
     if (useChatLive.getState().inChat || document.visibilityState !== "visible") return;
     const who = (m.sender && names.get(m.sender)) || "";
     const text = m.body ?? (m.image_path ? t("chat.photo") : m.sticker ? t("chat.sticker") : (m.ref_label ?? ""));

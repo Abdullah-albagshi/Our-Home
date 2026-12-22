@@ -16,6 +16,8 @@ import {
   Link2,
   ListTodo,
   MessageCircle,
+  Phone,
+  PhoneMissed,
   SendHorizontal,
   ShoppingCart,
   ThumbsDown,
@@ -35,6 +37,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useUserId } from "@/lib/auth";
+import { useStartCall } from "@/lib/calls";
 import {
   useAnswerApproval,
   useChatLive,
@@ -92,6 +95,7 @@ function ChatHeader() {
   const members = useMembers();
   const typing = useChatLive((s) => s.typing);
   const online = useChatLive((s) => s.online);
+  const startCall = useStartCall();
   const [now, setNow] = useState(() => Date.now());
 
   // Re-render so a stale "typing…" disappears even if no "stopped" event arrives.
@@ -146,6 +150,27 @@ function ChatHeader() {
           {status ?? t("chat.subtitle")}
         </p>
       </div>
+      {others.length > 0 && (
+        <Button
+          variant="ghost"
+          size="icon-lg"
+          className="text-primary"
+          aria-label={t("call.start", { name: title })}
+          disabled={startCall.isPending}
+          onClick={() => {
+            haptic();
+            startCall.mutate(undefined, {
+              onSuccess: (r) => {
+                // No phone got the ring; it still shows if their app is open.
+                if (!r.sent) toast.warning(t("call.notifyOff", { name: title }));
+              },
+              onError: (e) => toast.error(e),
+            });
+          }}
+        >
+          <Phone className="size-5" />
+        </Button>
+      )}
     </header>
   );
 }
@@ -219,6 +244,36 @@ function RefChip({ msg, mine }: { msg: ChatMessage; mine: boolean }) {
     </Link>
   ) : (
     <div className={cls}>{body}</div>
+  );
+}
+
+/** An attention call in the conversation: who rang, and how it ended. */
+function CallLine({ msg, mine }: { msg: ChatMessage; mine: boolean }) {
+  const { t } = useTranslation();
+  if (!msg.call_status) return null;
+  const answered = msg.call_status === "answered";
+  const missed = msg.call_status === "missed" || msg.call_status === "ringing";
+  const Icon = missed ? PhoneMissed : Phone;
+  const result = answered
+    ? t("call.answered")
+    : msg.call_status === "declined"
+      ? t("call.saidLater")
+      : t(mine ? "call.noAnswer" : "call.missed");
+  return (
+    <p className="flex items-center gap-2.5 text-[15px]">
+      <span
+        className={cn(
+          "rounded-full p-2",
+          mine ? "bg-primary-foreground/15" : missed ? "bg-destructive/15 text-destructive" : "bg-primary/10 text-primary",
+        )}
+      >
+        <Icon className="size-4" />
+      </span>
+      <span className="grid">
+        <span className="font-medium">{t(mine ? "call.byMe" : "call.fromThem")}</span>
+        <span className="text-xs opacity-75">{result}</span>
+      </span>
+    </p>
   );
 }
 
@@ -343,6 +398,7 @@ function Bubble({
             {msg.body}
           </p>
         )}
+        {!msg.deleted_at && <CallLine msg={msg} mine={mine} />}
         <Approval msg={msg} mine={mine} names={names} />
         <span
           className={cn(
@@ -824,7 +880,7 @@ export default function ChatPage() {
                 <Sticker /> {t("stickers.addToMine")}
               </Button>
             )}
-            {actionsFor?.sender === userId && !actionsFor.deleted_at && !actionsFor.sticker && (
+            {actionsFor?.sender === userId && !actionsFor.deleted_at && !actionsFor.sticker && !actionsFor.call_status && (
               <Button
                 variant="secondary"
                 onClick={() => {
@@ -852,7 +908,7 @@ export default function ChatPage() {
             >
               <EyeOff /> {t("chat.deleteForMe")}
             </Button>
-            {actionsFor?.sender === userId && !actionsFor.deleted_at && (
+            {actionsFor?.sender === userId && !actionsFor.deleted_at && !actionsFor.call_status && (
               <Button
                 variant="destructive"
                 onClick={() => {

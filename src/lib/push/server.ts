@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import webpush from "web-push";
+import webpush, { type RequestOptions } from "web-push";
 import type { PushLocale, PushPayload } from "./messages";
 
 /**
@@ -74,6 +74,7 @@ export async function sendPush(
   admin: SupabaseClient,
   subs: Subscription[],
   build: (locale: PushLocale, sub: Subscription) => PushPayload,
+  options: Pick<RequestOptions, "TTL" | "urgency"> = {},
 ): Promise<{ sent: number; failed: number }> {
   setupVapid();
   let sent = 0;
@@ -85,7 +86,7 @@ export async function sendPush(
         await webpush.sendNotification(
           { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth_key } },
           JSON.stringify(build(s.locale === "en" ? "en" : "ar", s)),
-          { TTL: 60 * 60 * 24, urgency: "normal" },
+          { TTL: 60 * 60 * 24, urgency: "normal", ...options },
         );
         sent++;
       } catch (e) {

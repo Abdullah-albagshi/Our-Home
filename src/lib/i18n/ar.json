@@ -1066,6 +1066,27 @@
     "joinCode": "ABC123",
     "homeName": "اسم المنزل"
   },
+  "call": {
+    "start": "اتصل لتنبيه {{name}}",
+    "everyone": "أهل البيت",
+    "calling": "جاري الاتصال: {{name}}",
+    "incoming": "مكالمة من {{name}}",
+    "ringing": "جاري الرنين…",
+    "wantsYou": "مكالمة تنبيه لك",
+    "hangUp": "إلغاء",
+    "later": "بعدين",
+    "answer": "أنا هنا",
+    "answeredToast": "تم الرد من {{name}}",
+    "laterToast": "الرد من {{name}}: بعدين",
+    "noAnswerToast": "لا يوجد رد من {{name}}",
+    "notifyOff": "إشعارات الدردشة غير مفعّلة على جوال {{name}}، والرنين يظهر فقط إذا كان التطبيق مفتوحاً هناك.",
+    "byMe": "اتصلت",
+    "fromThem": "مكالمة لك",
+    "answered": "تم الرد",
+    "saidLater": "الرد: بعدين",
+    "noAnswer": "لا يوجد رد",
+    "missed": "مكالمة فائتة"
+  },
   "chat": {
     "title": "الدردشة",
     "subtitle": "دردشة البيت",
