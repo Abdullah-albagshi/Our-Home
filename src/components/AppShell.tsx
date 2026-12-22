@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { ThemeBackdrop, ThemeBadge } from "@/components/ThemeDecor";
 import { CallLayer } from "@/components/CallLayer";
 import { OnboardingTour } from "@/components/Onboarding";
+import { UPDATE_EVENT } from "@/components/UpdateNotice";
 import { SavingIndicator } from "@/components/SavingIndicator";
 import { toast } from "sonner";
 import { useChatLive, useChatSync, useChatUnread, type ChatMessage } from "@/lib/chat";
@@ -128,6 +129,11 @@ function useNotificationNotices() {
   const locale = useAppStore((s) => s.locale);
   useNotificationsSync((n: AppNotification) => {
     if (n.kind === "chat" || document.visibilityState !== "visible") return;
+    if (n.kind === "update") {
+      // An open app on the old version gets the "Update" toast instead.
+      window.dispatchEvent(new Event(UPDATE_EVENT));
+      return;
+    }
     toast(locale === "ar" ? n.title_ar : n.title_en, {
       description: (locale === "ar" ? n.body_ar : n.body_en).slice(0, 120),
       action: { label: t("chat.open"), onClick: () => router.push(safeUrl(n.url)) },

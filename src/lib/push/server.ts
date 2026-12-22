@@ -112,3 +112,11 @@ export function riyadhDate(addDays = 0): string {
   const now = new Date(Date.now() + addDays * 86_400_000);
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(now);
 }
+
+/** Records a reminder as sent. False when it was already sent before. */
+export async function claim(admin: SupabaseClient, key: string): Promise<boolean> {
+  const { error } = await admin.from("reminder_log").insert({ key });
+  if (!error) return true;
+  if (error.code === "23505") return false;
+  throw error;
+}
