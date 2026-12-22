@@ -1,0 +1,36 @@
+name: Announce release
+
+# When the version in package.json changes on main, wait until that version is live on
+# Vercel, then have the app notify everyone. /api/version/announce sends each version once.
+on:
+  push:
+    branches: [main]
+    paths: [package.json]
+
+permissions:
+  contents: read
+
+concurrency: announce-release
+
+jobs:
+  announce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SITE: ${{ vars.PRODUCTION_URL || 'https://home-app-orcin.vercel.app' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait for the version to go live, then announce it
+        run: |
+          version=$(jq -r .version package.json)
+          for _ in $(seq 60); do
+            live=$(curl -fsS --max-time 20 "$SITE/api/version" | jq -r .version || true)
+            if [ "$live" = "$version" ]; then
+              curl -fsS --max-time 60 -X POST "$SITE/api/version/announce"
+              exit 0
+            fi
+            echo "Live version: ${live:-unknown}, waiting for $version"
+            sleep 15
+          done
+          echo "::error::$version did not go live in time; the daily job will announce it"
+          exit 1

@@ -4,7 +4,7 @@ export interface AppNotification {
   id: string;
   household_id: string;
   user_id: string;
-  kind: "groceries" | "todos" | "warranties" | "home" | "chat" | "test";
+  kind: "groceries" | "todos" | "warranties" | "home" | "chat" | "update" | "test";
   title_ar: string;
   body_ar: string;
   title_en: string;

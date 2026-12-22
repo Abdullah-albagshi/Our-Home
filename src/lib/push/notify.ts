@@ -3,7 +3,11 @@ import { appBadge } from "./badge";
 import type { PushLocale, PushPayload } from "./messages";
 import { adminClient, findSubscriptions, sendPush, type PushKind } from "./server";
 
-export type NotificationKind = PushKind | "test";
+export type NotificationKind = PushKind | "update" | "test";
+
+/** Kinds with no switch of their own: they go to every device with notifications on. */
+const UNSWITCHED: NotificationKind[] = ["update", "test"];
+const switchFor = (kind: NotificationKind) => (UNSWITCHED.includes(kind) ? null : (kind as PushKind));
 
 export interface NotifyOptions {
   /** Push switch the devices must have on. The notifications center records it either way. */
@@ -75,7 +79,7 @@ export async function notify(
   if (!people.length) return { sent: 0, failed: 0 };
   await recordNotifications(admin, householdId, people, opts.kind, build, opts.at);
 
-  const subs = await findSubscriptions(admin, householdId, opts.kind === "test" ? null : opts.kind, { onlyUsers: people });
+  const subs = await findSubscriptions(admin, householdId, switchFor(opts.kind), { onlyUsers: people });
   if (!subs.length) return { sent: 0, failed: 0 };
   if (opts.badge === false) return sendPush(admin, subs, build);
 

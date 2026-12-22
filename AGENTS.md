@@ -15,3 +15,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Releases
+
+People get a push and an inbox notification once per app version, not once per deploy. When a change is something people using the app would notice, bump `version` in `package.json` (and `package-lock.json`) and add its "what's new" line in Arabic and English to `src/lib/releases.ts` in the same pull request. Leave the version alone for small fixes: those only show the in-app "New version available" toast.

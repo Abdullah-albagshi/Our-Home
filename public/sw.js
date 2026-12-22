@@ -107,6 +107,8 @@ self.addEventListener("push", (event) => {
     const badge = data.badge > 0 ? self.navigator.setAppBadge(data.badge) : self.navigator.clearAppBadge();
     event.waitUntil(badge.catch(() => {}));
   }
+  // A new version is out: open it straight away instead of the saved pages of the old one.
+  if (data.fresh) event.waitUntil(caches.delete(PAGES));
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || "",
