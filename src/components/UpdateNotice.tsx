@@ -7,6 +7,8 @@ import i18n from "@/lib/i18n";
 const CURRENT_BUILD = process.env.NEXT_PUBLIC_BUILD_ID;
 const TOAST_ID = "app-update";
 const POLL_MS = 15 * 60_000;
+/** Sent by AppShell when a "new version" notification arrives while the app is open. */
+export const UPDATE_EVENT = "app-update-check";
 const MIN_GAP_MS = 30_000;
 
 async function latestBuild(): Promise<string | null> {
@@ -60,11 +62,17 @@ export function UpdateNotice() {
     void check();
     const onVisible = () => void check();
     document.addEventListener("visibilitychange", onVisible);
+    const onAnnounced = () => {
+      lastCheck = 0;
+      void check();
+    };
+    window.addEventListener(UPDATE_EVENT, onAnnounced);
     window.addEventListener("focus", onVisible);
     window.addEventListener("pageshow", onVisible);
     const timer = window.setInterval(onVisible, POLL_MS);
     return () => {
       document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener(UPDATE_EVENT, onAnnounced);
       window.removeEventListener("focus", onVisible);
       window.removeEventListener("pageshow", onVisible);
       window.clearInterval(timer);

@@ -11,6 +11,8 @@ export interface PushPayload {
   tag?: string;
   /** Number for the Home Screen app icon (the service worker sets it). */
   badge?: number;
+  /** Drop the service worker's saved pages, so the next open loads the new version. */
+  fresh?: boolean;
 }
 
 const list = (items: string[], locale: PushLocale) => {
@@ -149,6 +151,13 @@ export const messages = {
     body: about ? about.slice(0, 160) : l === "ar" ? "على الصورة اللي أرسلتها" : "On the photo you sent",
     url: "/chat",
     tag: "chat",
+  }),
+  newVersion: (l: PushLocale, version: string, notes: string): PushPayload => ({
+    title: l === "ar" ? `✨ إصدار جديد ${version}` : `✨ New version ${version}`,
+    body: notes,
+    url: "/notifications",
+    tag: "app-update",
+    fresh: true,
   }),
   test: (l: PushLocale): PushPayload => ({
     title: l === "ar" ? "🔔 الإشعارات تعمل" : "🔔 Notifications are on",
