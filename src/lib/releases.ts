@@ -11,6 +11,11 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "1.3.0",
+    ar: "تقويم المصاريف: شاهد فواتيرك واشتراكاتك ومصروف كل يوم في شهر واحد، وأضف نتفليكس وشاهد وغيرهما بضغطة.",
+    en: "Money calendar: see your bills, subscriptions and each day's spending on one month, and add Netflix, Shahid and others in a tap.",
+  },
+  {
     version: "1.2.0",
     ar: "مكالمات التنبيه: اضغط زر الهاتف في الدردشة ليرن جوال الطرف الآخر حتى يرد.",
     en: "Attention calls: tap the phone button in the chat to ring the other person until they answer.",

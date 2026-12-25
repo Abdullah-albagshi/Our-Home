@@ -32,7 +32,7 @@ const TABS = [
     href: "/more",
     key: "tabs.more",
     icon: LayoutGrid,
-    also: ["/warranties", "/bills", "/maintenance", "/budgets", "/history", "/search", "/settings", "/pantry", "/meals"],
+    also: ["/warranties", "/bills", "/calendar", "/maintenance", "/budgets", "/history", "/search", "/settings", "/pantry", "/meals"],
   },
 ] as const;
 

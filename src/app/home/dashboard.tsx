@@ -2,6 +2,7 @@
 
 import {
   CalendarClock,
+  CalendarDays,
   FileBadge,
   ChevronRight,
   PiggyBank,
@@ -203,6 +204,9 @@ export default function DashboardPage() {
         <Card>
           <CardHeader className="flex items-center justify-between font-semibold">
             {t("dashboard.comingUp")}
+            <Link href="/calendar" className="flex items-center gap-1 text-sm font-normal text-primary">
+              <CalendarDays className="size-4" /> {t("calendar.title")}
+            </Link>
           </CardHeader>
           <CardContent>
             {upcoming.length === 0 ? (
