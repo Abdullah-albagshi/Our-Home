@@ -28,7 +28,7 @@ Legend: **P1** build now, **P2** build next, **P3** later / needs an outside ser
 | 2.3 | Toasts and undo | "Deleted · Undo" after deletes; success toasts after saves |
 | 2.4 | Haptic-feel taps | Short vibration on Android plus press animations on buttons and checkboxes (iPhone web apps can't vibrate) |
 | 2.5 | Offline cache | Last loaded data is kept on the phone, so lists open instantly and work read-only without signal |
-| 2.6 | App guide | A step-by-step tour of the real screens after creating or joining a home, and any time from More |
+| 2.6 | App guide | Short tips on each screen the first time a new person opens it, and any time from More |
 | 2.7 | Friendlier empty states | Each empty page explains what it's for with one action button |
 
 ## Batch 3: Money (P1)

@@ -20,6 +20,7 @@ import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/AppShell";
 import { Avatar } from "@/components/Avatar";
 import { useMonthLabel } from "@/components/MonthStart";
+import { InstallCard } from "@/components/InstallCard";
 import { TodayCard } from "@/components/TodayCard";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -121,10 +122,11 @@ export default function DashboardPage() {
       />
 
       <div className="grid gap-4">
+        <InstallCard />
         <TodayCard />
 
         {/* This month */}
-        <Card data-guide="spending" className="overflow-hidden">
+        <Card className="overflow-hidden">
           <CardContent className="grid gap-4">
             <div className="flex items-start justify-between gap-3">
               <div>

@@ -16,10 +16,11 @@ export function listenForInstallPrompt() {
   window.addEventListener("appinstalled", () => useInstallPrompt.setState({ event: null }));
 }
 
-export async function promptInstall() {
+/** Shows the browser's install window. True when the person accepted. */
+export async function promptInstall(): Promise<boolean> {
   const { event } = useInstallPrompt.getState();
-  if (!event) return;
+  if (!event) return false;
   // A prompt can be shown only once.
   useInstallPrompt.setState({ event: null });
-  await event.prompt();
+  return (await event.prompt()).outcome === "accepted";
 }
