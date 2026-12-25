@@ -1,6 +1,6 @@
 # بيتنا · Our Home: system design
 
-This document explains how the app is built: the big picture, the database, the server pieces, and every feature with the screens, tables and code behind it. It reflects `main` as of 20/12/2026 (migrations up to `0110`, PRs up to #46).
+This document explains how the app is built: the big picture, the database, the server pieces, and every feature with the screens, tables and code behind it. It reflects `main` as of 25/12/2026 (version 1.2.0, migrations up to `0135`, PRs up to #55).
 
 **Contents**
 
@@ -129,14 +129,16 @@ sequenceDiagram
 
 - `create_household`, `join_household`, `regenerate_join_code` are Postgres functions (`0001`, `0020`).
 - A user belongs to exactly **one** household (`unique (user_id)` on `members`).
-- Screens: `HouseholdSetup.tsx`, `Onboarding.tsx`, `/join`, Settings → Home (`HomeSettings.tsx`), Account (`AccountSettings.tsx`, name + avatar photo).
+- **Home admins** (`members.role` is `admin` or `member`, migration `0121`). The creator is the admin. Admins can make others admins, remove someone from the home (`set_member_role`, `remove_member`) and make a new join code. A home always keeps at least one admin. Removing someone only ends their membership: their account and everything they added stay, and their push devices, Shortcuts keys and inbox for that home are cleared.
+- Screens: `HouseholdSetup.tsx`, `Onboarding.tsx`, `/join`, Settings → Home (`HomeSettings.tsx`), Account (`AccountSettings.tsx`, name + avatar photo). Settings → Home shows an Admin badge and a ⋯ menu per member for admins.
 
 ### Security model
 
 - Every household table has `household_id` and the same RLS policy: **you can read and write a row only if `is_member(household_id)`** is true for you.
+- **Personal to-dos**: a to-do or repeating to-do marked private (`is_private`) is only visible to the person who made it. This is enforced by RLS (`not is_private or created_by = auth.uid()`), not just hidden in the UI.
 - Some tables are **personal** instead: `push_subscriptions`, `api_tokens`, `notifications` (only your own rows), and `chat_reads`.
 - `reminder_log` has RLS with no policies, so only the server (service role) can touch it.
-- **Files**: one private bucket, `receipts`. Every file path starts with the household id (`<household_id>/...`), and storage policies check `is_member` on that first folder. Receipts, warranty/document files, avatars (`/avatars`), chat photos (`/chat`) and grocery photos all live there.
+- **Files**: one private bucket, `receipts`. Every file path starts with the household id (`<household_id>/...`), and storage policies check `is_member` on that first folder. Receipts, warranty/document files, avatars (`/avatars`), chat photos (`/chat`), the home's chat stickers (`/stickers`) and grocery photos all live there.
 - The **service role key** is only used on the server (API routes and cron). The browser uses the public anon key.
 - iPhone Shortcuts, Siri and Scriptable use a **personal key** (`api_tokens`). Only its SHA-256 hash is stored; the key is shown once in Settings and can be revoked.
 
@@ -161,9 +163,10 @@ flowchart TB
 2. The hook reads or writes Supabase directly; RLS filters to the household.
 3. The query cache is **persisted** to the phone, so the app shows the last data immediately on launch, then refreshes.
 4. **Live sync**: realtime channels listen for row changes on the household's tables. When the other person changes something, the matching queries refresh, so both phones stay in step within a second.
-5. After some actions the browser also calls `POST /api/push/notify` so the other person gets a push (e.g. "Abdullah added Milk").
+5. After some actions the browser also calls `POST /api/push/notify` so the other person gets a push (e.g. "Abdullah added Milk"). Grocery-added pushes are batched for 3 seconds and sent straight away when the app is hidden or closed, so iOS freezing the page can't swallow them (`src/lib/queries.ts`).
+6. **Saving feedback**: buttons have a `loading` state that blocks double taps, a small "Saving…" pill shows while any change is still on its way (`SavingIndicator.tsx`, `src/lib/pending.ts`), and new or changing grocery and to-do rows show a spinner.
 
-**Realtime is on for:** grocery_items, purchases, warranties, todos, pantry_items, meals, meal_plan, documents, chat_messages, chat_reads, recurring_todos, notifications (plus Supabase **presence** for "who is shopping now" and "who is typing" in chat; these use no table).
+**Realtime is on for:** grocery_items, purchases, warranties, todos, pantry_items, meals, meal_plan, documents, chat_messages, chat_reads, chat_stickers, recurring_todos, notifications (plus Supabase **presence** for "who is shopping now" and "who is typing" in chat; these use no table).
 
 ---
 
@@ -174,14 +177,15 @@ All in `src/app/api` (plus `src/app/share-target`). Each route checks who is cal
 | Route | Who calls it | Auth | What it does |
 | --- | --- | --- | --- |
 | `GET /api/cron/reminders` | Vercel Cron, daily 05:00 UTC | `Bearer CRON_SECRET` | Adds due recurring groceries and to-dos, then sends reminders (see below) |
-| `POST /api/push/notify` | The app after an action | Supabase access token | Pushes household events: grocery added, to-do assigned/done, shopping started, chat message, chat approval, test |
+| `POST /api/push/notify` | The app after an action | Supabase access token | Pushes household events: grocery added, to-do assigned/done, shopping started, chat message, chat approval, chat call (rings repeatedly, `src/lib/push/call.ts`), test |
 | `POST /api/scan/receipt` | Purchase dialog | Supabase access token | Sends the receipt image/PDF to Gemini (or Claude), returns store, date, total, line items |
 | `GET /api/prices` | Compare screen | none (public data) | Live search across supermarkets, or reads one Tamimi product link |
 | `POST /api/shortcut/purchase` | iPhone Wallet automation (Apple Pay) | personal key | Logs a purchase via `ingest_purchase` (duplicates ignored) |
 | `GET/POST /api/shortcut/grocery` | Siri, Scriptable widget | personal key | Lists the grocery list / adds items by voice |
-| `POST /api/shortcut/share` | Scriptable share-sheet script | personal key | Adds shared text/photos as groceries, a to-do or a document |
+| `POST /api/shortcut/share` | Scriptable share-sheet script | personal key | Adds shared text/photos as groceries, a to-do, a document or chat stickers |
 | `POST /share-target` | Android/desktop share sheet (fallback) | session | Receives shared text when the service worker isn't running |
-| `GET /api/version` | Open copies of the app | none | Returns the deploy id, so the app can offer "new version, reload" |
+| `GET /api/version` | Open copies of the app, release workflow | none | Returns the deploy id and app version, so the app can offer "new version, reload" |
+| `POST /api/version/announce` | GitHub workflow `announce-release.yml`, daily job as backup | none (fixed text, once per version) | Sends everyone a "what's new" push and inbox note when a new version goes live |
 
 ### The daily job (`/api/cron/reminders`)
 
@@ -199,14 +203,15 @@ flowchart TD
 
 - Each item has its own list of lead times (`remind_offsets`, e.g. 30, 7 and 1 days before). Overdue to-dos remind every morning.
 - `reminder_log` keys like `warranty:<id>:<end_date>:<days>` stop the same reminder going out twice.
-- To-dos go only to the assignee (or everyone when unassigned) and are grouped into one push per person.
+- To-dos go only to the assignee (or everyone when unassigned) and are grouped into one push per person. Private to-dos only ever remind their owner.
+- At the end, the job announces a new app version if the release workflow hasn't already.
 - Per-device switches decide which kinds a phone receives (`notify_groceries`, `notify_todos`, `notify_warranties`, `notify_home`, `notify_chat`).
 
 ---
 
 ## 6. Database
 
-Postgres on Supabase. 23 migration files in `supabase/migrations` build it in order (numbers were reserved in blocks per feature, so there are gaps).
+Postgres on Supabase. 27 migration files in `supabase/migrations` build it in order (numbers were reserved in blocks per feature, so there are gaps).
 
 ### 6.1 Relationship diagram
 
@@ -229,6 +234,7 @@ erDiagram
   households ||--o{ product_barcodes : has
   households ||--o{ chat_messages : has
   households ||--o{ chat_reads : has
+  households ||--o{ chat_stickers : has
   households ||--o{ push_subscriptions : has
   households ||--o{ api_tokens : has
   households ||--o{ notifications : has
@@ -254,6 +260,7 @@ erDiagram
     uuid user_id PK
     text display_name
     text avatar_path
+    text role
   }
   grocery_items {
     uuid id PK
@@ -291,12 +298,15 @@ erDiagram
     uuid assignee
     smallint priority
     bool done
+    bool is_private
   }
   chat_messages {
     uuid id PK
     uuid sender
     text body
     text image_path
+    text sticker
+    text call_status
     bool needs_approval
     text approval
   }
@@ -311,7 +321,7 @@ erDiagram
 | Table | Purpose | Key columns |
 | --- | --- | --- |
 | `households` | One home | `name`, `join_code` (6 letters, unique), `currency` (SAR) |
-| `members` | Who is in which home | `household_id`, `user_id` (one home per user), `display_name`, `avatar_path` |
+| `members` | Who is in which home | `household_id`, `user_id` (one home per user), `display_name`, `avatar_path`, `role` (admin/member) |
 
 **Groceries and shopping**
 
@@ -335,8 +345,8 @@ erDiagram
 
 | Table | Purpose | Key columns |
 | --- | --- | --- |
-| `todos` | To-dos | `title`, `notes`, `due_date`, `assignee` (null = anyone), `priority`, `done`/`done_by`/`done_at`, `remind_offsets` |
-| `recurring_todos` | Repeating chores | `title`, `assignee`, `priority`, `every_days`, `next_on`, `active` |
+| `todos` | To-dos | `title`, `notes`, `due_date`, `assignee` (null = anyone), `priority`, `done`/`done_by`/`done_at`, `is_private`, `remind_offsets` |
+| `recurring_todos` | Repeating chores | `title`, `assignee`, `priority`, `every_days`, `next_on`, `active`, `is_private` |
 | `warranties` | Warranties | `product`, `brand`, `serial_number`, `start_date`, `duration_months` (12/24/custom), `end_date` (always stored), `provider`, `purchase_id`, `remind_offsets` |
 | `documents` | IDs, passports, car papers, insurance, contracts | `title`, `kind`, `holder`, `number`, `issue_date`, `expiry_date`, `remind_offsets` |
 | `maintenance_tasks` | Home upkeep (AC filter, car service) | `title`, `area`, `every_count` + `every_unit` (day/week/month/year), `last_done`, `next_due`, `remind_offsets` |
@@ -348,7 +358,8 @@ erDiagram
 
 | Table | Purpose | Key columns |
 | --- | --- | --- |
-| `chat_messages` | Household chat | `sender`, `body`, `image_path`, `grocery_id`/`todo_id` + `ref_label` (linked item), `needs_approval` + `approval` (approved/rejected), `edited_at`, `deleted_at` |
+| `chat_messages` | Household chat | `sender`, `body`, `image_path`, `grocery_id`/`todo_id` + `ref_label` (linked item), `needs_approval` + `approval` (approved/rejected), `sticker` (built-in `b:<id>` or a file path), `call_status` (ringing/answered/declined/missed), `edited_at`, `deleted_at` |
+| `chat_stickers` | The home's own sticker pack, shared by everyone | `image_path` (`<household>/stickers/...`), `created_by` |
 | `chat_reads` | Where each person stopped reading | `household_id`, `user_id`, `last_read_at` |
 | `notifications` | Personal inbox (bell) | `user_id`, `kind`, `title_ar/en`, `body_ar/en`, `url`, `read_at` |
 | `push_subscriptions` | Each phone that allowed notifications | `endpoint`, keys, `locale`, `notify_*` switches |
@@ -360,7 +371,8 @@ erDiagram
 | Function | Called by | Does |
 | --- | --- | --- |
 | `is_member(h)` | every RLS policy | True when the signed-in user belongs to home `h` |
-| `create_household`, `join_household`, `regenerate_join_code` | setup screens, Settings | Make / join a home, new join code |
+| `create_household`, `join_household`, `regenerate_join_code` | setup screens, Settings | Make / join a home (the creator becomes admin), new join code (admins only) |
+| `is_admin(h)`, `set_member_role(user, role)`, `remove_member(user)` | Settings → Home | Admin checks, make admin/member (never the last admin), remove someone from the home |
 | `save_push_subscription(...)` | Notification settings | Saves this phone's push address under the user's home |
 | `parse_amount(text)` | `ingest_purchase` | Reads amounts like "٢٣٫٥٠ ر.س" or "1,234.50" |
 | `merchant_category(text)` | `ingest_purchase` | Guesses the category from the merchant (Panda → Groceries, Jarir → Electronics, Albaik → Food, Aldrees → Fuel, Nahdi → Pharmacy) |
@@ -369,9 +381,11 @@ erDiagram
 | `shortcut_add_groceries`, `shortcut_list_groceries` | `/api/shortcut/grocery` | Siri and widget list access |
 | `shortcut_add_todo`, `shortcut_add_document` | `/api/shortcut/share` | Share-sheet inbox |
 | `restock_household_groceries(h)` (+ `restock_recurring_groceries()`, `restock_all_recurring_groceries()`) | app on open, daily job | Puts due recurring items on the list unless already there, moves `next_on` forward |
-| `restock_household_todos(h)` (+ `restock_recurring_todos()`, `restock_all_recurring_todos()`) | app on open, daily job | Same for repeating chores |
+| `restock_household_todos(h)` (+ `restock_recurring_todos()`, `restock_all_recurring_todos()`) | app on open, daily job | Same for repeating chores, keeping private ones private |
 | `answer_chat_approval(message, verdict)` | Chat approval card | The *other* person approves or rejects "is this the right one?" |
 | `edit_chat_message`, `delete_chat_message` | Chat | Only the sender can edit or delete for everyone |
+| `end_chat_call(message, result)` | Chat calls | Ends a ringing call: the caller can only hang up, the other person answers or says "later", the first answer wins, and after 60 s it counts as missed |
+| `shortcut_add_stickers(token, paths)` | `/api/shortcut/share` | Adds stickers from the iPhone share sheet |
 | trigger `chat_reads_clear_notifications` | reading the chat | Marks chat notifications in the inbox as read |
 | trigger `notifications_chat_already_read` | new inbox row | Saves a chat notification as read if the chat was already open |
 
@@ -402,6 +416,10 @@ erDiagram
 | `0100_pantry_from_groceries` | pantry ↔ grocery link |
 | `0105_recurring_todos` | recurring_todos + restock |
 | `0110_notifications` | notifications inbox + chat read triggers |
+| `0120_private_todos` | `is_private` on to-dos and repeating to-dos, owner-only RLS |
+| `0121_household_admin` | `members.role`, admin functions, admin-only join codes |
+| `0130_chat_stickers` | chat stickers: `chat_messages.sticker`, `chat_stickers` table |
+| `0135_chat_calls` | chat attention calls: `call_status`, `end_chat_call` |
 
 ---
 
@@ -416,7 +434,7 @@ Bottom tabs: **Home · Groceries · To-dos · Purchases · More** (`src/componen
 
 ### Groceries (`/groceries`)
 - Shared list, live on both phones. Each row: name (Arabic or English), quantity stepper, note, **priority** (urgent first), **price**, **brand**, **photo** (`GroceryRow.tsx`, `Priority.tsx`, `QtyStepper.tsx`).
-- ⋯ menu to edit, swipe to delete. Long names are cut with "…".
+- ⋯ menu to edit, swipe to delete. Long names are cut with "…". Each row shows who added it and when ("Added by Sara · Today, 8:04 PM"); a new item shows as a dashed "Adding…" row until it's saved.
 - **Common items catalog**: ~300 Saudi grocery items in 19 categories, Arabic + English names, aliases (ماي/موية → water), emoji pictures, typical SAR price (`src/lib/grocery-catalog.ts`, `catalog-emoji.ts`, `CommonItemsSheet.tsx`, `GrocerySuggestions.tsx`).
 - Ticking an item asks for the price; **Clear bought items** archives them. If prices were entered, **Finish shopping** saves the trip as one Groceries purchase so it counts toward the budget (`FinishShoppingDialog.tsx`). Unpriced items get the catalog price as an estimate.
 - Ticked **catalog foods go to the pantry** with an estimated expiry (milk ~7 days, rice months...); unticking removes them again (`src/lib/kitchen.ts`, `pantry_items.grocery_item_id`).
@@ -437,6 +455,7 @@ Bottom tabs: **Home · Groceries · To-dos · Purchases · More** (`src/componen
 
 ### To-dos (`/todos`)
 - Title, notes, **assignee** (anyone or a person), **due date**, **priority**, reminder times. Sorted by priority, then due date (`src/lib/todos.ts`, `todo-sort.ts`).
+- **Who can see it**: Household or **Only me** (`TodoVisibility.tsx`). Personal to-dos have a lock, their own tab, stay out of the chat picker and send no pushes to others.
 - Pushes when a to-do is assigned to you or someone finishes one.
 - **Repeating to-dos** (`/todos/repeating`, `recurring_todos`) and a catalog of **55 common household chores** like watering plants or cleaning the AC filter (`src/lib/task-catalog.ts`, `CommonTasksSheet.tsx`).
 
@@ -473,6 +492,8 @@ Bottom tabs: **Home · Groceries · To-dos · Purchases · More** (`src/componen
 ### Household chat (`/chat`)
 - Live chat with photos, "is typing", read state, edit, delete for everyone / for me, copy (`src/lib/chat.ts`).
 - **Approval cards**: send a grocery item or photo asking "Is this the right one?"; the other person taps approve or reject (`answer_chat_approval`).
+- **Stickers** like WhatsApp: a tray with Recent and **Home stickers**, one pack shared by the whole home. Add them from photos (WebP stays animated, others become 512px PNG with transparency), a WhatsApp chat export .zip, paste, "Save as sticker" on a chat photo, or the iPhone share sheet (`src/app/chat/stickers.tsx`, `src/lib/stickers.ts`, `sticker-packs.ts`).
+- **Attention calls**: a phone button rings the other person (no voice or video). With the app open, a full-screen ring with sound on any page (`CallLayer.tsx`, `src/lib/ringtone.ts`, `src/lib/calls.ts`); with it closed, the notification repeats every 5 seconds for up to 40 seconds, then "Missed call". Each call stays in the chat as answered, later or missed.
 - Unread count on the chat button and in the app icon badge; push to the other person.
 
 ### Search (`/search`)
@@ -486,7 +507,7 @@ Bottom tabs: **Home · Groceries · To-dos · Purchases · More** (`src/componen
 - "Hey Siri, add milk" through a Shortcut calling `/api/shortcut/grocery`; a Scriptable widget shows the list on the Home Screen (iOS doesn't allow native widgets for web apps) (`SiriWidgetSettings.tsx`).
 
 ### Settings (`/settings`)
-- Account (name, avatar, password), Home (name, join code, members), language, theme + theme editor, notifications per device, Apple Pay key, Siri/widget, share setup, stay signed in. App version shown in More.
+- Account (name, avatar, password), Home (name, join code, members, admins), language, theme + theme editor, notifications per device, Apple Pay key, Siri/widget, share setup, stay signed in. App version shown in More.
 
 ---
 
@@ -504,6 +525,7 @@ flowchart LR
 - **Push** works on Android and on iPhone when the app is added to the Home Screen (iOS 16.4+). Texts come in the phone's language (`src/lib/push/messages.ts`).
 - **App icon badge** = everything needing attention + unread chat, sent with each push and updated in the app (`src/lib/push/badge.ts`, `src/lib/badge-count.ts`, `src/lib/app-badge.ts`, `use-reminder-badge.ts`).
 - **Reminder times** per item: pick several lead times (on the day, 1, 3, 7, 30 days before...) (`RemindPicker.tsx`, `src/lib/reminders.ts`).
+- **New version notes**: when the version in `package.json` changes, everyone gets one "what's new" push in their language (`src/lib/releases.ts`, `src/lib/push/release.ts`, logged in `reminder_log` so it's sent once).
 - **Inbox**: every push is also saved as a notification you can read later; reading the chat clears chat notifications automatically (triggers in `0110`).
 
 ---
@@ -518,7 +540,7 @@ flowchart LR
   - receives **push** and **notification clicks** (opens the right screen);
   - keeps **shared files** in a `share-inbox` cache and opens `/share`.
 - **Fast launch**: the saved query cache and saved session mean the app shows data right away instead of a loading shimmer; a launch screen covers the first paint.
-- **Update alert**: the app polls `/api/version`; when a new deploy is live it offers to reload (`UpdateNotice.tsx`).
+- **Update alert**: the app polls `/api/version`; when a new deploy is live it offers to reload (`UpdateNotice.tsx`). A release push also clears the saved pages so the next open loads the new version.
 
 ---
 
@@ -566,6 +588,8 @@ flowchart LR
   MIG["new file in supabase/migrations"] --> PUSHDB["npx supabase db push --remote<br/>(from the developer PC)"] --> DB[(Supabase)]
 ```
 
+When a merge changes the version in `package.json`, the GitHub workflow `.github/workflows/announce-release.yml` waits for that version to be live and calls `/api/version/announce`.
+
 Database changes are not applied by Vercel: each new migration is pushed with the Supabase CLI.
 
-**Tests**: `npm test` runs Vitest over the pure rules in `src/lib` (warranty dates, reminders, badge count, Today card, schedules, priority, search, share parsing, CSV, receipt schema, price matching, report, history, theme colours, and more).
+**Tests**: `npm test` runs Vitest over the pure rules in `src/lib` (warranty dates, reminders, badge count, Today card, schedules, priority, search, share parsing, CSV, receipt schema, price matching, report, history, theme colours, stickers, chat calls, release notes, and more).
