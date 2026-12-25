@@ -469,6 +469,11 @@ Bottom tabs: **Home · Groceries · To-dos · Purchases · More** (`src/componen
 ### Budgets (`/budgets`) and Bills (`/bills`)
 - A monthly budget for the whole home and/or per category, compared with this month's purchases.
 - Bills and subscriptions with a cycle, next due date and reminders; marking one paid moves it to the next cycle and can log it as a purchase.
+- Known subscriptions and home bills get their logo, emoji or first letter (`src/lib/brands.ts`, `brand-paths.ts`, `BrandTile.tsx`) and are quick picks in the new-bill dialog (`BillDialogs.tsx`).
+
+### Money calendar (`/calendar`)
+- One month view of bills due, bills paid and daily spending. Days are tinted by how much was spent; tap a day for its details, swipe or use the arrows to change month. `?day=YYYY-MM-DD` opens a day.
+- Nothing extra is stored: future bill dates are worked out from `next_due` and `cycle`, and paid ones come from purchases with source `bill` (`src/lib/money-calendar.ts`). Unpaid bills from earlier months are carried into the current month's total.
 
 ### Monthly report (`/report`)
 - Spending by category for a month, against last month (percent change) and budgets (`src/lib/report.ts`).

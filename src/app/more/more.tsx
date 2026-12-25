@@ -3,6 +3,7 @@
 import {
   BookOpen,
   CalendarClock,
+  CalendarDays,
   ChevronRight,
   ChartPie,
   CookingPot,
@@ -46,6 +47,7 @@ const SECTIONS: { key: string; guide: string; items: Item[] }[] = [
     key: "moreMenu.money",
     guide: "more-money",
     items: [
+      { href: "/calendar", icon: CalendarDays, key: "calendar.title" },
       { href: "/report", icon: ChartPie, key: "report.title" },
       { href: "/budgets", icon: PiggyBank, key: "budgets.title" },
       { href: "/bills", icon: CalendarClock, key: "bills.title" },

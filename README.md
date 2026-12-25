@@ -55,6 +55,7 @@ Screenshots use demo data (`scripts/landing-shots.mjs`).
 - Purchases with amount, store, category, notes and any number of receipt photos or PDFs.
 - Receipt scanning that reads the store, total and line items (Gemini, or Claude as a fallback), plus barcode scanning.
 - Apple Pay auto-logging through an iPhone Shortcuts automation, with automatic category by merchant.
+- Money calendar: bills, subscriptions (with their logos) and daily spending on one month view.
 - Monthly budget, bills and subscriptions, and a monthly report by category against last month.
 - Amounts in SAR using the new Saudi riyal sign.
 
