@@ -115,15 +115,15 @@ Everything belongs to a **household**. One person creates it, the others join wi
 
 ```mermaid
 sequenceDiagram
-  participant A as Abdullah
-  participant W as Wife
+  participant A as First person
+  participant W as Second person
   participant DB as Supabase
   A->>DB: sign up / Google
-  A->>DB: create_household("بيتنا", "Abdullah")
-  DB-->>A: household + join code (e.g. 7KQ2MX)
+  A->>DB: create_household("home name", "display name")
+  DB-->>A: household + 6-letter join code
   A-->>W: shares the code (Settings shows it; /join link)
   W->>DB: sign up / Google
-  W->>DB: join_household("7KQ2MX", "name")
+  W->>DB: join_household(code, "display name")
   DB-->>W: same household, same data
 ```
 
@@ -163,10 +163,10 @@ flowchart TB
 2. The hook reads or writes Supabase directly; RLS filters to the household.
 3. The query cache is **persisted** to the phone, so the app shows the last data immediately on launch, then refreshes.
 4. **Live sync**: realtime channels listen for row changes on the household's tables. When the other person changes something, the matching queries refresh, so both phones stay in step within a second.
-5. After some actions the browser also calls `POST /api/push/notify` so the other person gets a push (e.g. "Abdullah added Milk"). Grocery-added pushes are batched for 3 seconds and sent straight away when the app is hidden or closed, so iOS freezing the page can't swallow them (`src/lib/queries.ts`).
+5. After some actions the browser also calls `POST /api/push/notify` so the other person gets a push (e.g. "Sara added Milk"). Grocery-added pushes are batched for 3 seconds and sent straight away when the app is hidden or closed, so iOS freezing the page can't swallow them (`src/lib/queries.ts`).
 6. **Saving feedback**: buttons have a `loading` state that blocks double taps, a small "Saving…" pill shows while any change is still on its way (`SavingIndicator.tsx`, `src/lib/pending.ts`), and new or changing grocery and to-do rows show a spinner.
 
-**Realtime is on for:** grocery_items, purchases, warranties, todos, pantry_items, meals, meal_plan, documents, chat_messages, chat_reads, chat_stickers, recurring_todos, notifications (plus Supabase **presence** for "who is shopping now" and "who is typing" in chat; these use no table).
+**Realtime is on for:** members, grocery_items, purchases, warranties, todos, budgets, bills, maintenance_tasks, recurring_groceries, pantry_items, meals, meal_plan, documents, chat_messages, chat_reads, chat_stickers, recurring_todos, notifications (plus Supabase **presence** for "who is shopping now" and "who is typing" in chat; these use no table).
 
 ---
 
@@ -211,7 +211,7 @@ flowchart TD
 
 ## 6. Database
 
-Postgres on Supabase. 27 migration files in `supabase/migrations` build it in order (numbers were reserved in blocks per feature, so there are gaps).
+Postgres on Supabase: 25 tables, built by 27 migration files in `supabase/migrations` build it in order (numbers were reserved in blocks per feature, so there are gaps).
 
 ### 6.1 Relationship diagram
 
@@ -534,7 +534,7 @@ flowchart LR
 
 - `src/app/manifest.ts` describes the app (name بيتنا, icons, share target); `public/` holds icons and **splash images** for every iPhone size.
 - **Service worker** (`public/sw.js`):
-  - pages: network first, cached copy if offline;
+  - pages: served from the saved copy at once and refreshed in the background for next time (network when nothing is saved yet);
   - static files: cache first;
   - API and Supabase data: always network (data caching is done by TanStack Query);
   - receives **push** and **notification clicks** (opens the right screen);
@@ -557,7 +557,7 @@ flowchart LR
 | --- | --- | --- |
 | Supabase | Auth, database, storage, realtime | Free tier, project linked from the developer PC for migrations |
 | Vercel | Hosting, API routes, daily cron | Free tier; API routes time out at 60 s |
-| Google OAuth | Google sign-in | Google Cloud project "Home App", published |
+| Google OAuth | Google sign-in | Google Cloud OAuth client, published to all users |
 | Google Gemini | Receipt reading | `GEMINI_API_KEY`, free tier, fallback model when busy |
 | Anthropic Claude | Receipt reading fallback | `ANTHROPIC_API_KEY`, used only when no Gemini key |
 | Open Food Facts | Barcode → product name | Called from the browser |
@@ -584,7 +584,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  BR["feature branch"] --> PR["Pull request<br/>Vercel preview deploy"] --> M["squash-merge to main"] --> PROD["Vercel production<br/>home-app-orcin.vercel.app"]
+  BR["feature branch"] --> PR["Pull request<br/>Vercel preview deploy"] --> M["squash-merge to main"] --> PROD["Vercel production"]
   MIG["new file in supabase/migrations"] --> PUSHDB["npx supabase db push --remote<br/>(from the developer PC)"] --> DB[(Supabase)]
 ```
 
