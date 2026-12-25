@@ -131,7 +131,7 @@ export function FinishShoppingDialog({ items, onClose }: { items: GroceryItem[];
             <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>
               {t("common.cancel")}
             </Button>
-            <Button type="submit" disabled={busy || (addToPurchases && (value == null || value <= 0))}>
+            <Button type="submit" disabled={addToPurchases && (value == null || value <= 0)} loading={busy}>
               {addToPurchases ? t("finish.saveAndClear") : t("grocery.clearChecked")}
             </Button>
           </DialogFooter>

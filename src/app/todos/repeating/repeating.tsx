@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Repeat, Trash2 } from "lucide-react";
+import { Lock, Plus, Repeat, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/AppShell";
@@ -10,11 +10,13 @@ import { PriorityPicker, PriorityTag } from "@/components/Priority";
 import { RepeatPicker, repeatLabel } from "@/components/RepeatPicker";
 import { EmptyState, ErrorState, LoadingState } from "@/components/States";
 import { Switch } from "@/components/Switch";
+import { TodoVisibility } from "@/components/TodoVisibility";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useUserId } from "@/lib/auth";
 import { todayISO } from "@/lib/dates";
 import { useFormat } from "@/lib/format";
 import type { RecurringTodo } from "@/lib/home-types";
@@ -35,6 +37,9 @@ function RepeatingTaskDialog({ item, onClose }: { item: RecurringTodo | null; on
   const [next, setNext] = useState(item?.next_on ?? todayISO());
   const [priority, setPriority] = useState<Priority>(item?.priority ?? 1);
   const [assignee, setAssignee] = useState(item?.assignee ?? "anyone");
+  const userId = useUserId();
+  const canChangePrivacy = !item || item.created_by === userId;
+  const [isPrivate, setIsPrivate] = useState(item?.is_private ?? false);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -46,7 +51,8 @@ function RepeatingTaskDialog({ item, onClose }: { item: RecurringTodo | null; on
         every_days: every,
         next_on: next,
         priority,
-        assignee: assignee === "anyone" ? null : assignee,
+        assignee: isPrivate || assignee === "anyone" ? null : assignee,
+        is_private: isPrivate,
         active: item?.active ?? true,
       },
       {
@@ -85,18 +91,21 @@ function RepeatingTaskDialog({ item, onClose }: { item: RecurringTodo | null; on
           <Field label={t("taskRepeat.nextLabel")} htmlFor="rt-next">
             <Input id="rt-next" type="date" value={next} onChange={(e) => setNext(e.target.value)} />
           </Field>
-          <Field label={t("todo.assignee")}>
-            <Tabs value={assignee} onValueChange={setAssignee}>
-              <TabsList className="h-auto w-full flex-wrap">
-                <TabsTrigger value="anyone">{t("todo.anyone")}</TabsTrigger>
-                {members.data?.map((m) => (
-                  <TabsTrigger key={m.user_id} value={m.user_id} dir="auto">
-                    {m.display_name}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </Tabs>
-          </Field>
+          {canChangePrivacy && <TodoVisibility isPrivate={isPrivate} onChange={setIsPrivate} />}
+          {!isPrivate && (
+            <Field label={t("todo.assignee")}>
+              <Tabs value={assignee} onValueChange={setAssignee}>
+                <TabsList className="h-auto w-full flex-wrap">
+                  <TabsTrigger value="anyone">{t("todo.anyone")}</TabsTrigger>
+                  {members.data?.map((m) => (
+                    <TabsTrigger key={m.user_id} value={m.user_id} dir="auto">
+                      {m.display_name}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
+            </Field>
+          )}
           <Field label={t("priority.label")}>
             <PriorityPicker value={priority} onChange={setPriority} />
           </Field>
@@ -104,7 +113,7 @@ function RepeatingTaskDialog({ item, onClose }: { item: RecurringTodo | null; on
             <Button type="button" variant="ghost" onClick={onClose}>
               {t("common.cancel")}
             </Button>
-            <Button type="submit" disabled={!title.trim() || !every || !next || save.isPending}>
+            <Button type="submit" disabled={!title.trim() || !every || !next} loading={save.isPending}>
               {t("common.save")}
             </Button>
           </DialogFooter>
@@ -169,11 +178,18 @@ export default function RepeatingTasksPage() {
                       {repeatLabel(t, r.every_days)}
                       {" · "}
                       {r.active ? t("recurring.nextOn", { date: fmt.date(r.next_on) }) : t("recurring.paused")}
-                      {who && (
+                      {r.is_private ? (
                         <>
                           {" · "}
-                          <bdi>{who}</bdi>
+                          <Lock className="inline size-3.5 align-[-2px]" /> {t("todo.onlyMe")}
                         </>
+                      ) : (
+                        who && (
+                          <>
+                            {" · "}
+                            <bdi>{who}</bdi>
+                          </>
+                        )
                       )}
                     </p>
                     {r.priority !== 1 && <PriorityTag priority={r.priority} className="mt-1" />}

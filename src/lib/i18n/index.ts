@@ -48,6 +48,7 @@ export const RIYAL = "\u20C1";
 /** Locale-aware formatting. Latin digits in both languages keep prices easy to compare. */
 export function formatters(locale: AppLocale) {
   const tag = locale === "ar" ? "ar-SA-u-nu-latn-ca-gregory" : "en-SA";
+  const clock = new Intl.DateTimeFormat(tag, { hour: "numeric", minute: "2-digit" });
   return {
     money: (n: number, currency = "SAR") => {
       if (currency !== "SAR") {
@@ -65,6 +66,18 @@ export function formatters(locale: AppLocale) {
       const d = typeof value === "string" ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? value + "T00:00:00" : value) : value;
       const weekday = new Intl.DateTimeFormat(tag, { weekday: "long" }).format(d);
       return `${weekday}${locale === "ar" ? "، " : ", "}${formatDMY(d)}`;
+    },
+    /** When something was added: "Today, 8:05 PM", "Yesterday, 8:05 PM" or "19/12/2026, 8:05 PM". */
+    when: (value: string | Date) => {
+      const d = new Date(value);
+      const time = clock.format(d);
+      const t = i18n.getFixedT(locale);
+      const day = formatDMY(d);
+      const now = new Date();
+      const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+      if (day === formatDMY(now)) return t("when.today", { time });
+      if (day === formatDMY(yesterday)) return t("when.yesterday", { time });
+      return t("when.on", { date: day, time });
     },
   };
 }

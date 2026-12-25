@@ -11,9 +11,9 @@ import { addGroceriesWithKey, anonClient, bearer, fail, hasArabic, keyError, typ
  *   POST /api/shortcut/share
  *   Authorization: Bearer <personal key from Settings>
  *   {
- *     "kind": "grocery" | "todo" | "document" | "auto",
+ *     "kind": "grocery" | "todo" | "document" | "sticker" | "auto",
  *     "title": "…", "text": "a WhatsApp message", "url": "https://…",
- *     "files": [{ "data": "<base64>", "name": "photo.jpg", "type": "image/jpeg" }]   // documents
+ *     "files": [{ "data": "<base64>", "name": "photo.jpg", "type": "image/jpeg" }]   // documents, stickers
  *   }
  *   → { ok, kind, message: "Added milk and eggs" }
  */
@@ -33,6 +33,10 @@ interface SharedFile {
   type?: string;
 }
 
+const STICKER_TYPES = /^image\/(png|webp|jpeg|gif)$/;
+const MAX_STICKERS = 30;
+const MAX_STICKER_BYTES = 2 * 1024 * 1024;
+
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
 export async function POST(request: Request) {
@@ -51,11 +55,14 @@ export async function POST(request: Request) {
   const title = str(body.title).slice(0, 500);
   const text = str(body.text).slice(0, 8000);
   const url = str(body.url).slice(0, 2000);
-  const files = (Array.isArray(body.files) ? body.files : [])
-    .filter((f): f is SharedFile => !!f && typeof f === "object" && typeof (f as SharedFile).data === "string")
-    .slice(0, MAX_FILES);
+  const allFiles = (Array.isArray(body.files) ? body.files : []).filter(
+    (f): f is SharedFile => !!f && typeof f === "object" && typeof (f as SharedFile).data === "string",
+  );
+  const files = allFiles.slice(0, MAX_FILES);
   const lang: Lang = body.lang === "en" || body.lang === "ar" ? body.lang : hasArabic(title + text) ? "ar" : "en";
   const ar = lang === "ar";
+
+  if (body.kind === "sticker") return addStickers(supabase, token, allFiles.slice(0, MAX_STICKERS), ar);
   const kind: ShareKind =
     body.kind === "grocery" || body.kind === "todo" || body.kind === "document"
       ? body.kind
@@ -139,4 +146,47 @@ export async function POST(request: Request) {
     ? `حفظت المستند: ${doc.title}${doc.files ? ` (${doc.files} ${doc.files > 1 ? "ملفات" : "ملف"})` : ""}. حدد نوعه وتاريخ انتهائه من التطبيق.`
     : `Saved the document: ${doc.title}${doc.files ? ` (${doc.files} file${doc.files > 1 ? "s" : ""})` : ""}. Set its type and expiry in the app.`;
   return Response.json({ ok: true, kind, id: doc.id, message }, { status: 201 });
+}
+
+/** Shared pictures become the household's chat stickers (receipts/<household>/stickers/). */
+async function addStickers(supabase: NonNullable<ReturnType<typeof anonClient>>, token: string, files: SharedFile[], ar: boolean) {
+  if (!files.length) return fail(422, ar ? "ما فيه صورة أسويها ملصق." : "There's no picture to make a sticker from.");
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return fail(500, "SUPABASE_SERVICE_ROLE_KEY is not set, so files can't be saved.");
+  const decoded: { bytes: Buffer; type: string }[] = [];
+  for (const f of files) {
+    const type = str(f.type) || "image/png";
+    if (!STICKER_TYPES.test(type)) return fail(415, ar ? "الملصق لازم يكون صورة PNG أو WebP." : "A sticker must be a PNG or WebP picture.");
+    const bytes = Buffer.from(f.data.replace(/^data:[^,]*,/, ""), "base64");
+    if (!bytes.length) continue;
+    if (bytes.length > MAX_STICKER_BYTES) return fail(413, ar ? "الملصق كبير، الحد ٢ ميجا." : "That sticker is too big (2 MB max).");
+    decoded.push({ bytes, type });
+  }
+  if (!decoded.length) return fail(422, ar ? "ما فيه صورة أسويها ملصق." : "There's no picture to make a sticker from.");
+
+  const { data: householdId, error } = await supabase.rpc("shortcut_household", { p_token: token });
+  if (error) return keyError(error.code, error.message);
+  const storage = adminClient().storage.from(RECEIPTS_BUCKET);
+  const paths: string[] = [];
+  for (const f of decoded) {
+    const ext = f.type.split("/")[1].replace("jpeg", "jpg");
+    const path = `${householdId}/stickers/${crypto.randomUUID()}.${ext}`;
+    const up = await storage.upload(path, f.bytes, { contentType: f.type });
+    if (up.error) {
+      if (paths.length) await storage.remove(paths);
+      return fail(500, up.error.message);
+    }
+    paths.push(path);
+  }
+  const added = await supabase.rpc("shortcut_add_stickers", { p_token: token, p_paths: paths });
+  if (added.error) {
+    await storage.remove(paths);
+    return keyError(added.error.code, added.error.message);
+  }
+  const n = paths.length;
+  const message = ar
+    ? n === 1
+      ? "أضفت الملصق لملصقاتكم ⭐ تلقاه في المحادثة ← الملصقات ← ملصقات البيت."
+      : `أضفت ${n} ملصقات ⭐ تلقاها في المحادثة ← الملصقات ← ملصقات البيت.`
+    : `Added ${n === 1 ? "the sticker" : `${n} stickers`} ⭐ Find ${n === 1 ? "it" : "them"} in Chat → Stickers → Home stickers.`;
+  return Response.json({ ok: true, kind: "sticker", added: n, message }, { status: 201 });
 }

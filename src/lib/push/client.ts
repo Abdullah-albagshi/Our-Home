@@ -94,6 +94,7 @@ export type PushEvent =
   | { event: "shopping_started" }
   | { event: "chat_message"; messageId: string }
   | { event: "chat_approval"; messageId: string }
+  | { event: "chat_call"; messageId: string }
   | { event: "test" };
 
 /** Asks the server to notify the household. Never throws, except for "test". */

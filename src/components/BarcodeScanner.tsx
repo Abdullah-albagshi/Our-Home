@@ -219,7 +219,7 @@ export function BarcodeScanner({ className }: { className?: string }) {
                 <Button type="button" variant="outline" onClick={reset}>
                   <RotateCcw /> {t("scan.again")}
                 </Button>
-                <Button type="submit" className="flex-1" disabled={!name.trim() || add.isPending}>
+                <Button type="submit" className="flex-1" disabled={!name.trim()} loading={add.isPending}>
                   <Plus /> {t("scan.addToList")}
                 </Button>
               </div>

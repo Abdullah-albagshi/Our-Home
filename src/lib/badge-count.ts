@@ -1,7 +1,7 @@
 /**
  * What the "reminders" part of the app icon badge counts, for one person: everything
  * that needs attention now.
- * - to-dos due today or overdue (theirs or for anyone)
+ * - to-dos due today or overdue (theirs or for anyone; personal ones only for their owner)
  * - bills and home upkeep due today or overdue
  * - warranties ending in the next 7 days
  * - documents expiring in the next 7 days, or expired in the last 30
@@ -13,7 +13,7 @@
 export const BADGE_WINDOW = { warranties: 7, documentsAhead: 7, documentsBehind: 30, pantry: 2 } as const;
 
 export interface BadgeInputs {
-  todos: { done: boolean; due_date: string | null; assignee: string | null }[];
+  todos: ({ done: boolean; due_date: string | null } & TodoOwner)[];
   bills: { active: boolean; next_due: string }[];
   maintenance: { next_due: string }[];
   warranties?: { end_date: string }[];
@@ -22,12 +22,24 @@ export interface BadgeInputs {
   groceries?: { checked: boolean; priority: number; archived_at?: string | null }[];
 }
 
+export interface TodoOwner {
+  assignee: string | null;
+  is_private?: boolean;
+  created_by?: string | null;
+}
+
+/** A personal to-do is only its owner's; a shared one is theirs if it's assigned to them or to anyone. */
+export function isTodoFor(t: TodoOwner, userId: string | null): boolean {
+  if (t.is_private) return !!userId && t.created_by === userId;
+  return !t.assignee || t.assignee === userId;
+}
+
 export const dayDiff = (today: string, date: string) => Math.round((Date.parse(date) - Date.parse(today)) / 86_400_000);
 
 /** One rule per kind of thing, shared with the Today card so it lists exactly what the badge counts. */
 export const needsAttention = {
   todo: (t: BadgeInputs["todos"][number], userId: string | null, today: string) =>
-    !t.done && !!t.due_date && t.due_date <= today && (!t.assignee || t.assignee === userId),
+    !t.done && !!t.due_date && t.due_date <= today && isTodoFor(t, userId),
   bill: (b: BadgeInputs["bills"][number], today: string) => b.active && b.next_due <= today,
   upkeep: (m: BadgeInputs["maintenance"][number], today: string) => m.next_due <= today,
   warranty: (w: { end_date: string }, today: string) => {

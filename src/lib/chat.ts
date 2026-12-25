@@ -9,6 +9,7 @@ import { notifyHousehold } from "./push/client";
 import { useHousehold } from "./queries";
 import { db, RECEIPTS_BUCKET, supabase } from "./supabase";
 import { countUnread, type ChatMessage, type ChatRead } from "./chat-types";
+import { SILENT } from "./pending";
 
 export { countUnread, type ChatMessage, type ChatRead };
 
@@ -97,7 +98,7 @@ export const useChatLive = create<LiveState>((set) => ({
   sendTyping: () => {},
 }));
 
-function upsertMessage(client: QueryClient, householdId: string, msg: ChatMessage) {
+export function upsertMessage(client: QueryClient, householdId: string, msg: ChatMessage) {
   client.setQueryData<ChatMessage[]>(chatKeys.messages(householdId), (old) => {
     if (!old) return old;
     const i = old.findIndex((m) => m.id === msg.id);
@@ -253,6 +254,8 @@ export interface ChatDraft {
   image: File | null;
   ref: { kind: "grocery" | "todo"; id: string; label: string } | null;
   needsApproval: boolean;
+  /** Sends a sticker on its own (no text, photo or link). */
+  sticker?: string | null;
 }
 
 // Drafts of messages that are sending or failed, so a failed one can be retried.
@@ -265,6 +268,7 @@ export function useSendChat() {
   const key = chatKeys.messages(household.id);
 
   const send = useMutation({
+    meta: SILENT,
     mutationFn: async ({ draft, tempId }: { draft: ChatDraft; tempId: string }) => {
       let imagePath: string | null = null;
       if (draft.image) {
@@ -285,6 +289,7 @@ export function useSendChat() {
           todo_id: draft.ref?.kind === "todo" ? draft.ref.id : null,
           ref_label: draft.ref?.label.slice(0, 200) ?? null,
           needs_approval: draft.needsApproval,
+          ...(draft.sticker ? { sticker: draft.sticker } : {}),
         })
         .select("*")
         .single();
@@ -310,6 +315,7 @@ export function useSendChat() {
         todo_id: draft.ref?.kind === "todo" ? draft.ref.id : null,
         ref_label: draft.ref?.label ?? null,
         needs_approval: draft.needsApproval,
+        sticker: draft.sticker ?? null,
         approval: null,
         approved_by: null,
         approved_at: null,
@@ -386,6 +392,7 @@ export function useDeleteChatMessage() {
                 ...x,
                 body: null,
                 image_path: null,
+                sticker: null,
                 localImage: undefined,
                 grocery_id: null,
                 todo_id: null,

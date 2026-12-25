@@ -1,6 +1,12 @@
+import { after } from "next/server";
+import { isRinging } from "@/lib/chat-types";
+import { ringHousehold } from "@/lib/push/call";
 import { messages } from "@/lib/push/messages";
 import { notify } from "@/lib/push/notify";
 import { adminClient, pushConfigError } from "@/lib/push/server";
+
+// A call keeps ringing for up to 40 seconds after the response is sent.
+export const maxDuration = 60;
 
 /**
  * Tells the rest of the household about something the signed-in user just did.
@@ -15,6 +21,7 @@ import { adminClient, pushConfigError } from "@/lib/push/server";
  *   { "event": "shopping_started" }        // shopping mode opened
  *   { "event": "chat_message", "messageId": "…" }   // to the others
  *   { "event": "chat_approval", "messageId": "…" }  // to whoever asked "is this OK?"
+ *   { "event": "chat_call", "messageId": "…" }      // rings the others until answered
  *   { "event": "test" }                     // only to the caller's own devices
  */
 export async function POST(request: Request) {
@@ -73,11 +80,13 @@ export async function POST(request: Request) {
       if (typeof body.todoId !== "string") return Response.json({ ok: false, error: "todoId missing" }, { status: 400 });
       const { data: todo } = await admin
         .from("todos")
-        .select("title, assignee, created_by, household_id")
+        .select("title, assignee, created_by, household_id, is_private")
         .eq("id", body.todoId)
         .eq("household_id", householdId)
         .maybeSingle();
       if (!todo) return Response.json({ ok: false, error: "Not found" }, { status: 404 });
+      // Personal to-dos only concern their owner, so nobody else hears about them.
+      if (todo.is_private) return Response.json({ ok: true, sent: 0 });
 
       if (body.event === "todo_assigned") {
         // Assigned to someone else: tell them. For anyone: tell everyone else.
@@ -100,7 +109,7 @@ export async function POST(request: Request) {
       if (typeof body.messageId !== "string") return Response.json({ ok: false, error: "messageId missing" }, { status: 400 });
       const { data: msg } = await admin
         .from("chat_messages")
-        .select("sender, body, image_path, ref_label, needs_approval, approval, approved_by, created_at")
+        .select("sender, body, image_path, sticker, ref_label, needs_approval, approval, approved_by, created_at")
         .eq("id", body.messageId)
         .eq("household_id", householdId)
         .maybeSingle();
@@ -123,11 +132,29 @@ export async function POST(request: Request) {
         messages.chatMessage(l, who, {
           body: msg.body as string | null,
           hasImage: !!msg.image_path,
+          hasSticker: !!msg.sticker,
           refLabel: msg.ref_label as string | null,
           needsApproval: !!msg.needs_approval,
         }),
       );
       return Response.json({ ok: true, ...r });
+    }
+
+    case "chat_call": {
+      if (typeof body.messageId !== "string") return Response.json({ ok: false, error: "messageId missing" }, { status: 400 });
+      const { data: call } = await admin
+        .from("chat_messages")
+        .select("sender, call_status, created_at")
+        .eq("id", body.messageId)
+        .eq("household_id", householdId)
+        .maybeSingle();
+      if (!call) return Response.json({ ok: false, error: "Not found" }, { status: 404 });
+      if (call.sender !== userId) return Response.json({ ok: false, error: "Not your call" }, { status: 403 });
+      const at = call.created_at as string;
+      if (!isRinging(call.call_status, at, Date.now())) return Response.json({ ok: true, sent: 0 });
+      const { sent, failed, keepRinging } = await ringHousehold(admin, householdId, { id: body.messageId, caller: userId, who, at });
+      if (keepRinging) after(() => keepRinging().catch((e) => console.error("call ring failed", (e as Error).message)));
+      return Response.json({ ok: true, sent, failed });
     }
 
     default:

@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, ListTodo, Plus, Repeat, Trash2, UserRound } from "lucide-react";
+import { CalendarDays, ListTodo, Loader2, Lock, Plus, Repeat, Trash2, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,6 +10,7 @@ import { Field } from "@/components/Field";
 import { RemindPicker } from "@/components/RemindPicker";
 import { PriorityPicker, PriorityTag } from "@/components/Priority";
 import { RepeatPicker } from "@/components/RepeatPicker";
+import { TodoVisibility } from "@/components/TodoVisibility";
 import { EmptyState, ErrorState, LoadingState } from "@/components/States";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useUserId } from "@/lib/auth";
 import { addDays, daysUntil, todayISO } from "@/lib/dates";
 import { useFormat } from "@/lib/format";
+import { usePendingIds } from "@/lib/pending";
 import { useDeleteRecurringTodo, useRecurringTodos, useSaveRecurringTodo, useTodoRepeatFor } from "@/lib/home-queries";
 import { useMemberNames, useMembers } from "@/lib/queries";
 import {
@@ -38,7 +40,7 @@ import { TASK_REPEAT_PRESETS } from "@/lib/restock";
 import { toast } from "@/lib/toast";
 import { cn, errorMessage } from "@/lib/utils";
 
-type Filter = "open" | "mine" | "done";
+type Filter = "open" | "mine" | "private" | "done";
 
 /** To-dos also remind every morning while they are overdue. */
 const TODO_REMIND_OPTIONS = [0, 1, 2, 3, 7, 14, 30];
@@ -59,13 +61,17 @@ export function TodoDialog({
   const save = useSaveTodo();
   const del = useDeleteTodo();
   const members = useMembers();
+  const userId = useUserId();
+  // Only whoever made a to-do can make it personal (or shared again).
+  const canChangePrivacy = !todo || todo.created_by === userId;
+  const [isPrivate, setIsPrivate] = useState(todo?.is_private ?? false);
   const [title, setTitle] = useState(todo?.title ?? draft?.title ?? "");
   const [notes, setNotes] = useState(todo?.notes ?? draft?.notes ?? "");
   const [due, setDue] = useState(todo?.due_date ?? "");
   const [assignee, setAssignee] = useState(todo?.assignee ?? "anyone");
   const [priority, setPriority] = useState<TodoPriority>(todo?.priority ?? 1);
   const [remind, setRemind] = useState<number[]>(todo?.remind_offsets ?? [...DEFAULT_REMINDERS.todos]);
-  const rule = useTodoRepeatFor(todo?.title ?? "");
+  const rule = useTodoRepeatFor(todo?.title ?? "", todo?.is_private ?? false);
   const saveRule = useSaveRecurringTodo();
   const deleteRule = useDeleteRecurringTodo();
   const ruleDays = rule?.active ? rule.every_days : null;
@@ -75,16 +81,27 @@ export function TodoDialog({
    * Creates, updates or removes the to-do's repeat rule. This to-do is the current
    * time, so a new or changed repeat counts the next one from its due date (or today).
    */
-  function saveRepeat(values: { title: string; notes: string | null; due_date: string | null; assignee: string | null; priority: TodoPriority }) {
-    if (repeat == null) {
+  function saveRepeat(values: {
+    title: string;
+    notes: string | null;
+    due_date: string | null;
+    assignee: string | null;
+    priority: TodoPriority;
+    is_private: boolean;
+  }) {
+    // Switching between personal and shared: the old rule goes, and a new one is made below.
+    const privacyChanged = !!rule && rule.is_private !== values.is_private;
+    if (repeat == null || privacyChanged) {
       // A paused rule shows as "Don't repeat" here; leave it for the Repeating page.
       if (rule?.active) deleteRule.mutate(rule.id, { onError: toast.error });
-      return;
+      if (repeat == null) return;
     }
-    const next_on = repeat === ruleDays && rule ? rule.next_on : addDays(values.due_date ?? todayISO(), repeat);
+    const keep = rule && !privacyChanged ? rule : undefined;
+    const next_on = repeat === ruleDays && keep ? keep.next_on : addDays(values.due_date ?? todayISO(), repeat);
     saveRule.mutate(
       {
-        id: rule?.id,
+        id: keep?.id,
+        is_private: values.is_private,
         title: values.title,
         notes: values.notes,
         assignee: values.assignee,
@@ -103,8 +120,9 @@ export function TodoDialog({
       title: title.trim(),
       notes: notes.trim() || null,
       due_date: due || null,
-      assignee: assignee === "anyone" ? null : assignee,
+      assignee: isPrivate || assignee === "anyone" ? null : assignee,
       priority,
+      is_private: isPrivate,
     };
     await save.mutateAsync({
       id: todo?.id,
@@ -139,18 +157,21 @@ export function TodoDialog({
               onChange={(e) => setTitle(e.target.value)}
             />
           </Field>
-          <Field label={t("todo.assignee")}>
-            <Tabs value={assignee} onValueChange={setAssignee}>
-              <TabsList className="h-auto w-full flex-wrap">
-                <TabsTrigger value="anyone">{t("todo.anyone")}</TabsTrigger>
-                {members.data?.map((m) => (
-                  <TabsTrigger key={m.user_id} value={m.user_id} dir="auto">
-                    {m.display_name}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </Tabs>
-          </Field>
+          {canChangePrivacy && <TodoVisibility isPrivate={isPrivate} onChange={setIsPrivate} />}
+          {!isPrivate && (
+            <Field label={t("todo.assignee")}>
+              <Tabs value={assignee} onValueChange={setAssignee}>
+                <TabsList className="h-auto w-full flex-wrap">
+                  <TabsTrigger value="anyone">{t("todo.anyone")}</TabsTrigger>
+                  {members.data?.map((m) => (
+                    <TabsTrigger key={m.user_id} value={m.user_id} dir="auto">
+                      {m.display_name}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
+            </Field>
+          )}
           <Field label={t("todo.due")} htmlFor="t-due">
             <div className="flex flex-wrap gap-2">
               {quickDates.map((q) => (
@@ -188,6 +209,7 @@ export function TodoDialog({
           <DialogFooter className="gap-2 sm:justify-between">
             {todo && (
               <Button
+                loading={del.isPending}
                 type="button"
                 variant="ghost"
                 className="text-destructive"
@@ -200,7 +222,7 @@ export function TodoDialog({
                 <Trash2 /> {t("common.delete")}
               </Button>
             )}
-            <Button type="submit" disabled={save.isPending || !title.trim()}>
+            <Button type="submit" disabled={!title.trim()} loading={save.isPending}>
               {t("common.save")}
             </Button>
           </DialogFooter>
@@ -247,7 +269,9 @@ function Row({
   onOpen: () => void;
 }) {
   const { t } = useTranslation();
+  const fmt = useFormat();
   const toggle = useToggleTodo();
+  const saving = usePendingIds().has(todo.id);
   const who = todo.assignee ? names.get(todo.assignee) : null;
   const doneBy = todo.done_by ? names.get(todo.done_by) : null;
   return (
@@ -264,11 +288,14 @@ function Row({
         onCheckedChange={() => toggle.mutate(todo)}
       />
       <button type="button" className="min-w-0 flex-1 text-start" onClick={onOpen}>
-        <p
-          dir="auto"
-          className={cn("text-start font-medium break-words", todo.done && "text-muted-foreground line-through")}
-        >
-          {todo.title}
+        <p className="flex items-start gap-2">
+          <span
+            dir="auto"
+            className={cn("min-w-0 flex-1 text-start font-medium break-words", todo.done && "text-muted-foreground line-through")}
+          >
+            {todo.title}
+          </span>
+          {saving && <Loader2 className="mt-1 size-3.5 shrink-0 animate-spin text-primary" aria-label={t("common.saving")} />}
         </p>
         {todo.notes && !todo.done && (
           <p dir="auto" className="line-clamp-2 text-sm text-muted-foreground">
@@ -281,10 +308,16 @@ function Row({
           ) : (
             <>
               {todo.due_date && <DueBadge date={todo.due_date} />}
-              <span className="inline-flex items-center gap-1">
-                <UserRound className="size-3.5" />
-                <span dir="auto">{who ?? t("todo.anyone")}</span>
-              </span>
+              {todo.is_private ? (
+                <span className="inline-flex items-center gap-1">
+                  <Lock className="size-3.5" /> {t("todo.onlyMe")}
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1">
+                  <UserRound className="size-3.5" />
+                  <span dir="auto">{who ?? t("todo.anyone")}</span>
+                </span>
+              )}
               <PriorityTag priority={todo.priority} />
               {repeats && (
                 <span className="inline-flex items-center gap-1">
@@ -293,6 +326,7 @@ function Row({
               )}
             </>
           )}
+          <span>{t("todo.addedAt", { when: fmt.when(todo.created_at) })}</span>
         </p>
       </button>
     </li>
@@ -312,8 +346,9 @@ export default function TodosPage() {
 
   const open = sortTodos(data?.filter((x) => !x.done) ?? []);
   const mine = open.filter((x) => x.assignee === userId || !x.assignee);
+  const personal = open.filter((x) => x.is_private);
   const done = (data?.filter((x) => x.done) ?? []).sort((a, b) => ((a.done_at ?? "") < (b.done_at ?? "") ? 1 : -1));
-  const shown = filter === "open" ? open : filter === "mine" ? mine : done;
+  const shown = { open, mine, private: personal, done }[filter];
   const overdue = open.filter((x) => x.due_date && x.due_date < todayISO()).length;
 
   return (
@@ -345,6 +380,9 @@ export default function TodosPage() {
           <TabsTrigger value="mine">
             {t("todo.filterMine")} {mine.length > 0 && <Badge variant="secondary">{mine.length}</Badge>}
           </TabsTrigger>
+          <TabsTrigger value="private" aria-label={t("todo.filterPrivate")}>
+            <Lock /> {personal.length > 0 && <Badge variant="secondary">{personal.length}</Badge>}
+          </TabsTrigger>
           <TabsTrigger value="done">{t("todo.filterDone")}</TabsTrigger>
         </TabsList>
       </Tabs>
@@ -355,8 +393,20 @@ export default function TodosPage() {
       ) : !shown.length ? (
         <EmptyState
           icon={ListTodo}
-          title={filter === "done" ? t("todo.emptyDoneTitle") : t("todo.emptyTitle")}
-          subtitle={filter === "done" ? t("todo.emptyDoneSubtitle") : t("todo.emptySubtitle")}
+          title={
+            filter === "done"
+              ? t("todo.emptyDoneTitle")
+              : filter === "private"
+                ? t("todo.emptyPrivateTitle")
+                : t("todo.emptyTitle")
+          }
+          subtitle={
+            filter === "done"
+              ? t("todo.emptyDoneSubtitle")
+              : filter === "private"
+                ? t("todo.privateHint")
+                : t("todo.emptySubtitle")
+          }
         />
       ) : (
         <div className="grid gap-3">
@@ -376,7 +426,7 @@ export default function TodosPage() {
               variant="ghost"
               size="sm"
               className="justify-self-center text-muted-foreground"
-              disabled={clear.isPending}
+              loading={clear.isPending}
               onClick={() => confirm(t("todo.clearDoneConfirm")) && clear.mutate()}
             >
               <Trash2 /> {t("todo.clearDone")}

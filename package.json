@@ -1,6 +1,6 @@
 {
   "name": "home-app",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -19,6 +19,7 @@
     "@zxing/library": "^0.23.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "fflate": "^0.8.4",
     "i18next": "^27.2.13",
     "lucide-react": "^1.93.0",
     "next": "16.5.2",

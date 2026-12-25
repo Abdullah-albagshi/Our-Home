@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, ImageOff, Pencil, Repeat, Trash2 } from "lucide-react";
+import { Camera, ImageOff, Loader2, Pencil, Repeat, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Field } from "@/components/Field";
@@ -17,6 +17,7 @@ import { itemEmoji } from "@/lib/catalog-emoji";
 import { addDays, todayISO } from "@/lib/dates";
 import { useFormat } from "@/lib/format";
 import { matchCatalog } from "@/lib/grocery-catalog";
+import { usePendingIds } from "@/lib/pending";
 import { useDeleteRecurring, useRepeatFor, useSaveRecurring } from "@/lib/home-queries";
 import { RIYAL } from "@/lib/i18n";
 import { shrinkImage } from "@/lib/image";
@@ -276,7 +277,7 @@ function EditDialog({ item, onClose }: { item: GroceryItem; onClose: () => void 
             />
           </Field>
           <DialogFooter>
-            <Button type="submit" disabled={!name.trim() || saving}>
+            <Button type="submit" disabled={!name.trim()} loading={saving}>
               {t("common.save")}
             </Button>
           </DialogFooter>
@@ -306,6 +307,7 @@ export function GroceryRow({ item, names }: { item: GroceryItem; names: Map<stri
   const rowRef = useRef<HTMLLIElement>(null);
   const moved = useRef(false);
 
+  const saving = usePendingIds().has(item.id);
   const repeats = useRepeatFor(item.name)?.active;
   const who = item.added_by ? names.get(item.added_by) : undefined;
   const typical = item.price == null ? matchCatalog(item.name)?.price : undefined;
@@ -381,6 +383,7 @@ export function GroceryRow({ item, names }: { item: GroceryItem; names: Map<stri
               <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs font-semibold tabular-nums">
                 ×{item.quantity ?? 1}
               </span>
+              {saving && <Loader2 className="size-3.5 shrink-0 animate-spin self-center text-primary" aria-label={t("common.saving")} />}
             </div>
             {item.brand && (
               <p dir="auto" className="truncate text-sm text-muted-foreground">
@@ -400,7 +403,11 @@ export function GroceryRow({ item, names }: { item: GroceryItem; names: Map<stri
               {typical != null && !item.checked && (
                 <span title={t("grocery.typicalHint")}>{t("grocery.typical", { amount: fmt.money(typical) })}</span>
               )}
-              {who && <span>{t("grocery.addedBy", { name: who })}</span>}
+              <span>
+                {who
+                  ? t("grocery.addedByAt", { name: who, when: fmt.when(item.created_at) })
+                  : t("grocery.addedAt", { when: fmt.when(item.created_at) })}
+              </span>
             </p>
             {item.checked && (
               <div className="mt-1 flex items-center gap-2" onClick={(e) => e.stopPropagation()}>

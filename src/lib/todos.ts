@@ -46,7 +46,8 @@ export function useSaveTodo() {
         .select("id")
         .single();
       if (error) throw error;
-      void notifyHousehold({ event: "todo_assigned", todoId: data.id as string });
+      // A personal to-do is nobody else's business.
+      if (!v.values.is_private) void notifyHousehold({ event: "todo_assigned", todoId: data.id as string });
       return data.id as string;
     },
     onSettled: () => client.invalidateQueries({ queryKey: qk.todos(household.id) }),
@@ -66,7 +67,7 @@ export function useToggleTodo() {
         .update({ done, done_by: done ? userId : null, done_at: done ? new Date().toISOString() : null })
         .eq("id", todo.id);
       if (error) throw error;
-      if (done) void notifyHousehold({ event: "todo_done", todoId: todo.id });
+      if (done && !todo.is_private) void notifyHousehold({ event: "todo_done", todoId: todo.id });
     },
     onMutate: async (todo) => {
       await client.cancelQueries({ queryKey: key });

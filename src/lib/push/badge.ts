@@ -26,7 +26,7 @@ export async function remindersDue(admin: SupabaseClient, householdId: string, u
   const today = riyadhDate();
   const h = householdId;
   const [todos, bills, maintenance, warranties, documents, pantry, groceries] = await Promise.all([
-    admin.from("todos").select("done, due_date, assignee").eq("household_id", h).eq("done", false).lte("due_date", today),
+    admin.from("todos").select("done, due_date, assignee, is_private, created_by").eq("household_id", h).eq("done", false).lte("due_date", today),
     admin.from("bills").select("active, next_due").eq("household_id", h).eq("active", true).lte("next_due", today),
     admin.from("maintenance_tasks").select("next_due").eq("household_id", h).lte("next_due", today),
     admin.from("warranties").select("end_date").eq("household_id", h).gte("end_date", today).lte("end_date", riyadhDate(BADGE_WINDOW.warranties)),

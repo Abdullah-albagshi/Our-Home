@@ -140,7 +140,7 @@ function TaskDialog({ task, onClose }: { task: MaintenanceTask | null; onClose: 
             <Button type="button" variant="ghost" onClick={onClose}>
               {t("common.cancel")}
             </Button>
-            <Button type="submit" disabled={!title.trim() || save.isPending}>
+            <Button type="submit" disabled={!title.trim()} loading={save.isPending}>
               {t("common.save")}
             </Button>
           </DialogFooter>
@@ -204,7 +204,7 @@ export default function MaintenancePage() {
                 <Button
                   size="sm"
                   variant="secondary"
-                  disabled={done.isPending}
+                  loading={done.isPending}
                   onClick={() =>
                     done.mutate(m, { onSuccess: () => toast.success(t("maintenance.doneToast")), onError: toast.error })
                   }

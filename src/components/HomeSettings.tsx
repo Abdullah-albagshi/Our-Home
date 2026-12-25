@@ -1,17 +1,94 @@
 "use client";
 
-import { Copy, Home, Pencil, RefreshCw, Share2, Users } from "lucide-react";
+import { Copy, Home, MoreHorizontal, Pencil, RefreshCw, Share2, ShieldCheck, UserMinus, Users } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Avatar } from "@/components/Avatar";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { useRegenerateJoinCode, useRenameHousehold } from "@/lib/home-queries";
+import { useRegenerateJoinCode, useRemoveMember, useRenameHousehold, useSetMemberRole } from "@/lib/home-queries";
 import { inviteUrl, shareInvite } from "@/lib/invite";
-import { useHousehold, useMembers } from "@/lib/queries";
+import { useHousehold, useIsAdmin, useMembers } from "@/lib/queries";
 import { useUserId } from "@/lib/auth";
 import { toast } from "@/lib/toast";
+import type { Member } from "@/lib/types";
+import { errorMessage } from "@/lib/utils";
+
+/** The database's admin errors, in the app's language. */
+const ADMIN_ERRORS: Record<string, string> = {
+  "last admin": "home.errLastAdmin",
+  "only an admin can do this": "home.errNotAdmin",
+  "cannot remove yourself": "home.errRemoveSelf",
+};
+
+/** Admin actions for one member: make admin or member, remove from the home. */
+function MemberMenu({ member, isMe }: { member: Member; isMe: boolean }) {
+  const { t } = useTranslation();
+  const setRole = useSetMemberRole();
+  const remove = useRemoveMember();
+  const busy = setRole.isPending || remove.isPending;
+  const makeAdmin = member.role !== "admin";
+  const onError = (e: unknown) => {
+    const key = ADMIN_ERRORS[errorMessage(e)];
+    toast.error(key ? new Error(t(key)) : e);
+  };
+
+  function changeRole() {
+    if (!makeAdmin && isMe && !confirm(t("home.stepDownConfirm"))) return;
+    setRole.mutate(
+      { userId: member.user_id, role: makeAdmin ? "admin" : "member" },
+      {
+        onSuccess: () => toast.success(t(makeAdmin ? "home.madeAdmin" : "home.madeMember", { name: member.display_name })),
+        onError,
+      },
+    );
+  }
+
+  function removeMember() {
+    if (!confirm(t("home.removeConfirm", { name: member.display_name }))) return;
+    remove.mutate(member.user_id, {
+      onSuccess: () => toast.success(t("home.removed", { name: member.display_name })),
+      onError,
+    });
+  }
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          loading={busy}
+          aria-label={t("home.manageMember", { name: member.display_name })}
+        >
+          <MoreHorizontal />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onSelect={changeRole}>
+          <ShieldCheck /> {makeAdmin ? t("home.makeAdmin") : t(isMe ? "home.stepDown" : "home.makeMember")}
+        </DropdownMenuItem>
+        {!isMe && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onSelect={removeMember}>
+              <UserMinus /> {t("home.remove")}
+            </DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
 
 /** Home name, members, and the invite link / join code. */
 export function HomeSettings() {
@@ -19,6 +96,7 @@ export function HomeSettings() {
   const household = useHousehold();
   const members = useMembers();
   const me = useUserId();
+  const isAdmin = useIsAdmin();
   const rename = useRenameHousehold();
   const regenerate = useRegenerateJoinCode();
   const [editing, setEditing] = useState(false);
@@ -43,7 +121,7 @@ export function HomeSettings() {
             }}
           >
             <Input value={name} placeholder={t("ph.homeName")} onChange={(e) => setName(e.target.value)} autoFocus className="h-8" />
-            <Button size="sm" type="submit" disabled={rename.isPending}>
+            <Button size="sm" type="submit" loading={rename.isPending}>
               {t("common.save")}
             </Button>
           </form>
@@ -70,10 +148,17 @@ export function HomeSettings() {
                 <span dir="auto" className="flex-1">
                   {m.display_name}
                 </span>
+                {m.role === "admin" && (
+                  <Badge variant="secondary">
+                    <ShieldCheck /> {t("home.admin")}
+                  </Badge>
+                )}
                 {m.user_id === me && <span className="text-xs text-muted-foreground">{t("home.you")}</span>}
+                {isAdmin && <MemberMenu member={m} isMe={m.user_id === me} />}
               </li>
             ))}
           </ul>
+          {!isAdmin && <p className="mt-2 text-xs text-muted-foreground">{t("home.adminOnlyHint")}</p>}
         </div>
 
         <div className="grid gap-3 rounded-lg bg-secondary/60 p-3">
@@ -100,17 +185,19 @@ export function HomeSettings() {
           <p className="truncate text-center text-xs text-muted-foreground" dir="ltr">
             {typeof window !== "undefined" ? inviteUrl(household.join_code) : ""}
           </p>
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={regenerate.isPending}
-            onClick={() => {
-              if (!confirm(t("home.newCodeConfirm"))) return;
-              regenerate.mutate(undefined, { onSuccess: () => toast.success(t("home.newCodeDone")), onError: toast.error });
-            }}
-          >
-            <RefreshCw className={regenerate.isPending ? "animate-spin" : undefined} /> {t("home.newCode")}
-          </Button>
+          {isAdmin && (
+            <Button
+              variant="ghost"
+              size="sm"
+              loading={regenerate.isPending}
+              onClick={() => {
+                if (!confirm(t("home.newCodeConfirm"))) return;
+                regenerate.mutate(undefined, { onSuccess: () => toast.success(t("home.newCodeDone")), onError: toast.error });
+              }}
+            >
+              <RefreshCw className={regenerate.isPending ? "animate-spin" : undefined} /> {t("home.newCode")}
+            </Button>
+          )}
         </div>
       </CardContent>
     </Card>

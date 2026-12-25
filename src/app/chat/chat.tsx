@@ -12,9 +12,12 @@ import {
   EyeOff,
   Pencil,
   ImagePlus,
+  Sticker,
   Link2,
   ListTodo,
   MessageCircle,
+  Phone,
+  PhoneMissed,
   SendHorizontal,
   ShoppingCart,
   ThumbsDown,
@@ -34,6 +37,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useUserId } from "@/lib/auth";
+import { useStartCall } from "@/lib/calls";
 import {
   useAnswerApproval,
   useChatLive,
@@ -54,6 +58,10 @@ import { useAppStore } from "@/lib/store";
 import { haptic, toast } from "@/lib/toast";
 import { useTodos } from "@/lib/todos";
 import { cn } from "@/lib/utils";
+import { db, RECEIPTS_BUCKET } from "@/lib/supabase";
+import { isBuiltin } from "@/lib/sticker-packs";
+import { useAddStickers, useHouseStickers, useKeepSticker } from "@/lib/stickers";
+import { StickerPanel, StickerView } from "./stickers";
 
 type Ref = NonNullable<ChatDraft["ref"]>;
 
@@ -87,6 +95,7 @@ function ChatHeader() {
   const members = useMembers();
   const typing = useChatLive((s) => s.typing);
   const online = useChatLive((s) => s.online);
+  const startCall = useStartCall();
   const [now, setNow] = useState(() => Date.now());
 
   // Re-render so a stale "typing…" disappears even if no "stopped" event arrives.
@@ -141,6 +150,27 @@ function ChatHeader() {
           {status ?? t("chat.subtitle")}
         </p>
       </div>
+      {others.length > 0 && (
+        <Button
+          variant="ghost"
+          size="icon-lg"
+          className="text-primary"
+          aria-label={t("call.start", { name: title })}
+          disabled={startCall.isPending}
+          onClick={() => {
+            haptic();
+            startCall.mutate(undefined, {
+              onSuccess: (r) => {
+                // No phone got the ring; it still shows if their app is open.
+                if (!r.sent) toast.warning(t("call.notifyOff", { name: title }));
+              },
+              onError: (e) => toast.error(e),
+            });
+          }}
+        >
+          <Phone className="size-5" />
+        </Button>
+      )}
     </header>
   );
 }
@@ -214,6 +244,36 @@ function RefChip({ msg, mine }: { msg: ChatMessage; mine: boolean }) {
     </Link>
   ) : (
     <div className={cls}>{body}</div>
+  );
+}
+
+/** An attention call in the conversation: who rang, and how it ended. */
+function CallLine({ msg, mine }: { msg: ChatMessage; mine: boolean }) {
+  const { t } = useTranslation();
+  if (!msg.call_status) return null;
+  const answered = msg.call_status === "answered";
+  const missed = msg.call_status === "missed" || msg.call_status === "ringing";
+  const Icon = missed ? PhoneMissed : Phone;
+  const result = answered
+    ? t("call.answered")
+    : msg.call_status === "declined"
+      ? t("call.saidLater")
+      : t(mine ? "call.noAnswer" : "call.missed");
+  return (
+    <p className="flex items-center gap-2.5 text-[15px]">
+      <span
+        className={cn(
+          "rounded-full p-2",
+          mine ? "bg-primary-foreground/15" : missed ? "bg-destructive/15 text-destructive" : "bg-primary/10 text-primary",
+        )}
+      >
+        <Icon className="size-4" />
+      </span>
+      <span className="grid">
+        <span className="font-medium">{t(mine ? "call.byMe" : "call.fromThem")}</span>
+        <span className="text-xs opacity-75">{result}</span>
+      </span>
+    </p>
   );
 }
 
@@ -301,13 +361,19 @@ function Bubble({
     }, 450);
   };
   const endPress = () => clearTimeout(press.current);
+  const sticker = !msg.deleted_at ? msg.sticker : null;
 
   return (
     <div className={cn("flex flex-col", mine ? "items-end" : "items-start")}>
       <div
         className={cn(
-          "grid max-w-[82%] gap-1.5 rounded-2xl px-3 py-2 shadow-xs select-none [-webkit-touch-callout:none]",
-          mine ? "rounded-ee-md bg-primary text-primary-foreground" : "rounded-es-md border bg-card",
+          "grid max-w-[82%] select-none [-webkit-touch-callout:none]",
+          sticker
+            ? "animate-in gap-0.5 duration-300 zoom-in-75"
+            : cn(
+                "gap-1.5 rounded-2xl px-3 py-2 shadow-xs",
+                mine ? "rounded-ee-md bg-primary text-primary-foreground" : "rounded-es-md border bg-card",
+              ),
           msg.status === "sending" && "opacity-70",
         )}
         onPointerDown={startPress}
@@ -324,6 +390,7 @@ function Bubble({
             <Ban className="size-4" /> {mine ? t("chat.youDeleted") : t("chat.deleted")}
           </p>
         )}
+        {sticker && <StickerView value={sticker} />}
         <ChatImage msg={msg} onOpen={onOpenImage} />
         <RefChip msg={msg} mine={mine} />
         {msg.body && (
@@ -331,8 +398,18 @@ function Bubble({
             {msg.body}
           </p>
         )}
+        {!msg.deleted_at && <CallLine msg={msg} mine={mine} />}
         <Approval msg={msg} mine={mine} names={names} />
-        <span className={cn("flex items-center gap-1 justify-self-end text-[11px]", mine ? "opacity-80" : "text-muted-foreground")}>
+        <span
+          className={cn(
+            "flex items-center gap-1 justify-self-end text-[11px]",
+            sticker
+              ? "rounded-full bg-background/85 px-1.5 py-0.5 text-muted-foreground shadow-xs"
+              : mine
+                ? "opacity-80"
+                : "text-muted-foreground",
+          )}
+        >
           {msg.edited_at && !msg.deleted_at && <span>{t("chat.edited")} ·</span>}
           {time}
           {mine &&
@@ -379,7 +456,8 @@ function MentionPicker({ open, onClose, onPick }: { open: boolean; onClose: () =
           .filter((g) => !g.checked)
           .map((g) => ({ kind: "grocery" as const, id: g.id, label: g.name }))
       : (todos.data ?? [])
-          .filter((x) => !x.done)
+          // Personal to-dos stay out of the shared chat.
+          .filter((x) => !x.done && !x.is_private)
           .map((x) => ({ kind: "todo" as const, id: x.id, label: x.title }));
   const shown = needle ? items.filter((i) => i.label.toLowerCase().includes(needle)) : items;
 
@@ -437,6 +515,7 @@ function Composer({ onSent }: { onSent: () => void }) {
   const [ref, setRef] = useState<Ref | null>(null);
   const [ask, setAsk] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [stickers, setStickers] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const textInput = useRef<HTMLTextAreaElement>(null);
   const lastTyping = useRef(0);
@@ -553,6 +632,20 @@ function Composer({ onSent }: { onSent: () => void }) {
         <Button type="button" variant="ghost" size="icon-lg" aria-label={t("chat.mention")} onClick={() => setPicking(true)}>
           <AtSign className="size-5" />
         </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-lg"
+          aria-label={t("chat.stickers")}
+          aria-pressed={stickers}
+          className={cn(stickers && "bg-primary/12 text-primary")}
+          onClick={() => {
+            if (!stickers) textInput.current?.blur();
+            setStickers((v) => !v);
+          }}
+        >
+          <Sticker className="size-5" />
+        </Button>
         <textarea
           ref={textInput}
           rows={1}
@@ -560,6 +653,7 @@ function Composer({ onSent }: { onSent: () => void }) {
           enterKeyHint="send"
           placeholder={t("chat.placeholder")}
           onChange={(e) => onChange(e.target.value)}
+          onFocus={() => setStickers(false)}
           onBlur={stopTyping}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -573,6 +667,14 @@ function Composer({ onSent }: { onSent: () => void }) {
           <SendHorizontal className="size-5 rtl:rotate-180" />
         </Button>
       </form>
+      {stickers && (
+        <StickerPanel
+          onSend={(sticker) => {
+            send({ body: "", image: null, ref: null, needsApproval: false, sticker });
+            onSent();
+          }}
+        />
+      )}
       <MentionPicker
         open={picking}
         onClose={() => setPicking(false)}
@@ -618,6 +720,10 @@ export default function ChatPage() {
   const [hidden, setHidden] = useState(hiddenChatIds);
   const list = useMemo(() => (messages.data ?? []).filter((m) => !hidden.has(m.id)), [messages.data, hidden]);
   const edit = useEditChatMessage();
+  const houseStickers = useHouseStickers();
+  const addStickers = useAddStickers();
+  const keepSticker = useKeepSticker();
+  const inPack = useMemo(() => new Set((houseStickers.data ?? []).map((s) => s.image_path)), [houseStickers.data]);
   const [editing, setEditing] = useState<{ id: string; body: string; needsText: boolean } | null>(null);
   const latest = [...list].reverse().find((m) => !m.status)?.created_at;
 
@@ -744,7 +850,37 @@ export default function ChatPage() {
                 <Copy /> {t("chat.copy")}
               </Button>
             )}
-            {actionsFor?.sender === userId && !actionsFor.deleted_at && (
+            {actionsFor?.image_path && !actionsFor.deleted_at && (
+              <Button
+                variant="secondary"
+                disabled={addStickers.isPending}
+                onClick={async () => {
+                  const path = actionsFor.image_path!;
+                  setActionsFor(null);
+                  const { data, error } = await db().storage.from(RECEIPTS_BUCKET).download(path);
+                  if (error || !data) return toast.error(error ?? new Error("download failed"));
+                  addStickers.mutate([new File([data], path.split("/").pop() ?? "photo.jpg", { type: data.type })], {
+                    onSuccess: ({ added }) => (added ? toast.success(t("stickers.saved")) : toast.error(t("stickers.notImages"))),
+                    onError: (e) => toast.error(e),
+                  });
+                }}
+              >
+                <Sticker /> {t("stickers.saveAsSticker")}
+              </Button>
+            )}
+            {actionsFor?.sticker && !actionsFor.deleted_at && !isBuiltin(actionsFor.sticker) && !inPack.has(actionsFor.sticker) && (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  const path = actionsFor.sticker!;
+                  setActionsFor(null);
+                  keepSticker.mutate(path, { onSuccess: () => toast.success(t("stickers.saved")), onError: (e) => toast.error(e) });
+                }}
+              >
+                <Sticker /> {t("stickers.addToMine")}
+              </Button>
+            )}
+            {actionsFor?.sender === userId && !actionsFor.deleted_at && !actionsFor.sticker && !actionsFor.call_status && (
               <Button
                 variant="secondary"
                 onClick={() => {
@@ -772,7 +908,7 @@ export default function ChatPage() {
             >
               <EyeOff /> {t("chat.deleteForMe")}
             </Button>
-            {actionsFor?.sender === userId && !actionsFor.deleted_at && (
+            {actionsFor?.sender === userId && !actionsFor.deleted_at && !actionsFor.call_status && (
               <Button
                 variant="destructive"
                 onClick={() => {

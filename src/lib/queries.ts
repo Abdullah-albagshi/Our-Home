@@ -48,7 +48,7 @@ export function useMembership() {
     queryFn: async () => {
       const { data, error } = await db()
         .from("members")
-        .select("household_id, user_id, display_name, households(id, name, join_code, currency)")
+        .select("household_id, user_id, display_name, avatar_path, role, households(id, name, join_code, currency)")
         .eq("user_id", userId!)
         .maybeSingle();
       if (error) throw error;
@@ -76,6 +76,11 @@ export function useMembers() {
       return data as Member[];
     },
   });
+}
+
+/** Whether the signed-in user is an admin of their home (can manage its members). */
+export function useIsAdmin(): boolean {
+  return useMembership().data?.member.role === "admin";
 }
 
 /** user id → display name, for "added by" labels. */
@@ -169,16 +174,31 @@ export function useGroceryHistory() {
 }
 
 // Items added in quick succession go out as one notification ("Milk, Eggs, Bread").
+// The wait is short, and anything still waiting is sent the moment the app is closed or
+// switched away from: an iPhone freezes a backgrounded web app, so a timer alone was lost
+// whenever someone added an item and left the app within the wait.
 let pendingGroceries: string[] = [];
 let groceryTimer: ReturnType<typeof setTimeout> | undefined;
+let flushHooked = false;
+function flushGroceryAdded() {
+  clearTimeout(groceryTimer);
+  groceryTimer = undefined;
+  if (!pendingGroceries.length) return;
+  const names = pendingGroceries;
+  pendingGroceries = [];
+  void notifyHousehold({ event: "grocery_added", names });
+}
 function notifyGroceryAdded(name: string) {
+  if (!flushHooked && typeof window !== "undefined") {
+    flushHooked = true;
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") flushGroceryAdded();
+    });
+    window.addEventListener("pagehide", flushGroceryAdded);
+  }
   pendingGroceries.push(name);
   clearTimeout(groceryTimer);
-  groceryTimer = setTimeout(() => {
-    const names = pendingGroceries;
-    pendingGroceries = [];
-    void notifyHousehold({ event: "grocery_added", names });
-  }, 8_000);
+  groceryTimer = setTimeout(flushGroceryAdded, 3_000);
 }
 
 /** Uploads a grocery item photo (already shrunk) and returns its storage path. */
@@ -211,11 +231,15 @@ export interface NewGrocery {
   brand?: string | null;
 }
 
+/** Key of grocery adds, so the list can show items still being saved. */
+export const GROCERY_ADD_KEY = ["grocery-add"] as const;
+
 export function useAddGrocery() {
   const household = useHousehold();
   const userId = useUserId();
   const client = useQueryClient();
   return useMutation({
+    mutationKey: GROCERY_ADD_KEY,
     mutationFn: async (v: NewGrocery) => {
       const last = v.brand ? undefined : await rememberedLook(household.id, v.name);
       const { data, error } = await db()

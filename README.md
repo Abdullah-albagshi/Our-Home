@@ -137,6 +137,10 @@ npm test        # unit tests
 
 Import the repo in [Vercel](https://vercel.com/new), add the environment variables above and deploy. `vercel.json` schedules the daily reminders job.
 
+### Releases
+
+Every deploy shows the in-app "New version available" toast. To also send everyone a notification, bump `version` in `package.json` and describe the change in `src/lib/releases.ts`. Once that version is live, `.github/workflows/announce-release.yml` calls `/api/version/announce`, which notifies each version only once (the daily job is the backup). If your site isn't at the address in the workflow, set the `PRODUCTION_URL` repository variable.
+
 ### 5. Set up your home
 
 1. Everyone signs up in the app.

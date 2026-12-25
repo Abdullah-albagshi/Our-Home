@@ -1,8 +1,9 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { isTodoFor, type TodoOwner } from "@/lib/badge-count";
 import { appBadge } from "@/lib/push/badge";
 import { messages, type PushLocale, type PushPayload } from "@/lib/push/messages";
 import { householdMembers, notify, type NotifyOptions } from "@/lib/push/notify";
-import { adminClient, pushConfigError, riyadhDate } from "@/lib/push/server";
+import { announceRelease } from "@/lib/push/release";
+import { adminClient, claim, pushConfigError, riyadhDate } from "@/lib/push/server";
 import { daysBetween, DEFAULT_REMINDERS, REMIND_OPTIONS, shouldRemind } from "@/lib/reminders";
 
 /** How far ahead to look: the longest lead time anyone can pick. */
@@ -41,7 +42,9 @@ export async function GET(request: Request) {
   // Everything the reminders need, read up front ------------------------------------
   const [warranties, todos, bills, tasks, docs, pantry] = await Promise.all([
     admin.from("warranties").select("id, household_id, product, end_date, remind_offsets").gte("end_date", today).lte("end_date", until),
-    admin.from("todos").select("id, household_id, title, assignee, due_date, done, remind_offsets").eq("done", false).lte("due_date", until),
+    admin
+      .from("todos")
+      .select("id, household_id, title, assignee, due_date, done, remind_offsets, is_private, created_by").eq("done", false).lte("due_date", until),
     admin.from("bills").select("id, household_id, name, amount, next_due, active, remind_offsets").eq("active", true).lte("next_due", until),
     admin.from("maintenance_tasks").select("id, household_id, title, next_due, remind_offsets").lte("next_due", until),
     admin.from("documents").select("id, household_id, title, holder, expiry_date, remind_offsets").gte("expiry_date", today).lte("expiry_date", until),
@@ -92,8 +95,8 @@ export async function GET(request: Request) {
   const todoHouseholds = new Set([...dueNow, ...upcoming].map((t) => t.household_id));
   for (const householdId of todoHouseholds) {
     for (const userId of await householdMembers(admin, householdId)) {
-      const forMe = <T extends { household_id: string; assignee: string | null }>(list: T[]) =>
-        list.filter((t) => t.household_id === householdId && (!t.assignee || t.assignee === userId));
+      const forMe = <T extends { household_id: string } & TodoOwner>(list: T[]) =>
+        list.filter((t) => t.household_id === householdId && isTodoFor(t, userId));
       const mine = { kind: "todos" as const, onlyUsers: [userId] };
       const now = forMe(dueNow);
       if (now.length) {
@@ -159,16 +162,11 @@ export async function GET(request: Request) {
     result.pantry += names.length;
   }
 
+  // Backup for .github/workflows/announce-release.yml: does nothing if it was already announced.
+  const release = await announceRelease(admin);
+
   // The notifications center keeps 90 days of history.
   await admin.from("notifications").delete().lt("created_at", new Date(Date.now() - 90 * 86_400_000).toISOString());
 
-  return Response.json({ ok: true, date: today, ...result });
-}
-
-/** Records a reminder as sent. False when it was already sent before. */
-async function claim(admin: SupabaseClient, key: string): Promise<boolean> {
-  const { error } = await admin.from("reminder_log").insert({ key });
-  if (!error) return true;
-  if (error.code === "23505") return false;
-  throw error;
+  return Response.json({ ok: true, date: today, ...result, release });
 }

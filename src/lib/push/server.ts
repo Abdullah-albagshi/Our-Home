@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import webpush from "web-push";
+import webpush, { type RequestOptions } from "web-push";
 import type { PushLocale, PushPayload } from "./messages";
 
 /**
@@ -74,6 +74,7 @@ export async function sendPush(
   admin: SupabaseClient,
   subs: Subscription[],
   build: (locale: PushLocale, sub: Subscription) => PushPayload,
+  options: Pick<RequestOptions, "TTL" | "urgency"> = {},
 ): Promise<{ sent: number; failed: number }> {
   setupVapid();
   let sent = 0;
@@ -85,7 +86,7 @@ export async function sendPush(
         await webpush.sendNotification(
           { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth_key } },
           JSON.stringify(build(s.locale === "en" ? "en" : "ar", s)),
-          { TTL: 60 * 60 * 24, urgency: "normal" },
+          { TTL: 60 * 60 * 24, urgency: "normal", ...options },
         );
         sent++;
       } catch (e) {
@@ -110,4 +111,12 @@ export async function sendPush(
 export function riyadhDate(addDays = 0): string {
   const now = new Date(Date.now() + addDays * 86_400_000);
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(now);
+}
+
+/** Records a reminder as sent. False when it was already sent before. */
+export async function claim(admin: SupabaseClient, key: string): Promise<boolean> {
+  const { error } = await admin.from("reminder_log").insert({ key });
+  if (!error) return true;
+  if (error.code === "23505") return false;
+  throw error;
 }

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useUserId } from "./auth";
 import { bellCount, type AppNotification } from "./notification-types";
 import { db, supabase } from "./supabase";
+import { SILENT } from "./pending";
 
 export { bellCount, groupByDay, safeUrl, type AppNotification } from "./notification-types";
 
@@ -85,6 +86,7 @@ export function useMarkNotifications() {
   const client = useQueryClient();
   const userId = useUserId();
   return useMutation({
+    meta: SILENT,
     mutationFn: async ({ ids, read }: { ids?: string[]; read: boolean }) => {
       const at = read ? new Date().toISOString() : null;
       patch(client, userId, (list) =>

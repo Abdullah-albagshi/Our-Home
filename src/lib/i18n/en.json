@@ -93,7 +93,6 @@
     "emptyTitle": "The list is empty",
     "emptySubtitle": "Add what you need above. It shows up on everyone’s phone instantly.",
     "bought": "Bought ({{count}})",
-    "addedBy": "Added by {{name}}",
     "price": "Price",
     "total": "Total {{amount}}",
     "note": "Note",
@@ -111,7 +110,9 @@
     "pricePaid": "Paid",
     "pricePlaceholder": "0.00",
     "photoOf": "Photo of {{name}}",
-    "qtyPlaceholder": "1"
+    "qtyPlaceholder": "1",
+    "addedAt": "Added {{when}}",
+    "addedByAt": "Added by {{name}} · {{when}}"
   },
   "purchase": {
     "new": "New purchase",
@@ -297,7 +298,9 @@
     "back": "Back",
     "undo": "Undo",
     "saved": "Saved",
-    "deleted": "Deleted “{{name}}”"
+    "deleted": "Deleted “{{name}}”",
+    "saving": "Saving…",
+    "adding": "Adding…"
   },
   "history": {
     "any": "Any",
@@ -428,7 +431,14 @@
     "emptyDoneTitle": "Nothing finished yet",
     "emptyDoneSubtitle": "Ticked to-dos show up here.",
     "clearDone": "Clear finished",
-    "clearDoneConfirm": "Delete all finished to-dos?"
+    "clearDoneConfirm": "Delete all finished to-dos?",
+    "visibility": "Who can see it",
+    "shared": "Household",
+    "onlyMe": "Only me",
+    "privateHint": "Personal to-dos are only visible to you. Nobody else in the home can see them or gets reminders about them.",
+    "filterPrivate": "Personal",
+    "emptyPrivateTitle": "No personal to-dos",
+    "addedAt": "Added {{when}}"
   },
   "priority": {
     "label": "Priority",
@@ -501,7 +511,22 @@
     "shareLink": "Share invite link",
     "newCodeConfirm": "Make a new code? The old code and links stop working.",
     "newCodeDone": "New code ready",
-    "newCode": "Make a new code"
+    "newCode": "Make a new code",
+    "admin": "Admin",
+    "manageMember": "Manage {{name}}",
+    "makeAdmin": "Make admin",
+    "makeMember": "Make member",
+    "stepDown": "Stop being admin",
+    "stepDownConfirm": "Stop being an admin? You won't be able to manage members anymore.",
+    "madeAdmin": "{{name}} is now an admin",
+    "madeMember": "{{name}} is now a member",
+    "remove": "Remove from home",
+    "removeConfirm": "Remove {{name}} from the home? Their account stays and everything they added stays. They can join again with an invite.",
+    "removed": "{{name}} was removed from the home",
+    "errLastAdmin": "The home needs at least one admin. Make someone else admin first.",
+    "errNotAdmin": "Only an admin can do this.",
+    "errRemoveSelf": "You can't remove yourself.",
+    "adminOnlyHint": "Only an admin can manage members or make a new code."
   },
   "dashboard": {
     "morning": "Good morning, {{name}}",
@@ -913,6 +938,27 @@
     "joinCode": "ABC123",
     "homeName": "Home name"
   },
+  "call": {
+    "start": "Call {{name}} to get their attention",
+    "everyone": "Everyone at home",
+    "calling": "Calling {{name}}",
+    "incoming": "{{name}} is calling you",
+    "ringing": "Ringing…",
+    "wantsYou": "wants your attention",
+    "hangUp": "Cancel",
+    "later": "Later",
+    "answer": "I'm here",
+    "answeredToast": "{{name}} is here",
+    "laterToast": "{{name}} will reply later",
+    "noAnswerToast": "{{name}} didn't answer",
+    "notifyOff": "{{name}} has no phone with chat notifications on, so this only rings if the app is open there.",
+    "byMe": "You called",
+    "fromThem": "Called you",
+    "answered": "Answered",
+    "saidLater": "Replied “later”",
+    "noAnswer": "No answer",
+    "missed": "Missed call"
+  },
   "chat": {
     "title": "Chat",
     "subtitle": "Household chat",
@@ -949,7 +995,7 @@
     "today": "Today",
     "yesterday": "Yesterday",
     "emptyTitle": "Your household chat",
-    "emptyBody": "Ask about an item, send a photo and ask \"is this the right one?\", or tap @ to link a grocery item or to-do.",
+    "emptyBody": "Ask about an item, send a photo and ask \"is this the right one?\", tap @ to link a grocery item or to-do, or send a sticker.",
     "messageActions": "Message",
     "copy": "Copy",
     "copied": "Copied",
@@ -961,7 +1007,9 @@
     "youDeleted": "You deleted this message",
     "deleteForMe": "Delete for me",
     "confirmUnsend": "Delete this message for everyone?",
-    "holdHint": "Tip: press and hold a message to edit or delete it."
+    "holdHint": "Tip: press and hold a message to edit or delete it.",
+    "sticker": "Sticker",
+    "stickers": "Stickers"
   },
   "remind": {
     "label": "Remind me",
@@ -1134,5 +1182,42 @@
     "allRead": "All caught up",
     "allReadHint": "You've read every notification.",
     "unreadLabel": "Notifications, {{count}} unread"
+  },
+  "when": {
+    "today": "Today, {{time}}",
+    "yesterday": "Yesterday, {{time}}",
+    "on": "{{date}}, {{time}}"
+  },
+  "stickers": {
+    "recent": "Recent",
+    "mine": "Home stickers",
+    "noRecent": "Stickers you send show up here.",
+    "add": "Add",
+    "paste": "Paste",
+    "mineEmpty": "No stickers yet. Anything you add here shows up for everyone in your home, and theirs show up for you.",
+    "holdToRemove": "Press and hold a sticker to remove it.",
+    "confirmRemove": "Remove this sticker from your stickers? Messages that used it keep it.",
+    "added_one": "Added {{count}} sticker",
+    "added_other": "Added {{count}} stickers",
+    "skipped_one": "{{count}} file wasn't a picture",
+    "skipped_other": "{{count}} files weren't pictures",
+    "noneInZip": "No stickers found in that file. A WhatsApp export keeps stickers as .webp files.",
+    "notImages": "That isn't a picture this phone can read.",
+    "nothingToPaste": "No picture on the clipboard. Copy one first (for example press and hold a photo's subject in Photos → Copy).",
+    "saveAsSticker": "Save as sticker",
+    "addToMine": "Add to our stickers",
+    "saved": "Saved to your stickers",
+    "whatsappTitle": "Bring your WhatsApp stickers",
+    "whatsappIntro": "WhatsApp has no button to export stickers, and other apps can't read them. But stickers are just pictures, so there are three ways to get them here.",
+    "zipTitle": "All at once, with a chat export (best)",
+    "zip1": "In WhatsApp, open “Message yourself” (or a group with only you) and send it every sticker you want.",
+    "zip2": "Tap the chat's name at the top → Export Chat → Attach Media → Save to Files.",
+    "zip3": "Here, open Stickers → Home stickers → Add, tap Browse or Choose File, and pick that .zip file.",
+    "zip4": "The app takes out only the stickers (WhatsApp keeps them as .webp), including the animated ones.",
+    "shareTitle": "One at a time, from the share sheet",
+    "shareBody": "Have a sticker as a picture in Photos or Files (for example from the unzipped export)? Share it → Run Script → Home → ⭐ Sticker. If you set up the share script before, copy it again from Settings → Share from any app, so it has the Sticker choice.",
+    "ownTitle": "Make your own",
+    "ownBody": "In Photos, press and hold the person or thing in a photo → Copy, then come here and tap Paste. The background stays see-through. You can also press and hold any photo in this chat → Save as sticker.",
+    "whatsappNote": "This copies the sticker pictures. Stickers you add here don't go back into WhatsApp, and sticker packs from the WhatsApp store can only be copied the same way, one sticker at a time or by export."
   }
 }

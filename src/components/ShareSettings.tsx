@@ -25,13 +25,13 @@ const LANG = "${lang}";
 const API = "${origin}/api/shortcut/share";
 const ar = LANG === "ar";
 const L = ar
-  ? { title: "أرسل إلى بيتنا", grocery: "🛒 للمقاضي", todo: "✅ مهمة", doc: "📄 مستند", cancel: "إلغاء", name: "العنوان", ok: "تم", empty: "ما فيه شي أرسله. انسخ رسالة أو شاركها من أي تطبيق.", photos: "صور" }
-  : { title: "Send to Home", grocery: "🛒 Groceries", todo: "✅ To-do", doc: "📄 Document", cancel: "Cancel", name: "Title", ok: "Done", empty: "Nothing to send. Copy a message or share it from any app.", photos: "photos" };
+  ? { title: "أرسل إلى بيتنا", grocery: "🛒 للمقاضي", todo: "✅ مهمة", doc: "📄 مستند", sticker: "⭐ ملصق", cancel: "إلغاء", name: "العنوان", ok: "تم", empty: "ما فيه شي أرسله. انسخ رسالة أو شاركها من أي تطبيق.", photos: "صور" }
+  : { title: "Send to Home", grocery: "🛒 Groceries", todo: "✅ To-do", doc: "📄 Document", sticker: "⭐ Sticker", cancel: "Cancel", name: "Title", ok: "Done", empty: "Nothing to send. Copy a message or share it from any app.", photos: "photos" };
 
 let text = (args.plainTexts || []).join("\\n").trim();
 const urls = (args.urls || []).map(String);
 const images = args.images || [];
-const fileURLs = (args.fileURLs || []).map(String).filter((p) => /\\.(pdf|jpe?g|png|heic)$/i.test(p));
+const fileURLs = (args.fileURLs || []).map(String).filter((p) => /\\.(pdf|jpe?g|png|heic|webp)$/i.test(p));
 if (!text && !urls.length && !images.length && !fileURLs.length) text = (Pasteboard.pasteString() || "").trim();
 const url = urls.find((u) => !text.includes(u)) || "";
 
@@ -54,14 +54,42 @@ function shrink(img) {
   return ctx.getImage();
 }
 
-async function send(kind, title) {
+// Stickers: pictures at most 512px, as PNG so a see-through background is kept; .webp files
+// (WhatsApp's sticker format, which can move) are sent as they are.
+function stickerFiles() {
   const files = [];
+  for (const img of images.slice(0, 30)) {
+    const max = 512;
+    const scale = Math.min(1, max / Math.max(img.size.width, img.size.height));
+    let out = img;
+    if (scale < 1) {
+      const ctx = new DrawContext();
+      ctx.size = new Size(Math.round(img.size.width * scale), Math.round(img.size.height * scale));
+      ctx.respectScreenScale = false;
+      ctx.opaque = false;
+      ctx.drawImageInRect(img, new Rect(0, 0, ctx.size.width, ctx.size.height));
+      out = ctx.getImage();
+    }
+    files.push({ data: Data.fromPNG(out).toBase64String(), type: "image/png" });
+  }
+  for (const p of fileURLs.slice(0, 30 - files.length)) {
+    const path = decodeURIComponent(p.replace(/^file:\\/\\//, ""));
+    const ext = path.split(".").pop().toLowerCase();
+    if (ext === "webp" || ext === "png") files.push({ data: Data.fromFile(path).toBase64String(), type: "image/" + ext });
+    else { const img = Image.fromFile(path); if (img) files.push({ data: Data.fromPNG(img).toBase64String(), type: "image/png" }); }
+  }
+  return files;
+}
+
+async function send(kind, title) {
+  let files = [];
+  if (kind === "sticker") files = stickerFiles();
   if (kind === "document") {
     for (const img of images.slice(0, 6)) files.push({ data: Data.fromJPEG(shrink(img)).toBase64String(), type: "image/jpeg" });
     for (const p of fileURLs.slice(0, 6 - files.length)) {
       const path = decodeURIComponent(p.replace(/^file:\\/\\//, ""));
       const ext = path.split(".").pop().toLowerCase();
-      const type = ext === "pdf" ? "application/pdf" : ext === "png" ? "image/png" : ext === "heic" ? "image/heic" : "image/jpeg";
+      const type = ext === "pdf" ? "application/pdf" : ext === "png" ? "image/png" : ext === "heic" ? "image/heic" : ext === "webp" ? "image/webp" : "image/jpeg";
       files.push({ data: Data.fromFile(path).toBase64String(), name: path.split("/").pop(), type });
     }
   }
@@ -86,12 +114,13 @@ if (!text && !url && !images.length && !fileURLs.length) {
   if (text) { menu.addAction(L.grocery); kinds.push("grocery"); }
   menu.addAction(L.todo); kinds.push("todo");
   menu.addAction(L.doc); kinds.push("document");
+  if (hasFiles) { menu.addAction(L.sticker); kinds.push("sticker"); }
   menu.addCancelAction(L.cancel);
   const pick = await menu.presentSheet();
   if (pick === -1) {
     // Cancelled.
-  } else if (kinds[pick] === "grocery") {
-    await send("grocery", "");
+  } else if (kinds[pick] === "grocery" || kinds[pick] === "sticker") {
+    await send(kinds[pick], "");
   } else {
     // Let the title be fixed before saving: the first line, or empty for photos only.
     const first = (text.split("\\n").find((l) => l.trim()) || "").slice(0, 120);
@@ -145,7 +174,7 @@ export function ShareSettings() {
             <Button
               type="button"
               className="h-auto justify-self-stretch whitespace-normal py-2 sm:justify-self-start"
-              disabled={create.isPending}
+              loading={create.isPending}
               onClick={async () => setNewKey(await create.mutateAsync("Share"))}
             >
               <KeyRound /> {t("shareSetup.createKey")}
