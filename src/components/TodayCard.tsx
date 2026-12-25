@@ -92,7 +92,7 @@ export function TodayCard() {
     days < 0 ? t("today.expired", { count: -days }) : days === 0 ? t("today.expiresToday") : t("today.expiresIn", { count: days });
 
   return (
-    <Card className="gap-3">
+    <Card data-guide="today" className="gap-3">
       <CardHeader className="flex items-start justify-between gap-3">
         <div>
           <p className="font-semibold">{t("today.title")}</p>

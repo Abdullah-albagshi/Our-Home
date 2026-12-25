@@ -161,7 +161,7 @@ export function HomeSettings() {
           {!isAdmin && <p className="mt-2 text-xs text-muted-foreground">{t("home.adminOnlyHint")}</p>}
         </div>
 
-        <div className="grid gap-3 rounded-lg bg-secondary/60 p-3">
+        <div data-guide="settings-invite" className="grid gap-3 rounded-lg bg-secondary/60 p-3">
           <p className="text-sm text-muted-foreground">{t("settings.shareCode")}</p>
           <div className="flex items-center gap-2">
             <code dir="ltr" className="flex-1 rounded-md bg-background px-3 py-2 text-center text-lg font-semibold tracking-[0.3em]">

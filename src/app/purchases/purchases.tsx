@@ -400,6 +400,7 @@ export default function PurchasesPage() {
         <ScanText className="size-5" />
       </Button>
       <Button
+        data-guide="purchase-new"
         size="icon"
         className="fixed end-5 bottom-24 z-30 size-14 rounded-full shadow-lg"
         aria-label={t("purchase.new")}
