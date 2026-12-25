@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import ar from "./i18n/ar.json";
 import en from "./i18n/en.json";
-import { detectInstallDevice, INSTALL_CHOICES, INSTALL_STEPS } from "./install";
+import { detectInstallDevice, iosVersion, INSTALL_CHOICES, INSTALL_STEPS } from "./install";
 
 const iphone = (os: string, rest: string) =>
   `Mozilla/5.0 (iPhone; CPU iPhone OS ${os} like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ${rest}`;
@@ -30,6 +30,15 @@ describe("detectInstallDevice", () => {
   it("tells an iPad from a Mac by its touch screen", () => {
     expect(detectInstallDevice(mac, 5)).toBe("ipad");
     expect(detectInstallDevice(mac, 0)).toBeNull();
+  });
+});
+
+describe("iosVersion", () => {
+  it("reads Safari's version, and the iOS number elsewhere", () => {
+    expect(iosVersion(iphone("18_6", "Version/27.0 Mobile/15E148 Safari/604.1"))).toBe("27");
+    expect(iosVersion(iphone("18_6", "Version/26.2 Mobile/15E148 Safari/604.1"))).toBe("26.2");
+    expect(iosVersion(iphone("26_0_0", "CriOS/138.0.7204.119 Mobile/15E148 Safari/604.1"))).toBe("26");
+    expect(iosVersion(android("Chrome/150.0.0.0 Mobile Safari/537.36"))).toBeNull();
   });
 });
 

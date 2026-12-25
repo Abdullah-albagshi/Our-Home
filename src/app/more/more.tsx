@@ -24,16 +24,17 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { PageHeader } from "@/components/AppShell";
 import { ExportDialog } from "@/components/ExportDialog";
-import { useOnboarding } from "@/components/Onboarding";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useFormat } from "@/lib/format";
+import { startGuides } from "@/lib/guide-seen";
 
 type Item = { href: string; icon: LucideIcon; key: string };
 
-const SECTIONS: { key: string; guide: string; items: Item[] }[] = [
+const SECTIONS: { key: string; guide?: string; items: Item[] }[] = [
   {
     key: "moreMenu.food",
     guide: "more-food",
@@ -45,7 +46,6 @@ const SECTIONS: { key: string; guide: string; items: Item[] }[] = [
   },
   {
     key: "moreMenu.money",
-    guide: "more-money",
     items: [
       { href: "/calendar", icon: CalendarDays, key: "calendar.title" },
       { href: "/report", icon: ChartPie, key: "report.title" },
@@ -56,7 +56,6 @@ const SECTIONS: { key: string; guide: string; items: Item[] }[] = [
   },
   {
     key: "moreMenu.home",
-    guide: "more-home",
     items: [
       { href: "/warranties", icon: ShieldCheck, key: "tabs.warranties" },
       { href: "/documents", icon: FileBadge, key: "docs.title" },
@@ -116,7 +115,11 @@ export default function MorePage() {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [exporting, setExporting] = useState(false);
-  const startGuide = useOnboarding((s) => s.start);
+
+  function showGuides() {
+    startGuides();
+    toast.success(t("guide.restarted"));
+  }
 
   return (
     <>
@@ -153,7 +156,7 @@ export default function MorePage() {
         ))}
         <Section title={t("moreMenu.app")}>
           <li>
-            <button type="button" onClick={startGuide} className={ROW}>
+            <button type="button" onClick={showGuides} className={ROW}>
               <RowContent icon={BookOpen} label={t("guide.open")} />
             </button>
           </li>

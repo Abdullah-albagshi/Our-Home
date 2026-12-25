@@ -75,7 +75,7 @@ Screenshots use demo data (`scripts/landing-shots.mjs`).
 **Look and feel**
 - Full Arabic (RTL) and English, switchable at any time.
 - Built-in themes (Warm, Honey, Blossom, Reef, Night and more) and a theme editor for your own.
-- A step-by-step guide that walks new people through every screen, in both languages.
+- Short tips the first time a new person opens each screen, and Home Screen steps matched to their phone, in both languages.
 - Installable PWA with splash screens, offline-friendly caching and a new-version alert.
 - Google sign-in or email and password; one person creates a home and the other joins with a 6-letter code.
 

@@ -1,68 +1,70 @@
 "use client";
 
 import {
+  ArrowLeftRight,
   BellRing,
   CalendarCheck,
+  CalendarClock,
+  CalendarDays,
   ChartPie,
+  CookingPot,
+  FileBadge,
+  History,
   Home,
+  LayoutGrid,
+  ListChecks,
   ListPlus,
   ListTodo,
   MessageCircle,
-  PartyPopper,
   PiggyBank,
   Receipt,
   Refrigerator,
   Repeat,
   ShieldCheck,
   ShoppingBasket,
-  Smartphone,
   UserPlus,
+  Wrench,
   X,
   type LucideIcon,
 } from "lucide-react";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { EVENTS, Joyride, STATUS, type EventData, type Step, type TooltipRenderProps } from "react-joyride";
-import { InstallGuide } from "@/components/InstallGuide";
-import { useOnboarding } from "@/components/Onboarding";
+import { EVENTS, Joyride, type EventData, type Step, type TooltipRenderProps } from "react-joyride";
 import { Button } from "@/components/ui/button";
-import { GUIDE_STEPS, type GuideKey } from "@/lib/guide";
-import { isStandalone } from "@/lib/push/client";
+import { GUIDES, type GuideKey, type GuidePath } from "@/lib/guide";
+import { turnOffGuides } from "@/lib/guide-seen";
 
 const ICONS: Record<GuideKey, LucideIcon> = {
   welcome: Home,
   today: CalendarCheck,
-  spending: ChartPie,
+  bell: BellRing,
   add: ListPlus,
-  common: Refrigerator,
+  common: ListChecks,
   shop: ShoppingBasket,
+  shopping: ShoppingBasket,
+  compare: ArrowLeftRight,
+  recurring: Repeat,
   todos: ListTodo,
   repeat: Repeat,
+  repeating: Repeat,
   purchases: Receipt,
-  food: Refrigerator,
-  money: PiggyBank,
-  papers: ShieldCheck,
+  more: LayoutGrid,
+  pantry: Refrigerator,
+  meals: CookingPot,
+  report: ChartPie,
+  calendar: CalendarDays,
+  budgets: PiggyBank,
+  bills: CalendarClock,
+  history: History,
+  warranties: ShieldCheck,
+  documents: FileBadge,
+  maintenance: Wrench,
   chat: MessageCircle,
   invite: UserPlus,
-  install: Smartphone,
   notify: BellRing,
-  done: PartyPopper,
 };
 
 const find = (id: string) => document.querySelector<HTMLElement>(`[data-guide="${id}"]`);
-
-/** Resolves once `ready` is true, or after a few seconds so a slow page can't hang the tour. */
-function until(ready: () => boolean, timeout = 4000) {
-  return new Promise<void>((resolve) => {
-    const started = Date.now();
-    const check = () => {
-      if (ready() || Date.now() - started > timeout) resolve();
-      else setTimeout(check, 50);
-    };
-    check();
-  });
-}
 
 function GuideCard({ index, size, step, isLastStep, tooltipProps, backProps, primaryProps, skipProps }: TooltipRenderProps) {
   const { t } = useTranslation();
@@ -74,104 +76,79 @@ function GuideCard({ index, size, step, isLastStep, tooltipProps, backProps, pri
       aria-describedby="guide-body"
       className="max-h-[calc(100dvh-2rem)] w-[min(22rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl bg-card p-4 text-card-foreground shadow-xl"
     >
-      <div className="flex items-start gap-3">
+      <div className="flex items-center gap-3">
         <span className="rounded-xl bg-primary/12 p-2.5 text-primary">
           <Icon className="size-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-xs text-muted-foreground tabular-nums">{t("guide.progress", { n: index + 1, total: size })}</p>
+          {size > 1 && (
+            <p className="text-xs text-muted-foreground tabular-nums">{t("guide.progress", { n: index + 1, total: size })}</p>
+          )}
           <h2 id="guide-title" className="font-semibold">
             {step.title}
           </h2>
         </div>
-        <Button {...skipProps} variant="ghost" size="icon-sm" className="-me-1 -mt-1 text-muted-foreground">
+        <Button {...skipProps} variant="ghost" size="icon-sm" className="-me-1 self-start text-muted-foreground">
           <X />
         </Button>
       </div>
       <p id="guide-body" className="mt-3 text-sm leading-relaxed text-muted-foreground">
         {step.content}
       </p>
-      {step.id === "install" && (
-        <div className="mt-3">
-          <InstallGuide />
-        </div>
-      )}
-      <div className="mt-4 h-1 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-        <div className="h-full rounded-full bg-primary" style={{ width: `${((index + 1) / size) * 100}%` }} />
-      </div>
-      <div className="mt-3 flex justify-between gap-2">
+      <div className="mt-4 flex justify-between gap-2">
         {index > 0 ? (
           <Button {...backProps} variant="ghost">
             {t("guide.back")}
           </Button>
         ) : (
-          <Button {...skipProps} variant="ghost">
-            {t("guide.skip")}
+          <Button
+            variant="ghost"
+            className="text-muted-foreground"
+            onClick={(e: MouseEvent<HTMLElement>) => {
+              turnOffGuides();
+              skipProps.onClick(e);
+            }}
+          >
+            {t("guide.turnOff")}
           </Button>
         )}
-        <Button {...primaryProps}>{isLastStep ? t("guide.finish") : t(index ? "guide.next" : "guide.start")}</Button>
+        <Button {...primaryProps}>{isLastStep ? t("guide.finish") : t("guide.next")}</Button>
       </div>
     </div>
   );
 }
 
-/**
- * Walks through the real screens, one highlighted part at a time. Steps and their pages are in
- * src/lib/guide.ts; the parts they point at carry a data-guide attribute.
- */
-export default function AppGuide() {
+/** One screen's tips, one highlighted part at a time. The tips are in src/lib/guide.ts. */
+export default function AppGuide({ path, onClose }: { path: GuidePath; onClose: () => void }) {
   const { t } = useTranslation();
-  const router = useRouter();
-  const pathname = usePathname();
-  const close = useOnboarding((s) => s.close);
-  // The page the current step belongs to. Null until the first step has asked for its page.
-  const page = useRef<string | null>(null);
 
   const steps = useMemo<Step[]>(
     () =>
-      GUIDE_STEPS.filter(({ key }) => key !== "install" || !isStandalone()).map((step) => {
-        const { key, path } = step;
+      GUIDES[path].map((step) => {
         const targets: readonly string[] = step.targets;
-        const target = () => targets.map(find).find(Boolean) ?? null;
         return {
-          id: key,
-          title: t(`guide.steps.${key}.title`),
-          content: t(`guide.steps.${key}.body`),
-          target: targets.length ? target : "body",
+          id: step.key,
+          title: t(`guide.steps.${step.key}.title`),
+          content: t(`guide.steps.${step.key}.body`),
+          target: targets.length ? () => targets.map(find).find(Boolean) ?? null : "body",
           placement: targets.length ? ("placement" in step ? step.placement : "bottom") : "center",
-          before: async () => {
-            page.current = path;
-            if (window.location.pathname !== path) router.replace(path);
-            await until(() => window.location.pathname === path && (!targets.length || !!target()));
-          },
         };
       }),
-    [t, router],
+    [t, path],
   );
 
-  // Going somewhere else (the phone's back gesture, a notification) ends the tour.
   useEffect(() => {
-    if (page.current && pathname !== page.current) close();
-  }, [pathname, close]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [close]);
-
-  function onEvent({ type, status }: EventData) {
-    if (type !== EVENTS.TOUR_END) return;
-    close();
-    if (status === STATUS.FINISHED) router.replace("/home");
-  }
+  }, [onClose]);
 
   return (
     <Joyride
       run
       continuous
       steps={steps}
-      onEvent={onEvent}
+      onEvent={({ type }: EventData) => type === EVENTS.TOUR_END && onClose()}
       tooltipComponent={GuideCard}
       locale={{ back: t("guide.back"), next: t("guide.next"), last: t("guide.finish"), skip: t("guide.skip") }}
       options={{

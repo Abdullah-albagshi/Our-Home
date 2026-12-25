@@ -7,7 +7,7 @@ import { useEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ThemeBackdrop, ThemeBadge } from "@/components/ThemeDecor";
 import { CallLayer } from "@/components/CallLayer";
-import { OnboardingTour } from "@/components/Onboarding";
+import { ScreenGuide } from "@/components/ScreenGuide";
 import { UPDATE_EVENT } from "@/components/UpdateNotice";
 import { SavingIndicator } from "@/components/SavingIndicator";
 import { toast } from "sonner";
@@ -63,6 +63,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <ThemeBackdrop />
         <SavingIndicator />
         {children}
+        <ScreenGuide />
         <CallLayer />
       </div>
     );
@@ -97,7 +98,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           })}
         </ul>
       </nav>
-      <OnboardingTour />
+      <ScreenGuide />
       <CallLayer />
     </div>
   );

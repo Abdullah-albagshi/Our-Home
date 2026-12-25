@@ -41,6 +41,15 @@ export default function SettingsPage() {
 
         <Card>
           <CardHeader className="flex items-center gap-2 font-semibold">
+            <Smartphone className="size-4" /> {t("settings.install")}
+          </CardHeader>
+          <CardContent>
+            <InstallGuide />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex items-center gap-2 font-semibold">
             <Palette className="size-4" /> {t("settings.theme")}
           </CardHeader>
           <CardContent>
@@ -168,16 +177,6 @@ export default function SettingsPage() {
 
         <SiriWidgetSettings />
         <ShareSettings />
-
-        <Card>
-          <CardHeader className="flex items-center gap-2 font-semibold">
-            <Smartphone className="size-4" /> {t("settings.install")}
-          </CardHeader>
-          <CardContent>
-            <InstallGuide />
-          </CardContent>
-        </Card>
-
       </div>
     </>
   );

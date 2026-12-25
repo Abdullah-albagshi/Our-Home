@@ -1,10 +1,10 @@
 "use client";
 
 import { Check, ChevronDown, Compass, Download, EllipsisVertical, Ellipsis, Menu, Share, SquarePlus, type LucideIcon } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { detectInstallDevice, INSTALL_CHOICES, INSTALL_STEPS, type InstallDevice, type InstallStep } from "@/lib/install";
+import { detectInstallDevice, INSTALL_CHOICES, iosVersion, INSTALL_STEPS, type InstallDevice, type InstallStep } from "@/lib/install";
 import { promptInstall, useInstallPrompt } from "@/lib/install-prompt";
 import { isStandalone } from "@/lib/push/client";
 
@@ -33,6 +33,32 @@ const ICONS: Record<InstallStep, LucideIcon> = {
   firefoxInstall: Download,
   confirmAdd: Check,
 };
+
+/** Chrome hides the real Android version from the browser name but tells it when asked. */
+type HintedNavigator = Navigator & {
+  userAgentData?: { getHighEntropyValues: (hints: string[]) => Promise<{ platformVersion?: string }> };
+};
+
+/** "Your phone: iPhone, iOS 27" or "Android 16", as far as the browser tells. */
+export function DeviceName() {
+  const { t } = useTranslation();
+  const [device] = useState(() => detectInstallDevice(navigator.userAgent, navigator.maxTouchPoints));
+  const [version, setVersion] = useState(() => iosVersion(navigator.userAgent));
+  const ios = !!device && /^i(os|pad)/.test(device);
+
+  useEffect(() => {
+    if (!device || ios) return;
+    void (navigator as HintedNavigator).userAgentData
+      ?.getHighEntropyValues(["platformVersion"])
+      .then(({ platformVersion }) => setVersion(platformVersion?.split(".")[0] || null))
+      .catch(() => {});
+  }, [device, ios]);
+
+  if (!device) return null;
+  const ipad = device === "ipad" || /iPad/.test(navigator.userAgent);
+  const name = ios ? `${t(ipad ? "install.ipad" : "install.iphone")}${version ? ` · iOS ${version}` : ""}` : `${t("install.android")} ${version ?? ""}`;
+  return <>{t("install.yourPhone", { name: name.trim() })}</>;
+}
 
 /** Steps for adding the app to the Home Screen on this phone, with a picker for when the guess is wrong. */
 export function InstallGuide() {

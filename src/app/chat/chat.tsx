@@ -118,7 +118,7 @@ function ChatHeader() {
   const title = others.length === 1 ? others[0].display_name : household.name || t("chat.title");
 
   return (
-    <header className="flex items-center gap-2 border-b bg-card/95 px-2 pt-[max(env(safe-area-inset-top),0.5rem)] pb-2 backdrop-blur">
+    <header data-guide="header" className="flex items-center gap-2 border-b bg-card/95 px-2 pt-[max(env(safe-area-inset-top),0.5rem)] pb-2 backdrop-blur">
       <Button
         variant="ghost"
         size="icon"
