@@ -95,8 +95,8 @@ const priceQuery = (name: string, lang: Lang) => {
   };
 };
 
-export function usePriceSearch(name: string, lang: Lang) {
-  return useQuery(priceQuery(name, lang));
+export function usePriceSearch(name: string, lang: Lang, enabled = true) {
+  return useQuery({ ...priceQuery(name, lang), enabled });
 }
 
 export function usePriceSearches(names: string[], lang: Lang) {

@@ -4,6 +4,7 @@ import { danubeApiUrl, parseDanube } from "./danube";
 import { matchScore, normalizeText, parseSize, rankProducts } from "./match";
 import { parsePanda } from "./panda";
 import { parseAlamer } from "./alamer";
+import { parseNinja } from "./ninja";
 import { parseCarrefour, sizeOf } from "./carrefour";
 import { parseLulu } from "./lulu";
 import { parseTamimiProduct, parseTamimiSearch } from "./tamimi";
@@ -247,5 +248,26 @@ describe("Al Amer", () => {
     expect(out[0]).toMatchObject({ store: "alamer", id: "1938", name: "الغدير بيض كبير 30'ح", price: 16.5, size: "30 حبة", barcode: "6287002270165", url: "https://shop.alamer-market.com/products/1938" });
     expect(out[1].size).toBe("2 لتر");
     expect(sizeOf("الظبي مياه شرب 40*330مل")).toBe("13200 مل");
+  });
+});
+
+describe("parseNinja", () => {
+  const products = [
+    { id: "202686-19321249", name: "Areen Large Eggs Tray 30 PCS", nameAr: "ارين بيض كبير 30 حبة", productId: "19321249", type: "product", quantity: 100, isAvailable: true, priceCents: 1775, discountedPriceCents: 0, originalPriceCents: 2295, medias: [{ url: "https://img.ananinja.com/media/a" }] },
+    { id: "202686-448012", name: "Arwa Water 40 * 330 ml", nameAr: "اروى مياه 40 * 330 مل", productId: "448012", type: "product", quantity: 0, isAvailable: true, priceCents: 2200, discountedPriceCents: 0, originalPriceCents: 2200, medias: [] },
+  ];
+  const chunk = JSON.stringify(`5:["$","div",null,{"lang":"ar","searchedProducts":${JSON.stringify(products)}}]`);
+  const html = `<html><script>self.__next_f.push([1,${chunk}])</script></html>`;
+
+  it("reads names, prices in halalas, sale price and stock", () => {
+    const out = parseNinja(html, "ar");
+    expect(out).toHaveLength(2);
+    expect(out[0]).toMatchObject({ store: "ninja", id: "19321249", name: "ارين بيض كبير 30 حبة", price: 17.75, regularPrice: 22.95, inStock: true, url: "https://ananinja.com/sa/ar/product/areen-large-eggs-tray-30-pcs-19321249" });
+    expect(out[1]).toMatchObject({ price: 22, regularPrice: undefined, inStock: false, size: "13200 مل" });
+    expect(parseNinja(html, "en")[0].name).toBe("Areen Large Eggs Tray 30 PCS");
+  });
+
+  it("throws on a page that isn't a search page, so the store shows as unavailable", () => {
+    expect(() => parseNinja("<html>blocked</html>", "ar")).toThrow();
   });
 });

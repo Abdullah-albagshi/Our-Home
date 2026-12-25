@@ -3,6 +3,7 @@ import { catalogForSearch } from "../grocery-catalog";
 import { searchAlamer } from "./alamer";
 import { searchDanube } from "./danube";
 import { rankProducts } from "./match";
+import { searchNinja } from "./ninja";
 import { searchPanda } from "./panda";
 import { fetchTamimiProduct, searchTamimi } from "./tamimi";
 import type { Lang, StoreId, StoreProduct, StoreResult } from "./types";
@@ -15,6 +16,7 @@ const SEARCHERS: Partial<Record<StoreId, Searcher>> = {
   danube: searchDanube,
   tamimi: searchTamimi,
   alamer: searchAlamer,
+  ninja: searchNinja,
 };
 
 /** Stores whose product names are English whatever the app's language. */

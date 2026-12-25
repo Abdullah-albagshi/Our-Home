@@ -11,6 +11,11 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "1.6.0",
+    ar: "مقارنة الأسعار: ابحث عن أي منتج، حتى لو ما كان في قائمتك، وشوف أرخص سعر بين المتاجر. وأضفنا نينجا، مع روابط سريعة للبحث في أمازون ونون.",
+    en: "Compare prices: search for anything, even if it isn't on your list, and see the cheapest price across stores. Ninja is added too, with quick links to search Amazon and noon.",
+  },
+  {
     version: "1.5.0",
     ar: "حدد يوم الراتب ليبدأ منه شهر المصاريف في الميزانيات والتقرير والتقويم. تجده في تقويم المصاريف أو الإعدادات.",
     en: "Set your salary day, and your spending month starts from it in budgets, the report and the calendar. Find it in the Money calendar or Settings.",
