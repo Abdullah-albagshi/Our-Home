@@ -804,6 +804,15 @@
     "dayLabel": "{{date}}, spent {{spent}}, bills: {{bills}}",
     "wholeMonth": "Whole month"
   },
+  "monthStart": {
+    "title": "Salary day",
+    "set": "Set salary day",
+    "button": "Salary day: {{day}}",
+    "intro": "Your spending month starts on this day. Budgets, the report, the calendar and totals all count from it, for everyone in the home.",
+    "current": "This month would run",
+    "short": "In shorter months it starts on the last day.",
+    "settings": "The spending month starts on your salary day."
+  },
   "maintenance": {
     "title": "Home maintenance",
     "subtitle": "Upkeep that comes round again",

@@ -1,6 +1,6 @@
 # بيتنا · Our Home: system design
 
-This document explains how the app is built: the big picture, the database, the server pieces, and every feature with the screens, tables and code behind it. It reflects `main` as of 25/12/2026 (version 1.4.0, migrations up to `0135`, PRs up to #59).
+This document explains how the app is built: the big picture, the database, the server pieces, and every feature with the screens, tables and code behind it. It reflects `main` as of 25/12/2026 (version 1.5.0, migrations up to `0140`).
 
 **Contents**
 
@@ -420,6 +420,7 @@ erDiagram
 | `0121_household_admin` | `members.role`, admin functions, admin-only join codes |
 | `0130_chat_stickers` | chat stickers: `chat_messages.sticker`, `chat_stickers` table |
 | `0135_chat_calls` | chat attention calls: `call_status`, `end_chat_call` |
+| `0140_month_start_day` | `households.month_start_day` (salary day) |
 
 ---
 
@@ -470,6 +471,10 @@ Bottom tabs: **Home · Groceries · To-dos · Purchases · More** (`src/componen
 - A monthly budget for the whole home and/or per category, compared with this month's purchases.
 - Bills and subscriptions with a cycle, next due date and reminders; marking one paid moves it to the next cycle and can log it as a purchase.
 - Known subscriptions and home bills get their logo, emoji or first letter (`src/lib/brands.ts`, `brand-paths.ts`, `BrandTile.tsx`) and are quick picks in the new-bill dialog (`BillDialogs.tsx`).
+
+### Spending months and the salary day
+- A home can start its spending month on its salary day (`households.month_start_day`, 1 to 31, default 1; 29 to 31 fall on the last day of shorter months). Every monthly total uses it: Home, purchases, budgets, the report, history and the money calendar.
+- The rules live in `src/lib/month.ts`. A month is named by the calendar month it starts in, so with 27 the key `2026-12` runs from 27 December to 26 January. The picker is `MonthStart.tsx`, shown on the calendar, Budgets and Settings.
 
 ### Money calendar (`/calendar`)
 - Opened from More, Home and Bills. One month view of bills due, bills paid and daily spending, with the month total split into spent and still to pay (bills with no fixed amount are counted separately). Filter by bills or spending; mark a bill paid, edit it, or add one on the tapped day (`src/app/calendar/calendar.tsx`).

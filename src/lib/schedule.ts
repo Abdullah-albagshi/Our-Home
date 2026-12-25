@@ -1,4 +1,5 @@
 import { addMonths, daysUntil, todayISO } from "./dates";
+import { monthKey, shiftMonth } from "./month";
 import type { BillCycle, EveryUnit } from "./home-types";
 
 export function addDays(iso: string, days: number): string {
@@ -54,13 +55,6 @@ export function monthlyCost(amount: number | null, cycle: BillCycle): number {
   return { weekly: (amount * 52) / 12, monthly: amount, quarterly: amount / 3, yearly: amount / 12, once: 0 }[cycle];
 }
 
-/** "2026-12" for a YYYY-MM-DD date. */
-export const monthKey = (iso: string) => iso.slice(0, 7);
-
-export function previousMonthKey(key = monthKey(todayISO())): string {
-  return monthKey(addMonths(`${key}-01`, -1));
-}
-
 interface Spend {
   amount: number;
   date: string;
@@ -78,8 +72,8 @@ export interface MonthSummary {
 const UNCATEGORIZED = "";
 
 /** Totals for one month, largest groups first. */
-export function summarizeMonth(rows: Spend[], key: string): MonthSummary {
-  const inMonth = rows.filter((r) => monthKey(r.date) === key);
+export function summarizeMonth(rows: Spend[], key: string, startDay = 1): MonthSummary {
+  const inMonth = rows.filter((r) => monthKey(r.date, startDay) === key);
   const group = (pick: (r: Spend) => string | null) => {
     const m = new Map<string, number>();
     for (const r of inMonth) {
@@ -97,11 +91,11 @@ export function summarizeMonth(rows: Spend[], key: string): MonthSummary {
 }
 
 /** Totals for the last `months` months, oldest first, for the trend bars. */
-export function monthlyTotals(rows: Spend[], months = 6, today = todayISO()): { key: string; total: number }[] {
-  const keys = Array.from({ length: months }, (_, i) => monthKey(addMonths(`${monthKey(today)}-01`, i - months + 1)));
+export function monthlyTotals(rows: Spend[], months = 6, today = todayISO(), startDay = 1): { key: string; total: number }[] {
+  const keys = Array.from({ length: months }, (_, i) => shiftMonth(monthKey(today, startDay), i - months + 1));
   return keys.map((key) => ({
     key,
-    total: round2(rows.filter((r) => monthKey(r.date) === key).reduce((s, r) => s + r.amount, 0)),
+    total: round2(rows.filter((r) => monthKey(r.date, startDay) === key).reduce((s, r) => s + r.amount, 0)),
   }));
 }
 

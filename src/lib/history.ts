@@ -1,5 +1,6 @@
 /** Pure helpers for the History page: date presets and month grouping. Dates are YYYY-MM-DD. */
 import { todayISO } from "./dates";
+import { monthEnd, monthKey, monthStart, shiftMonth } from "./month";
 
 export type PeriodPreset = "thisMonth" | "lastMonth" | "last3Months" | "thisYear" | "all" | "custom";
 export const PERIOD_PRESETS: PeriodPreset[] = ["thisMonth", "lastMonth", "last3Months", "thisYear", "all", "custom"];
@@ -16,16 +17,20 @@ function iso(y: number, m: number, d: number): string {
 }
 
 /** Inclusive date range for a preset. "custom" returns the given range unchanged. */
-export function presetRange(preset: PeriodPreset, today = todayISO(), custom: DateRange = { from: null, to: null }): DateRange {
-  const [y, m] = today.split("-").map(Number);
-  const mo = m - 1;
+export function presetRange(preset: PeriodPreset, today = todayISO(), custom: DateRange = { from: null, to: null }, startDay = 1): DateRange {
+  const y = today.slice(0, 4);
+  const month = monthKey(today, startDay);
+  const months = (first: number, last: number): DateRange => ({
+    from: monthStart(shiftMonth(month, first), startDay),
+    to: monthEnd(shiftMonth(month, last), startDay),
+  });
   switch (preset) {
     case "thisMonth":
-      return { from: iso(y, mo, 1), to: iso(y, mo + 1, 0) };
+      return months(0, 0);
     case "lastMonth":
-      return { from: iso(y, mo - 1, 1), to: iso(y, mo, 0) };
+      return months(-1, -1);
     case "last3Months":
-      return { from: iso(y, mo - 2, 1), to: iso(y, mo + 1, 0) };
+      return months(-2, 0);
     case "thisYear":
       return { from: `${y}-01-01`, to: `${y}-12-31` };
     case "all":
@@ -41,16 +46,16 @@ export function inRange(date: string, range: DateRange): boolean {
 }
 
 export interface MonthGroup<T> {
-  month: string; // YYYY-MM
+  month: string; // YYYY-MM, the month it starts in
   items: T[];
   total: number;
 }
 
-/** Groups items by YYYY-MM, newest month first, keeping each month's items in the given order. */
-export function groupByMonth<T>(items: T[], dateOf: (t: T) => string, amountOf: (t: T) => number): MonthGroup<T>[] {
+/** Groups items by spending month, newest month first, keeping each month's items in the given order. */
+export function groupByMonth<T>(items: T[], dateOf: (t: T) => string, amountOf: (t: T) => number, startDay = 1): MonthGroup<T>[] {
   const groups = new Map<string, MonthGroup<T>>();
   for (const item of items) {
-    const month = dateOf(item).slice(0, 7);
+    const month = monthKey(dateOf(item), startDay);
     let g = groups.get(month);
     if (!g) groups.set(month, (g = { month, items: [], total: 0 }));
     g.items.push(item);

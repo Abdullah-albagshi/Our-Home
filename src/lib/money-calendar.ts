@@ -1,6 +1,7 @@
 import { addDays, addMonths } from "./dates";
 import type { Bill, BillCycle } from "./home-types";
-import { monthKey, monthlyCost, round2 } from "./schedule";
+import { monthEnd, monthKey, monthStart } from "./month";
+import { monthlyCost, round2 } from "./schedule";
 import type { Purchase } from "./types";
 
 export type CalendarBill = Pick<Bill, "id" | "name" | "provider" | "category" | "amount" | "cycle" | "next_due" | "active">;
@@ -55,15 +56,12 @@ export function occurrences(bill: Pick<CalendarBill, "next_due" | "cycle">, from
   return out;
 }
 
-export const monthEnd = (key: string) => addDays(addMonths(`${key}-01`, 1), -1);
-export const shiftMonth = (key: string, by: number) => monthKey(addMonths(`${key}-01`, by));
-
 /** The month as weeks of 7, Sunday first, with null outside the month. */
-export function monthWeeks(key: string): (string | null)[][] {
-  const [y, m] = key.split("-").map(Number);
-  const count = Number(monthEnd(key).slice(8));
-  const cells: (string | null)[] = Array(new Date(y, m - 1, 1).getDay()).fill(null);
-  for (let d = 1; d <= count; d++) cells.push(`${key}-${String(d).padStart(2, "0")}`);
+export function monthWeeks(key: string, startDay = 1): (string | null)[][] {
+  const first = monthStart(key, startDay);
+  const last = monthEnd(key, startDay);
+  const cells: (string | null)[] = Array(new Date(`${first}T00:00:00`).getDay()).fill(null);
+  for (let d = first; d <= last; d = addDays(d, 1)) cells.push(d);
   while (cells.length % 7) cells.push(null);
   return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
 }
@@ -73,9 +71,10 @@ export function buildMoneyMonth<B extends CalendarBill, P extends CalendarPurcha
   purchases: P[],
   key: string,
   today: string,
+  startDay = 1,
 ): MoneyMonth<B, P> {
-  const from = `${key}-01`;
-  const to = monthEnd(key);
+  const from = monthStart(key, startDay);
+  const to = monthEnd(key, startDay);
   const days: MoneyMonth<B, P>["days"] = new Map();
   const month: MoneyMonth<B, P> = { days, overdue: [], spent: 0, due: 0, varies: 0, maxSpent: 0 };
   const day = (iso: string) => {
@@ -94,7 +93,7 @@ export function buildMoneyMonth<B extends CalendarBill, P extends CalendarPurcha
     const event = (date: string): MoneyEvent<B, P> => ({
       id: `${bill.id}:${date}`, date, kind: "due", title: bill.name, amount, bill, payable: date === bill.next_due,
     });
-    if (key === monthKey(today) && bill.next_due < from) {
+    if (key === monthKey(today, startDay) && bill.next_due < from) {
       month.overdue.push(event(bill.next_due));
       owe(amount);
     }
@@ -104,7 +103,7 @@ export function buildMoneyMonth<B extends CalendarBill, P extends CalendarPurcha
     }
   }
   for (const purchase of purchases) {
-    if (monthKey(purchase.purchased_on) !== key) continue;
+    if (monthKey(purchase.purchased_on, startDay) !== key) continue;
     const amount = Number(purchase.amount) || 0;
     const d = day(purchase.purchased_on);
     d.events.push({

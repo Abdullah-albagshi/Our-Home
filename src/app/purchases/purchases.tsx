@@ -8,6 +8,7 @@ import { SavedAttachments, FilePicker } from "@/components/Attachments";
 import { PageHeader } from "@/components/AppShell";
 import { ReceiptItems } from "@/components/ReceiptItems";
 import { Field } from "@/components/Field";
+import { useMonthLabel } from "@/components/MonthStart";
 import { EmptyState, ErrorState, LoadingState } from "@/components/States";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -16,7 +17,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { todayISO } from "@/lib/dates";
 import { useFormat } from "@/lib/format";
-import { useDeletePurchase, usePurchases, useSavePurchase, type PurchaseInput } from "@/lib/queries";
+import { useDeletePurchase, useMonthStart, usePurchases, useSavePurchase, type PurchaseInput } from "@/lib/queries";
+import { monthKey } from "@/lib/month";
 import { scanReceipt } from "@/lib/receipt/client";
 import { checkReceiptDate } from "@/lib/receipt/schema";
 import { usePurchaseItems, useSavePurchaseItems, type PurchaseItem } from "@/lib/scan-queries";
@@ -299,10 +301,12 @@ export default function PurchasesPage() {
   const [scanFile, setScanFile] = useState<File | null>(null);
   const scanInput = useRef<HTMLInputElement>(null);
 
-  const monthKey = todayISO().slice(0, 7);
+  const startDay = useMonthStart();
+  const nameOf = useMonthLabel();
+  const month = monthKey(todayISO(), startDay);
   const monthTotal = useMemo(
-    () => (data ?? []).filter((p) => p.purchased_on.startsWith(monthKey)).reduce((s, p) => s + p.amount, 0),
-    [data, monthKey],
+    () => (data ?? []).filter((p) => monthKey(p.purchased_on, startDay) === month).reduce((s, p) => s + p.amount, 0),
+    [data, month, startDay],
   );
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -319,7 +323,9 @@ export default function PurchasesPage() {
         subtitle={data && t("purchase.count", { count: data.length })}
       />
       <Card className="mb-4 gap-1 bg-primary/15 p-4">
-        <p className="text-sm text-muted-foreground">{t("purchase.thisMonth")}</p>
+        <p className="text-sm text-muted-foreground">{t("purchase.thisMonth")}
+          {startDay !== 1 && ` · ${nameOf(month)}`}
+        </p>
         <p className="text-2xl font-semibold tabular-nums">{fmt.money(monthTotal)}</p>
       </Card>
       <div className="relative mb-4">
