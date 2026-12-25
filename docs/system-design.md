@@ -1,6 +1,6 @@
 # بيتنا · Our Home: system design
 
-This document explains how the app is built: the big picture, the database, the server pieces, and every feature with the screens, tables and code behind it. It reflects `main` as of 25/12/2026 (version 1.5.0, migrations up to `0140`, PRs up to #63).
+This document explains how the app is built: the big picture, the database, the server pieces, and every feature with the screens, tables and code behind it. It reflects `main` as of 25/12/2026 (version 1.6.0, migrations up to `0140`, PRs up to #66).
 
 Prefer to watch? [A 3-minute video](video/system-design.mp4) covers the main ideas.
 
@@ -47,7 +47,7 @@ flowchart LR
   end
 
   subgraph Outside["Outside services"]
-    STORES["Supermarket sites<br/>Panda, Danube, Tamimi, Al Amer"]
+    STORES["Store sites<br/>Panda, Danube, Tamimi, Al Amer, Ninja"]
     AI["Gemini / Claude<br/>receipt reading"]
     OFF["Open Food Facts<br/>barcodes"]
     PUSH["Apple / Google<br/>push services"]
@@ -454,8 +454,9 @@ Bottom tabs: **Home · Groceries · To-dos · Purchases · More** (`src/componen
 
 ### Price comparison (`/compare`)
 - Pick list items (all or some) and see each store's price and a **basket total per store**.
-- **Live** stores: Panda, Danube, Tamimi, Al Amer (Al Ahsa). **Typed price / flyers**: Carrefour, LuLu, Othaim, Al Mazraa (their sites block servers or have no web shop).
-- Server side: `src/lib/prices/server.ts` calls one parser per store (`panda.ts`, `danube.ts`, `tamimi.ts`, `alamer.ts`, ...); `match.ts` ranks results and drops look-alikes (eggs ≠ chocolate eggs); the chosen product per item is remembered on the device (`client.ts`, `compare.ts`).
+- **Search anything**: a box at the top of Compare (also shown when the list is empty) searches any product across all live stores, sorted cheapest first or by best match, with a store filter, a link to the product and "add to list" (`src/app/compare/free-search.tsx`).
+- **Live** stores: Panda, Danube, Tamimi, Al Amer (Al Ahsa) and Ninja. **Links only**: Amazon and noon open the same search in their own site or app, because they block servers from reading prices. **Typed price / flyers**: Carrefour, LuLu, Othaim, Al Mazraa (their sites block servers or have no web shop).
+- Server side: `src/lib/prices/server.ts` calls one parser per store (`panda.ts`, `danube.ts`, `tamimi.ts`, `alamer.ts`, `ninja.ts`, ...; Ninja's search page carries its results as `searchedProducts`, with prices in halalas); `match.ts` ranks results and drops look-alikes (eggs ≠ chocolate eggs); the chosen product per item is remembered on the device (`client.ts`, `compare.ts`).
 
 ### To-dos (`/todos`)
 - Title, notes, **assignee** (anyone or a person), **due date**, **priority**, reminder times. Sorted by priority, then due date (`src/lib/todos.ts`, `todo-sort.ts`).
@@ -580,7 +581,7 @@ flowchart LR
 | Google Gemini | Receipt reading | `GEMINI_API_KEY`, free tier, fallback model when busy |
 | Anthropic Claude | Receipt reading fallback | `ANTHROPIC_API_KEY`, used only when no Gemini key |
 | Open Food Facts | Barcode → product name | Called from the browser |
-| Panda, Danube, Tamimi, Al Amer | Live prices | Public web pages / search endpoints; can break when a store changes its site |
+| Panda, Danube, Tamimi, Al Amer, Ninja | Live prices | Public web pages / search endpoints; can break when a store changes its site |
 | Apple / Google push services | Delivering web push | Through the `web-push` library |
 | iPhone Shortcuts, Scriptable | Apple Pay log, Siri, widget, share sheet | Use the personal key from Settings |
 
