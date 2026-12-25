@@ -4,6 +4,7 @@ import { Check, MapPin, Receipt, Search, ShoppingCart, SlidersHorizontal, Store,
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/AppShell";
+import { useMonthLabel } from "@/components/MonthStart";
 import { EmptyState, ErrorState, LoadingState } from "@/components/States";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -11,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useFormat } from "@/lib/format";
 import { groupByMonth, inRange, localDay, PERIOD_PRESETS, presetRange, type PeriodPreset } from "@/lib/history";
-import { useGroceryHistory, useHousehold, useMemberNames, usePurchases } from "@/lib/queries";
+import { useGroceryHistory, useHousehold, useMemberNames, useMonthStart, usePurchases } from "@/lib/queries";
 import { useAppStore } from "@/lib/store";
 import type { GroceryItem, Purchase } from "@/lib/types";
 import { cn, mapsUrl } from "@/lib/utils";
@@ -84,6 +85,7 @@ export default function HistoryPage() {
   const locale = useAppStore((s) => s.locale);
   const fmt = useFormat();
   const household = useHousehold();
+  const startDay = useMonthStart();
   const names = useMemberNames();
   const groceries = useGroceryHistory();
   const purchases = usePurchases();
@@ -94,8 +96,8 @@ export default function HistoryPage() {
   const set = <K extends keyof Filters>(k: K, v: Filters[K]) => setF((prev) => ({ ...prev, [k]: v }));
 
   const range = useMemo(
-    () => presetRange(f.preset, undefined, { from: f.from || null, to: f.to || null }),
-    [f.preset, f.from, f.to],
+    () => presetRange(f.preset, undefined, { from: f.from || null, to: f.to || null }, startDay),
+    [f.preset, f.from, f.to, startDay],
   );
   const min = num(f.min);
   const max = num(f.max);
@@ -138,10 +140,7 @@ export default function HistoryPage() {
   const categories = useMemo(() => distinct((purchases.data ?? []).map((p) => p.category)), [purchases.data, locale]); // eslint-disable-line react-hooks/exhaustive-deps
   const members = [...names].map(([value, label]) => ({ value, label }));
 
-  const monthLabel = (ym: string) =>
-    new Intl.DateTimeFormat(locale === "ar" ? "ar-SA-u-nu-latn-ca-gregory" : "en-SA", { month: "long", year: "numeric" }).format(
-      new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1, 1),
-    );
+  const monthLabel = useMonthLabel();
 
   const active = kind === "groceries" ? groceries : purchases;
   const count = kind === "groceries" ? groceryRows.length : purchaseRows.length;
@@ -270,14 +269,14 @@ export default function HistoryPage() {
         />
       ) : kind === "groceries" ? (
         <MonthList
-          groups={groupByMonth(groceryRows, groceryDate, (i) => i.price ?? 0)}
+          groups={groupByMonth(groceryRows, groceryDate, (i) => i.price ?? 0, startDay)}
           monthLabel={monthLabel}
           money={(n) => fmt.money(n, household.currency)}
           render={groceryRow}
         />
       ) : (
         <MonthList
-          groups={groupByMonth(purchaseRows, (p) => p.purchased_on, (p) => p.amount)}
+          groups={groupByMonth(purchaseRows, (p) => p.purchased_on, (p) => p.amount, startDay)}
           monthLabel={monthLabel}
           money={(n) => fmt.money(n, household.currency)}
           render={purchaseRow}

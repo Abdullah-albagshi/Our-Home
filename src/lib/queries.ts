@@ -48,7 +48,7 @@ export function useMembership() {
     queryFn: async () => {
       const { data, error } = await db()
         .from("members")
-        .select("household_id, user_id, display_name, avatar_path, role, households(id, name, join_code, currency)")
+        .select("household_id, user_id, display_name, avatar_path, role, households(*)")
         .eq("user_id", userId!)
         .maybeSingle();
       if (error) throw error;
@@ -64,6 +64,11 @@ export function useHousehold(): Household {
   const { data } = useMembership();
   if (!data) throw new Error("useHousehold used outside a household");
   return data.household;
+}
+
+/** The day this home's spending month starts (its salary day), 1 unless they set one. */
+export function useMonthStart(): number {
+  return useHousehold().month_start_day ?? 1;
 }
 
 export function useMembers() {

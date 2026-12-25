@@ -19,6 +19,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/AppShell";
 import { Avatar } from "@/components/Avatar";
+import { useMonthLabel } from "@/components/MonthStart";
 import { TodayCard } from "@/components/TodayCard";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -27,8 +28,9 @@ import { categoryLabel, sameCategory } from "@/lib/categories";
 import { daysUntil, todayISO } from "@/lib/dates";
 import { useFormat } from "@/lib/format";
 import { useBills, useBudgets, useDocuments, useMaintenance } from "@/lib/home-queries";
-import { useGroceries, useMembership, usePurchases, useWarranties } from "@/lib/queries";
-import { budgetLevel, monthKey, monthlyTotals, previousMonthKey, summarizeMonth, type BudgetLevel } from "@/lib/schedule";
+import { monthKey, monthStart, previousMonthKey } from "@/lib/month";
+import { useGroceries, useMembership, useMonthStart, usePurchases, useWarranties } from "@/lib/queries";
+import { budgetLevel, monthlyTotals, summarizeMonth, type BudgetLevel } from "@/lib/schedule";
 import { useAppStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -53,14 +55,16 @@ export default function DashboardPage() {
   const documents = useDocuments();
   const budgets = useBudgets();
 
-  const thisMonth = monthKey(todayISO());
+  const startDay = useMonthStart();
+  const nameOf = useMonthLabel();
+  const thisMonth = monthKey(todayISO(), startDay);
   const spend = useMemo(
     () => (purchases.data ?? []).map((p) => ({ amount: Number(p.amount) || 0, date: p.purchased_on, category: p.category, store: p.store })),
     [purchases.data],
   );
-  const now = useMemo(() => summarizeMonth(spend, thisMonth), [spend, thisMonth]);
-  const prev = useMemo(() => summarizeMonth(spend, previousMonthKey(thisMonth)), [spend, thisMonth]);
-  const trend = useMemo(() => monthlyTotals(spend, 6), [spend]);
+  const now = useMemo(() => summarizeMonth(spend, thisMonth, startDay), [spend, thisMonth, startDay]);
+  const prev = useMemo(() => summarizeMonth(spend, previousMonthKey(thisMonth), startDay), [spend, thisMonth, startDay]);
+  const trend = useMemo(() => monthlyTotals(spend, 6, todayISO(), startDay), [spend, startDay]);
   const trendMax = Math.max(1, ...trend.map((m) => m.total));
   const change = prev.total > 0 ? Math.round(((now.total - prev.total) / prev.total) * 100) : null;
 
@@ -125,6 +129,7 @@ export default function DashboardPage() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-sm text-muted-foreground">{t("dashboard.spentThisMonth")}</p>
+                {startDay !== 1 && <p className="text-xs text-muted-foreground">{nameOf(thisMonth)}</p>}
                 {purchases.isPending ? (
                   <Skeleton className="mt-1 h-9 w-36" />
                 ) : (
@@ -162,15 +167,17 @@ export default function DashboardPage() {
               <div className="flex h-24 items-end gap-2" role="list">
                 {trend.map((m) => {
                   const current = m.key === thisMonth;
-                  const label = new Intl.DateTimeFormat(locale === "ar" ? "ar-SA-u-ca-gregory" : "en", { month: "short" }).format(
-                    new Date(`${m.key}-01T00:00:00`),
-                  );
+                  // A month from a salary day covers two calendar months, so it shows its first day (27/12).
+                  const label =
+                    startDay === 1
+                      ? new Intl.DateTimeFormat(locale === "ar" ? "ar-SA-u-ca-gregory" : "en", { month: "short" }).format(new Date(`${m.key}-01T00:00:00`))
+                      : fmt.date(monthStart(m.key, startDay)).slice(0, 5);
                   return (
                     <div
                       key={m.key}
                       role="listitem"
-                      title={`${label}: ${fmt.money(m.total)}`}
-                      aria-label={`${label}: ${fmt.money(m.total)}`}
+                      title={`${nameOf(m.key)}: ${fmt.money(m.total)}`}
+                      aria-label={`${nameOf(m.key)}: ${fmt.money(m.total)}`}
                       className="group flex h-full flex-1 flex-col items-center justify-end gap-1"
                     >
                       <span className="text-[11px] text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100">

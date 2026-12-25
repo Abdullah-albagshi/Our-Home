@@ -1,6 +1,7 @@
 import { categoryKey } from "./categories";
-import { addMonths, todayISO } from "./dates";
-import { monthKey, round2 } from "./schedule";
+import { todayISO } from "./dates";
+import { monthEnd, monthKey, monthStart, shiftMonth } from "./month";
+import { round2 } from "./schedule";
 
 export interface ReportRow {
   id: string;
@@ -34,7 +35,7 @@ export interface MonthReport {
   /** Percent change against last month, or null when last month had nothing. */
   change: number | null;
   count: number;
-  /** Days counted for the daily average: today's day for the current month, else the whole month. */
+  /** Days counted for the daily average: the days so far for the current month, else the whole month. */
   days: number;
   perDay: number;
   budget: number | null;
@@ -44,12 +45,7 @@ export interface MonthReport {
   top: ReportRow[];
 }
 
-export const shiftMonth = (key: string, by: number) => monthKey(addMonths(`${key}-01`, by));
-
-const daysInMonth = (key: string) => {
-  const [y, m] = key.split("-").map(Number);
-  return new Date(y, m, 0).getDate();
-};
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 
 /** Groups this month and last month side by side, biggest this month first. */
 function compare(now: ReportRow[], prev: ReportRow[], pick: (r: ReportRow) => string): Group[] {
@@ -72,10 +68,10 @@ function compare(now: ReportRow[], prev: ReportRow[], pick: (r: ReportRow) => st
 export const pctChange = (now: number, prev: number) => (prev > 0 ? Math.round(((now - prev) / prev) * 100) : null);
 
 /** The monthly spending report for month `key` ("2026-12"). */
-export function buildReport(rows: ReportRow[], key: string, budgets: ReportBudget[] = [], today = todayISO()): MonthReport {
+export function buildReport(rows: ReportRow[], key: string, budgets: ReportBudget[] = [], today = todayISO(), startDay = 1): MonthReport {
   const prevKey = shiftMonth(key, -1);
-  const now = rows.filter((r) => monthKey(r.date) === key);
-  const prev = rows.filter((r) => monthKey(r.date) === prevKey);
+  const now = rows.filter((r) => monthKey(r.date, startDay) === key);
+  const prev = rows.filter((r) => monthKey(r.date, startDay) === prevKey);
   const total = round2(now.reduce((s, r) => s + r.amount, 0));
   const prevTotal = round2(prev.reduce((s, r) => s + r.amount, 0));
 
@@ -92,8 +88,8 @@ export function buildReport(rows: ReportRow[], key: string, budgets: ReportBudge
       byCategory.push({ key: k, total: 0, prev: 0, budget: Number(b.monthly_amount) });
   }
 
-  const current = monthKey(today) === key;
-  const days = current ? Number(today.slice(8, 10)) : daysInMonth(key);
+  const current = monthKey(today, startDay) === key;
+  const days = daysBetween(monthStart(key, startDay), current ? today : monthEnd(key, startDay)) + 1;
   const overall = budgets.find((b) => !b.category);
 
   return {

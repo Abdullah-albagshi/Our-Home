@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildReport, shiftMonth, type ReportRow } from "./report";
+import { shiftMonth } from "./month";
+import { buildReport, type ReportRow } from "./report";
 
 const row = (over: Partial<ReportRow>): ReportRow => ({
   id: Math.random().toString(36),

@@ -4,6 +4,7 @@ import { Copy, Home, MoreHorizontal, Pencil, RefreshCw, Share2, ShieldCheck, Use
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Avatar } from "@/components/Avatar";
+import { MonthStartButton } from "@/components/MonthStart";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -159,6 +160,11 @@ export function HomeSettings() {
             ))}
           </ul>
           {!isAdmin && <p className="mt-2 text-xs text-muted-foreground">{t("home.adminOnlyHint")}</p>}
+        </div>
+
+        <div className="grid justify-items-start gap-2">
+          <p className="text-sm text-muted-foreground">{t("monthStart.settings")}</p>
+          <MonthStartButton />
         </div>
 
         <div data-guide="settings-invite" className="grid gap-3 rounded-lg bg-secondary/60 p-3">

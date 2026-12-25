@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/AppShell";
 import { BillDialog, PayDialog } from "@/components/BillDialogs";
 import { BrandTile } from "@/components/BrandTile";
+import { MonthStartButton, useMonthLabel } from "@/components/MonthStart";
 import { ErrorState, LoadingState } from "@/components/States";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,9 +19,9 @@ import { todayISO } from "@/lib/dates";
 import { useFormat } from "@/lib/format";
 import { useBills } from "@/lib/home-queries";
 import type { Bill } from "@/lib/home-types";
-import { billsRunRate, buildMoneyMonth, heatLevel, monthWeeks, shiftMonth, type MoneyDay, type MoneyEvent } from "@/lib/money-calendar";
-import { usePurchases } from "@/lib/queries";
-import { monthKey } from "@/lib/schedule";
+import { billsRunRate, buildMoneyMonth, heatLevel, monthWeeks, type MoneyDay, type MoneyEvent } from "@/lib/money-calendar";
+import { monthKey, monthStart, shiftMonth } from "@/lib/month";
+import { useMonthStart, usePurchases } from "@/lib/queries";
 import { useAppStore } from "@/lib/store";
 import type { Purchase } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -33,6 +34,7 @@ type Day = MoneyDay<Bill, Purchase>;
 const HEAT = [0, 10, 18, 28, 42];
 const SWIPE = 48;
 
+const monthsApart = (a: string, b: string) => (Number(b.slice(0, 4)) - Number(a.slice(0, 4))) * 12 + Number(b.slice(5)) - Number(a.slice(5));
 const isDay = (v: string | null): v is string => !!v && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v);
 
 export default function CalendarPage() {
@@ -43,30 +45,36 @@ export default function CalendarPage() {
   const purchases = usePurchases();
   const today = todayISO();
   const linked = useSearchParams().get("day");
+  const startDay = useMonthStart();
+  const nameOf = useMonthLabel();
+  const thisMonth = monthKey(today, startDay);
   const [day, setDay] = useState<string | null>(isDay(linked) ? linked : null);
-  const [month, setMonth] = useState(monthKey(isDay(linked) ? linked : today));
+  // Counted from the current month, so changing the start day keeps showing the same month.
+  const [offset, setOffset] = useState(() => (isDay(linked) ? monthsApart(thisMonth, monthKey(linked, startDay)) : 0));
+  const month = shiftMonth(thisMonth, offset);
   const [forward, setForward] = useState(true);
   const [filter, setFilter] = useState<Filter>("all");
   const [editing, setEditing] = useState<Bill | "new" | null>(null);
   const [paying, setPaying] = useState<Bill | null>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
 
-  const thisMonth = monthKey(today);
-  const data = useMemo(() => buildMoneyMonth(bills.data ?? [], purchases.data ?? [], month, today), [bills.data, purchases.data, month, today]);
-  const weeks = useMemo(() => monthWeeks(month), [month]);
+  const data = useMemo(() => buildMoneyMonth(bills.data ?? [], purchases.data ?? [], month, today, startDay), [bills.data, purchases.data, month, today, startDay]);
+  const weeks = useMemo(() => monthWeeks(month, startDay), [month, startDay]);
   const rate = useMemo(() => billsRunRate(bills.data ?? []), [bills.data]);
   const tag = locale === "ar" ? "ar-SA-u-nu-latn-ca-gregory" : "en";
-  const monthName = new Intl.DateTimeFormat(tag, { month: "long", year: "numeric" }).format(new Date(`${month}-01T00:00:00`));
   const weekdays = useMemo(() => {
     const f = new Intl.DateTimeFormat(tag, { weekday: "short", timeZone: "UTC" });
     // 4 January 1970 was a Sunday.
     return Array.from({ length: 7 }, (_, i) => f.format(new Date(Date.UTC(1970, 0, 4 + i))));
   }, [tag]);
 
+  const first = monthStart(month, startDay);
+  const shortMonth = new Intl.DateTimeFormat(tag, { month: "short" });
+
   function show(next: string) {
     if (next === month) return;
     setForward(next > month);
-    setMonth(next);
+    setOffset(monthsApart(thisMonth, next));
     setDay(null);
   }
   function endSwipe(e: React.TouchEvent) {
@@ -151,7 +159,7 @@ export default function CalendarPage() {
                   <ChevronLeft className="rtl:rotate-180" />
                 </Button>
                 <h2 className="flex-1 text-center font-semibold" aria-live="polite">
-                  {monthName}
+                  {nameOf(month)}
                 </h2>
                 {month !== thisMonth && (
                   <Button size="xs" variant="secondary" onClick={() => show(thisMonth)}>
@@ -181,6 +189,7 @@ export default function CalendarPage() {
                       <DayCell
                         key={iso}
                         iso={iso}
+                        monthName={startDay !== 1 && (iso === first || iso.endsWith("-01")) ? shortMonth.format(new Date(`${iso}T00:00:00`)) : undefined}
                         data={data.days.get(iso)}
                         max={data.maxSpent}
                         filter={filter}
@@ -195,6 +204,7 @@ export default function CalendarPage() {
                 </div>
               </div>
               <p className="text-center text-xs text-muted-foreground">{t("calendar.hint")}</p>
+              <MonthStartButton className="justify-self-center" />
             </CardContent>
           </Card>
 
@@ -278,6 +288,7 @@ export default function CalendarPage() {
 
 function DayCell({
   iso,
+  monthName,
   data,
   max,
   filter,
@@ -286,6 +297,8 @@ function DayCell({
   onSelect,
 }: {
   iso: string;
+  /** Shown on the first day of each calendar month when a spending month spans two. */
+  monthName?: string;
   data: Day | undefined;
   max: number;
   filter: Filter;
@@ -306,7 +319,7 @@ function DayCell({
       aria-current={today ? "date" : undefined}
       aria-label={t("calendar.dayLabel", { date: fmt.dayDate(iso), spent: fmt.money(data?.spent ?? 0), bills: bills.map((b) => b.title).join(", ") || "0" })}
       className={cn(
-        "flex h-15 min-w-0 flex-col items-center gap-1 rounded-lg pt-1 transition active:scale-90 motion-reduce:transition-none",
+        "flex h-16 min-w-0 flex-col items-center gap-1 rounded-lg pt-1 transition active:scale-90 motion-reduce:transition-none",
         selected && "ring-2 ring-primary",
       )}
       style={{ background: heat ? `color-mix(in oklab, var(--primary) ${heat}%, var(--card))` : undefined }}
@@ -319,6 +332,7 @@ function DayCell({
       >
         {Number(iso.slice(8))}
       </span>
+      {monthName && <span className="-mt-1.5 text-[10px] leading-none text-muted-foreground">{monthName}</span>}
       {bills.length > 0 && (
         <span className="flex items-center -space-x-1.5">
           {shown.map((b) => (

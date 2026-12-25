@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/AppShell";
+import { useMonthLabel } from "@/components/MonthStart";
 import { ErrorState, LoadingState } from "@/components/States";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -13,9 +14,9 @@ import { categoryLabel } from "@/lib/categories";
 import { todayISO } from "@/lib/dates";
 import { useFormat } from "@/lib/format";
 import { useBudgets } from "@/lib/home-queries";
-import { useMembers, usePurchases } from "@/lib/queries";
-import { buildReport, pctChange, shiftMonth, type Group } from "@/lib/report";
-import { monthKey } from "@/lib/schedule";
+import { monthKey, shiftMonth } from "@/lib/month";
+import { useMembers, useMonthStart, usePurchases } from "@/lib/queries";
+import { buildReport, pctChange, type Group } from "@/lib/report";
 import { useAppStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -74,7 +75,9 @@ export default function ReportPage() {
   const purchases = usePurchases();
   const budgets = useBudgets();
   const members = useMembers();
-  const thisMonth = monthKey(todayISO());
+  const startDay = useMonthStart();
+  const monthName = useMonthLabel();
+  const thisMonth = monthKey(todayISO(), startDay);
   const [month, setMonth] = useState(thisMonth);
 
   const report = useMemo(
@@ -91,14 +94,12 @@ export default function ReportPage() {
         })),
         month,
         (budgets.data ?? []).map((b) => ({ category: b.category, monthly_amount: Number(b.monthly_amount) })),
+        todayISO(),
+        startDay,
       ),
-    [purchases.data, budgets.data, month],
+    [purchases.data, budgets.data, month, startDay],
   );
 
-  const monthName = (key: string) =>
-    new Intl.DateTimeFormat(locale === "ar" ? "ar-SA-u-nu-latn-ca-gregory" : "en", { month: "long", year: "numeric" }).format(
-      new Date(`${key}-01T00:00:00`),
-    );
   const nameOf = (id: string) => members.data?.find((m) => m.user_id === id)?.display_name ?? t("report.unknown");
   const catMax = Math.max(0, ...report.byCategory.map((g) => g.total));
   const storeMax = Math.max(0, ...report.byStore.map((g) => g.total));

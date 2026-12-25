@@ -11,6 +11,11 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "1.5.0",
+    ar: "حدد يوم الراتب ليبدأ منه شهر المصاريف في الميزانيات والتقرير والتقويم. تجده في تقويم المصاريف أو الإعدادات.",
+    en: "Set your salary day, and your spending month starts from it in budgets, the report and the calendar. Find it in the Money calendar or Settings.",
+  },
+  {
     version: "1.4.0",
     ar: "تقويم المصاريف: شاهد فواتيرك واشتراكاتك ومصروف كل يوم في شهر واحد، وأضف نتفليكس وشاهد وغيرهما بضغطة.",
     en: "Money calendar: see your bills, subscriptions and each day's spending on one month, and add Netflix, Shahid and others in a tap.",

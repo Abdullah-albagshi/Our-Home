@@ -360,6 +360,19 @@ export function useRenameHousehold() {
   });
 }
 
+export function useSetMonthStart() {
+  const household = useHousehold();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (day: number) => {
+      const { error } = await db().from("households").update({ month_start_day: day }).eq("id", household.id);
+      if (error) throw error;
+    },
+    // Awaited, so the picker closes on the new totals instead of flashing the old ones.
+    onSettled: () => client.invalidateQueries({ queryKey: ["membership"] }),
+  });
+}
+
 export function useRegenerateJoinCode() {
   const client = useQueryClient();
   return useMutation({

@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/AppShell";
 import { Field } from "@/components/Field";
+import { MonthStartButton, useMonthLabel } from "@/components/MonthStart";
 import { EmptyState, ErrorState, LoadingState } from "@/components/States";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -16,8 +17,8 @@ import { todayISO } from "@/lib/dates";
 import { useFormat } from "@/lib/format";
 import { useBudgets, useDeleteBudget, useSaveBudget } from "@/lib/home-queries";
 import type { Budget } from "@/lib/home-types";
-import { usePurchases } from "@/lib/queries";
-import { monthKey } from "@/lib/schedule";
+import { useMonthStart, usePurchases } from "@/lib/queries";
+import { monthKey } from "@/lib/month";
 import { useAppStore } from "@/lib/store";
 import { toast } from "@/lib/toast";
 
@@ -97,12 +98,14 @@ export default function BudgetsPage() {
   const del = useDeleteBudget();
   const [editing, setEditing] = useState<Budget | null | "new">(null);
 
-  const month = monthKey(todayISO());
+  const startDay = useMonthStart();
+  const nameOf = useMonthLabel();
+  const month = monthKey(todayISO(), startDay);
   const spentFor = useMemo(() => {
-    const rows = (purchases.data ?? []).filter((p) => monthKey(p.purchased_on) === month);
+    const rows = (purchases.data ?? []).filter((p) => monthKey(p.purchased_on, startDay) === month);
     return (category: string | null) =>
       rows.filter((p) => category == null || sameCategory(p.category, category)).reduce((s, p) => s + (Number(p.amount) || 0), 0);
-  }, [purchases.data, month]);
+  }, [purchases.data, month, startDay]);
 
   const sorted = [...(budgets.data ?? [])].sort((a, b) => (a.category == null ? -1 : b.category == null ? 1 : 0));
 
@@ -118,6 +121,10 @@ export default function BudgetsPage() {
           </Button>
         }
       />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm font-medium">{nameOf(month)}</p>
+        <MonthStartButton />
+      </div>
       {budgets.isPending ? (
         <LoadingState rows={3} />
       ) : budgets.isError ? (
