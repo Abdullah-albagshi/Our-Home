@@ -11,6 +11,11 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "1.3.0",
+    ar: "دليل التطبيق: جولة خطوة بخطوة تشرح لك كل شيء، مع خطوات إضافة التطبيق للشاشة الرئيسية حسب جوالك. افتحه من المزيد ← دليل التطبيق.",
+    en: "App guide: a step-by-step tour of everything the app does, plus how to add it to your Home Screen on your phone. Open it from More → App guide.",
+  },
+  {
     version: "1.2.0",
     ar: "مكالمات التنبيه: اضغط زر الهاتف في الدردشة ليرن جوال الطرف الآخر حتى يرد.",
     en: "Attention calls: tap the phone button in the chat to ring the other person until they answer.",

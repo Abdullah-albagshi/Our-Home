@@ -80,7 +80,7 @@ export default function GroceriesPage() {
         title={t("tabs.groceries")}
         action={
           open.length > 0 && (
-            <div className="flex gap-2">
+            <div data-guide="grocery-shop" className="flex gap-2">
               <Button variant="secondary" size="sm" asChild>
                 <Link href="/compare" aria-label={t("compare.open")}>
                   <Scale /> <span className="max-[420px]:hidden">{t("compare.open")}</span>
@@ -96,7 +96,7 @@ export default function GroceriesPage() {
         }
       />
       <ShoppingBanner className="mb-3" />
-      <form onSubmit={submit} className="sticky top-0 z-10 -mx-4 mb-2 grid grid-cols-1 gap-2 bg-background/95 px-4 py-2 backdrop-blur">
+      <form data-guide="grocery-add" onSubmit={submit} className="sticky top-0 z-10 -mx-4 mb-2 grid grid-cols-1 gap-2 bg-background/95 px-4 py-2 backdrop-blur">
         <div className="flex gap-2">
           <Input placeholder={t("grocery.placeholder")} value={name} onChange={(e) => setName(e.target.value)} />
           <Button type="submit" size="icon-lg" className="shrink-0" aria-label={t("common.add")} disabled={!name.trim()}>
@@ -134,7 +134,7 @@ export default function GroceriesPage() {
           </div>
         )}
       </form>
-      <div className="mb-4 flex gap-2">
+      <div data-guide="grocery-common" className="mb-4 flex gap-2">
         <BarcodeScanner className="shrink-0" />
         <CommonItemsSheet existing={open.map((i) => i.name)} className="min-w-0 flex-1" />
       </div>

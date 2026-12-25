@@ -363,7 +363,7 @@ export default function TodosPage() {
             : undefined
         }
       />
-      <div className="mb-3 flex gap-2">
+      <div data-guide="todo-repeat" className="mb-3 flex gap-2">
         <Button asChild variant="secondary" size="sm" className="min-w-0 flex-1 shrink">
           <Link href="/todos/repeating">
             <Repeat /> <span className="truncate">{t("taskRepeat.manage")}</span>
@@ -435,6 +435,7 @@ export default function TodosPage() {
         </div>
       )}
       <Button
+        data-guide="todo-new"
         size="icon"
         className="fixed end-5 bottom-24 z-30 size-14 rounded-full shadow-lg"
         aria-label={t("todo.new")}

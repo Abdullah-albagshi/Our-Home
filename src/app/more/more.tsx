@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  BookOpen,
   CalendarClock,
   ChevronRight,
   ChartPie,
@@ -24,15 +25,17 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/AppShell";
 import { ExportDialog } from "@/components/ExportDialog";
+import { useOnboarding } from "@/components/Onboarding";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useFormat } from "@/lib/format";
 
 type Item = { href: string; icon: LucideIcon; key: string };
 
-const SECTIONS: { key: string; items: Item[] }[] = [
+const SECTIONS: { key: string; guide: string; items: Item[] }[] = [
   {
     key: "moreMenu.food",
+    guide: "more-food",
     items: [
       { href: "/pantry", icon: Refrigerator, key: "pantry.title" },
       { href: "/meals", icon: CookingPot, key: "meals.title" },
@@ -41,6 +44,7 @@ const SECTIONS: { key: string; items: Item[] }[] = [
   },
   {
     key: "moreMenu.money",
+    guide: "more-money",
     items: [
       { href: "/report", icon: ChartPie, key: "report.title" },
       { href: "/budgets", icon: PiggyBank, key: "budgets.title" },
@@ -50,6 +54,7 @@ const SECTIONS: { key: string; items: Item[] }[] = [
   },
   {
     key: "moreMenu.home",
+    guide: "more-home",
     items: [
       { href: "/warranties", icon: ShieldCheck, key: "tabs.warranties" },
       { href: "/documents", icon: FileBadge, key: "docs.title" },
@@ -73,9 +78,9 @@ function RowContent({ icon: Icon, label }: { icon: LucideIcon; label: string }) 
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, guide, children }: { title: string; guide?: string; children: React.ReactNode }) {
   return (
-    <section className="grid gap-1.5">
+    <section data-guide={guide} className="grid gap-1.5">
       <h2 className="px-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">{title}</h2>
       <Card className="gap-0 py-1">
         <ul className="divide-y">{children}</ul>
@@ -109,6 +114,7 @@ export default function MorePage() {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [exporting, setExporting] = useState(false);
+  const startGuide = useOnboarding((s) => s.start);
 
   return (
     <>
@@ -133,7 +139,7 @@ export default function MorePage() {
       </form>
       <div className="grid gap-5">
         {SECTIONS.map((section) => (
-          <Section key={section.key} title={t(section.key)}>
+          <Section key={section.key} title={t(section.key)} guide={section.guide}>
             {section.items.map(({ href, icon, key }) => (
               <li key={href}>
                 <Link href={href} className={ROW}>
@@ -144,6 +150,11 @@ export default function MorePage() {
           </Section>
         ))}
         <Section title={t("moreMenu.app")}>
+          <li>
+            <button type="button" onClick={startGuide} className={ROW}>
+              <RowContent icon={BookOpen} label={t("guide.open")} />
+            </button>
+          </li>
           <li>
             <Link href="/share" className={ROW}>
               <RowContent icon={Share2} label={t("moreMenu.share")} />

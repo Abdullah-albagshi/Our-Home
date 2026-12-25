@@ -196,7 +196,7 @@ export function PageHeader({
 }) {
   const { t } = useTranslation();
   return (
-    <header className="mb-4 flex items-end justify-between gap-3">
+    <header data-guide="header" className="mb-4 flex items-end justify-between gap-3">
       <div>
         {back && (
           <Link href={back} className="mb-1 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
@@ -214,8 +214,10 @@ export function PageHeader({
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {action}
-        <BellButton />
-        <ChatButton />
+        <div data-guide="header-actions" className="flex items-center gap-1">
+          <BellButton />
+          <ChatButton />
+        </div>
       </div>
     </header>
   );

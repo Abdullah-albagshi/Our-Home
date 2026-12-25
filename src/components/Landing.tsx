@@ -23,6 +23,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { InstallGuide } from "@/components/InstallGuide";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { ThemeBackdrop } from "@/components/ThemeDecor";
 import { Button } from "@/components/ui/button";
@@ -221,6 +222,12 @@ export function Landing({ signIn }: { signIn: ReactNode }) {
               </li>
             ))}
           </ol>
+          <div className="mx-auto mt-4 max-w-md rounded-2xl border bg-card/90 p-5 shadow-sm">
+            <h3 className="mb-3 flex items-center gap-2 font-semibold">
+              <Smartphone className="size-5 text-primary" /> {t("settings.install")}
+            </h3>
+            <InstallGuide />
+          </div>
           <p className="mt-6 flex items-center justify-center gap-2 text-center text-sm text-muted-foreground">
             <BellRing className="size-4 shrink-0" /> {t("landing.notifyNote")}
           </p>
