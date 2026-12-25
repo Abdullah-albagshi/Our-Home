@@ -1,6 +1,6 @@
 # بيتنا · Our Home: system design
 
-This document explains how the app is built: the big picture, the database, the server pieces, and every feature with the screens, tables and code behind it. It reflects `main` as of 25/12/2026 (version 1.2.0, migrations up to `0135`, PRs up to #55).
+This document explains how the app is built: the big picture, the database, the server pieces, and every feature with the screens, tables and code behind it. It reflects `main` as of 25/12/2026 (version 1.3.0, migrations up to `0135`, PRs up to #57).
 
 **Contents**
 
@@ -505,6 +505,10 @@ Bottom tabs: **Home · Groceries · To-dos · Purchases · More** (`src/componen
 
 ### Siri and Home Screen widget
 - "Hey Siri, add milk" through a Shortcut calling `/api/shortcut/grocery`; a Scriptable widget shows the list on the Home Screen (iOS doesn't allow native widgets for web apps) (`SiriWidgetSettings.tsx`).
+
+### App guide and Home Screen steps
+- **Guided tour**: 17 steps that walk through the real screens in Arabic or English, highlighting each part in turn. It starts after creating or joining a home and can be run again any time from More (`src/components/AppGuide.tsx`). The steps and the screens they open are in `src/lib/guide.ts`; highlighted parts carry a `data-guide` attribute, with fallbacks for parts that aren't always on screen. It is built on react-joyride, which only loads when the tour runs.
+- **Add to Home Screen steps for each phone**: the app works out the device and shows the matching steps for iOS 27, iOS 26, iOS 18, iPad, and Chrome, Samsung Internet or Firefox on Android. If the guess is wrong, you can pick another device (`src/components/InstallGuide.tsx`, detection in `src/lib/install.ts`). From iOS 26, Safari reports a frozen iOS version, so the version is read from Safari's own version number. On Android, the browser's one-tap install prompt is used when it's offered (`src/lib/install-prompt.ts`). The steps show on the landing page, during onboarding and in Settings, and the tour leaves them out once the app is already on the Home Screen.
 
 ### Settings (`/settings`)
 - Account (name, avatar, password), Home (name, join code, members, admins), language, theme + theme editor, notifications per device, Apple Pay key, Siri/widget, share setup, stay signed in. App version shown in More.
