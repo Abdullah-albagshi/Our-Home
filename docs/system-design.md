@@ -1,6 +1,6 @@
 # بيتنا · Our Home: system design
 
-This document explains how the app is built: the big picture, the database, the server pieces, and every feature with the screens, tables and code behind it. It reflects `main` as of 25/12/2026 (version 1.5.0, migrations up to `0140`).
+This document explains how the app is built: the big picture, the database, the server pieces, and every feature with the screens, tables and code behind it. It reflects `main` as of 25/12/2026 (version 1.5.0, migrations up to `0140`, PRs up to #63).
 
 **Contents**
 
@@ -211,7 +211,7 @@ flowchart TD
 
 ## 6. Database
 
-Postgres on Supabase: 25 tables, built by 27 migration files in `supabase/migrations` build it in order (numbers were reserved in blocks per feature, so there are gaps).
+Postgres on Supabase: 25 tables, built by 28 migration files in `supabase/migrations`, applied in order (numbers were reserved in blocks per feature, so there are gaps).
 
 ### 6.1 Relationship diagram
 
@@ -254,6 +254,7 @@ erDiagram
     text name
     text join_code UK
     text currency
+    smallint month_start_day
   }
   members {
     uuid household_id PK
@@ -320,7 +321,7 @@ erDiagram
 
 | Table | Purpose | Key columns |
 | --- | --- | --- |
-| `households` | One home | `name`, `join_code` (6 letters, unique), `currency` (SAR) |
+| `households` | One home | `name`, `join_code` (6 letters, unique), `currency` (SAR), `month_start_day` (salary day, 1 to 31) |
 | `members` | Who is in which home | `household_id`, `user_id` (one home per user), `display_name`, `avatar_path`, `role` (admin/member) |
 
 **Groceries and shopping**
@@ -520,10 +521,10 @@ Bottom tabs: **Home · Groceries · To-dos · Purchases · More** (`src/componen
 ### App guide and Home Screen steps
 - **Screen tips**: the first time a new person opens a screen, it explains itself in one to three highlighted tips, in Arabic or English (`ScreenGuide.tsx` decides, `AppGuide.tsx` draws them). The tips per screen are in `src/lib/guide.ts`; highlighted parts carry a `data-guide` attribute. The screens a person has seen are kept on their account (`guides_seen` in the Supabase user metadata, `src/lib/guide-seen.ts`), so they don't repeat on another phone. The list starts when someone creates or joins a home, so earlier members see none; More → App guide starts it again, and "Turn off tips" ends it. Built on react-joyride, which only loads when there is a tip to show.
 - **Install card**: on a phone browser, the top of Home offers adding the app to the Home Screen (`InstallCard.tsx`), and closing it hides it for two weeks. On Android the button opens the browser's own install window when it's offered; Safari has no such thing, so on iPhone it opens the steps.
-- **Add to Home Screen steps for each phone**: the app works out the device and shows the matching steps for iOS 27, iOS 26, iOS 18, iPad, and Chrome, Samsung Internet or Firefox on Android. If the guess is wrong, you can pick another device (`src/components/InstallGuide.tsx`, detection in `src/lib/install.ts`). From iOS 26, Safari reports a frozen iOS version, so the version is read from Safari's own version number. On Android, the browser's one-tap install prompt is used when it's offered (`src/lib/install-prompt.ts`). The steps show from the card on Home, on the landing page and near the top of Settings.
+- **Add to Home Screen steps for each phone**: the app works out the device and shows the matching steps for iOS 27, iOS 26, iOS 18, iPad, and Chrome, Samsung Internet or Firefox on Android. If the guess is wrong, you can pick another device (`src/components/InstallGuide.tsx`, detection in `src/lib/install.ts`). From iOS 26, Safari reports a frozen iOS version, so the version is read from Safari's own version number; on Android it comes from Chrome's client hints. The recognized phone and version are shown. On Android, the browser's one-tap install prompt is used when it's offered (`src/lib/install-prompt.ts`). The steps show from the card on Home, on the landing page and near the top of Settings.
 
 ### Settings (`/settings`)
-- Account (name, avatar, password), Home (name, join code, members, admins), language, theme + theme editor, notifications per device, Apple Pay key, Siri/widget, share setup, stay signed in. App version shown in More.
+- Account (name, avatar, password), Add to Home Screen steps (just under Account), Home (name, join code, members, admins, salary day), language, theme + theme editor, notifications per device, Apple Pay key, Siri/widget, share setup, stay signed in. App version shown in More.
 
 ---
 
