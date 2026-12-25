@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import ar from "./i18n/ar.json";
 import en from "./i18n/en.json";
-import { detectInstallDevice, iosVersion, INSTALL_CHOICES, INSTALL_STEPS } from "./install";
+import { detectInstallDevice, iosVersion, INSTALL_CHOICES, INSTALL_STEPS, shouldOfferInstall } from "./install";
 
 const iphone = (os: string, rest: string) =>
   `Mozilla/5.0 (iPhone; CPU iPhone OS ${os} like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ${rest}`;
@@ -49,5 +49,21 @@ describe("install texts", () => {
       expect(Object.keys(install.steps).sort()).toEqual(steps);
       expect(Object.keys(install.devices).sort()).toEqual([...INSTALL_CHOICES].sort());
     }
+  });
+});
+
+describe("shouldOfferInstall", () => {
+  const base = { standalone: false, installed: false, canPrompt: false, device: null };
+
+  it("stays on phones until the app is installed", () => {
+    expect(shouldOfferInstall({ ...base, device: "ios27" })).toBe(true);
+    expect(shouldOfferInstall({ ...base, device: "androidChrome", canPrompt: true })).toBe(true);
+    expect(shouldOfferInstall({ ...base, device: "androidChrome", installed: true })).toBe(false);
+    expect(shouldOfferInstall({ ...base, device: "ios27", standalone: true })).toBe(false);
+  });
+
+  it("shows on a computer only when its browser can install the app", () => {
+    expect(shouldOfferInstall(base)).toBe(false);
+    expect(shouldOfferInstall({ ...base, canPrompt: true })).toBe(true);
   });
 });

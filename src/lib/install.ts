@@ -58,6 +58,20 @@ export function detectInstallDevice(ua: string, touchPoints = 0): InstallDevice 
   return null;
 }
 
+/**
+ * Whether to suggest installing. Phones always have steps to show. A computer only gets the
+ * suggestion when its browser can install the app itself, which also means it isn't installed yet.
+ */
+export function shouldOfferInstall(s: {
+  standalone: boolean;
+  installed: boolean;
+  canPrompt: boolean;
+  device: InstallDevice | null;
+}): boolean {
+  if (s.standalone || s.installed) return false;
+  return s.canPrompt || s.device !== null;
+}
+
 /** The iPhone or iPad version as people know it ("27", "18.6"), or null when the browser hides it. */
 export function iosVersion(ua: string): string | null {
   // Safari's own version is the iOS version; other browsers still report the real iOS number.

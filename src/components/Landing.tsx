@@ -23,6 +23,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { InstallCard } from "@/components/InstallCard";
 import { InstallGuide } from "@/components/InstallGuide";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { ThemeBackdrop } from "@/components/ThemeDecor";
@@ -148,7 +149,8 @@ export function Landing({ signIn }: { signIn: ReactNode }) {
 
       <main>
         {/* Hero */}
-        <section className="overflow-hidden px-5 pt-10 pb-14 sm:pt-16">
+        <section className="overflow-hidden px-5 pt-5 pb-14 sm:pt-16">
+          <InstallCard className="mx-auto mb-8 max-w-md" />
           <div className="mx-auto grid max-w-5xl items-center gap-12 lg:grid-cols-[1.1fr_1fr]">
             <div className="text-center lg:text-start">
               <span className="inline-block rounded-full bg-primary/12 px-3 py-1 text-sm font-medium text-primary">
