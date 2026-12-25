@@ -79,6 +79,12 @@ Screenshots use demo data (`scripts/landing-shots.mjs`).
 - Installable PWA with splash screens, offline-friendly caching and a new-version alert.
 - Google sign-in or email and password; one person creates a home and the other joins with a 6-letter code.
 
+## How it is built
+
+[![Watch the system design video: a plan of the phones, Supabase, Vercel and outside services](docs/video/system-design-poster.webp)](docs/video/system-design.mp4)
+
+A 3-minute narrated video (English, with captions) on how the phones, the database and the server routes work together. The written version, with every table and route, is in [docs/system-design.md](docs/system-design.md).
+
 ## Tech stack
 
 - [Next.js](https://nextjs.org) 16 (App Router) + React 19 + TypeScript

@@ -2,6 +2,8 @@
 
 This document explains how the app is built: the big picture, the database, the server pieces, and every feature with the screens, tables and code behind it. It reflects `main` as of 25/12/2026 (version 1.5.0, migrations up to `0140`, PRs up to #63).
 
+Prefer to watch? [A 3-minute video](video/system-design.mp4) covers the main ideas.
+
 **Contents**
 
 1. [The big picture](#1-the-big-picture)
