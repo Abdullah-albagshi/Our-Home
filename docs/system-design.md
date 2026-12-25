@@ -1,6 +1,6 @@
 # بيتنا · Our Home: system design
 
-This document explains how the app is built: the big picture, the database, the server pieces, and every feature with the screens, tables and code behind it. It reflects `main` as of 25/12/2026 (version 1.3.0, migrations up to `0135`, PRs up to #57).
+This document explains how the app is built: the big picture, the database, the server pieces, and every feature with the screens, tables and code behind it. It reflects `main` as of 25/12/2026 (version 1.4.0, migrations up to `0135`, PRs up to #59).
 
 **Contents**
 
@@ -472,7 +472,8 @@ Bottom tabs: **Home · Groceries · To-dos · Purchases · More** (`src/componen
 - Known subscriptions and home bills get their logo, emoji or first letter (`src/lib/brands.ts`, `brand-paths.ts`, `BrandTile.tsx`) and are quick picks in the new-bill dialog (`BillDialogs.tsx`).
 
 ### Money calendar (`/calendar`)
-- One month view of bills due, bills paid and daily spending. Days are tinted by how much was spent; tap a day for its details, swipe or use the arrows to change month. `?day=YYYY-MM-DD` opens a day.
+- Opened from More, Home and Bills. One month view of bills due, bills paid and daily spending, with the month total split into spent and still to pay (bills with no fixed amount are counted separately). Filter by bills or spending; mark a bill paid, edit it, or add one on the tapped day (`src/app/calendar/calendar.tsx`).
+- Days are tinted by how much was spent; tap a day for its details, swipe or use the arrows to change month. `?day=YYYY-MM-DD` opens a day.
 - Nothing extra is stored: future bill dates are worked out from `next_due` and `cycle`, and paid ones come from purchases with source `bill` (`src/lib/money-calendar.ts`). Unpaid bills from earlier months are carried into the current month's total.
 
 ### Monthly report (`/report`)
