@@ -1,36 +1,62 @@
 interface GuideStep {
   key: string;
-  path: string;
   targets: readonly string[];
   placement?: "top" | "bottom";
 }
 
 /**
- * The steps of the in-app guide, in order. Each one opens `path` and highlights the first
- * element found with data-guide="<target>"; later targets are fallbacks for parts that are
+ * The tips for each screen, shown the first time someone new opens it. Each tip highlights the
+ * first element found with data-guide="<target>"; later targets are fallbacks for parts that are
  * not always on screen. No targets means a card in the middle of the screen.
- * Texts are in the i18n files under guide.steps.<key>.
+ * Keep it to three tips a screen. Texts are in the i18n files under guide.steps.<key>.
  */
-export const GUIDE_STEPS = [
-  { key: "welcome", path: "/home", targets: [] },
-  { key: "today", path: "/home", targets: ["today"] },
-  { key: "spending", path: "/home", targets: ["spending"] },
-  { key: "add", path: "/groceries", targets: ["grocery-add"] },
-  { key: "common", path: "/groceries", targets: ["grocery-common"] },
-  // The shopping buttons only show when there is something to buy.
-  { key: "shop", path: "/groceries", targets: ["grocery-shop", "header"] },
-  { key: "todos", path: "/todos", targets: ["todo-new"], placement: "top" },
-  { key: "repeat", path: "/todos", targets: ["todo-repeat"] },
-  { key: "purchases", path: "/purchases", targets: ["purchase-new"], placement: "top" },
-  { key: "food", path: "/more", targets: ["more-food"] },
-  { key: "money", path: "/more", targets: ["more-money"] },
-  { key: "papers", path: "/more", targets: ["more-home"], placement: "top" },
-  { key: "chat", path: "/more", targets: ["header-actions"] },
-  { key: "invite", path: "/settings", targets: ["settings-invite"] },
-  // Left out once the app is on the Home Screen.
-  { key: "install", path: "/settings", targets: [] },
-  { key: "notify", path: "/settings", targets: ["settings-notify"] },
-  { key: "done", path: "/more", targets: [] },
-] as const satisfies readonly GuideStep[];
+export const GUIDES = {
+  "/home": [
+    { key: "welcome", targets: [] },
+    { key: "today", targets: ["today"] },
+    { key: "bell", targets: ["header-actions"] },
+  ],
+  "/groceries": [
+    { key: "add", targets: ["grocery-add"] },
+    { key: "common", targets: ["grocery-common"] },
+    // The shopping buttons only show when there is something to buy.
+    { key: "shop", targets: ["grocery-shop", "header"] },
+  ],
+  "/shopping": [{ key: "shopping", targets: ["header"] }],
+  "/compare": [{ key: "compare", targets: ["header"] }],
+  "/recurring": [{ key: "recurring", targets: ["header"] }],
+  "/todos": [
+    { key: "todos", targets: ["todo-new"], placement: "top" },
+    { key: "repeat", targets: ["todo-repeat"] },
+  ],
+  "/todos/repeating": [{ key: "repeating", targets: ["header"] }],
+  "/purchases": [{ key: "purchases", targets: ["purchase-new"], placement: "top" }],
+  "/more": [{ key: "more", targets: ["more-food"] }],
+  "/pantry": [{ key: "pantry", targets: ["header"] }],
+  "/meals": [{ key: "meals", targets: ["header"] }],
+  "/report": [{ key: "report", targets: ["header"] }],
+  "/calendar": [{ key: "calendar", targets: ["header"] }],
+  "/budgets": [{ key: "budgets", targets: ["header"] }],
+  "/bills": [{ key: "bills", targets: ["header"] }],
+  "/history": [{ key: "history", targets: ["header"] }],
+  "/warranties": [{ key: "warranties", targets: ["header"] }],
+  "/documents": [{ key: "documents", targets: ["header"] }],
+  "/maintenance": [{ key: "maintenance", targets: ["header"] }],
+  "/chat": [{ key: "chat", targets: ["header"] }],
+  "/settings": [
+    { key: "invite", targets: ["settings-invite"] },
+    { key: "notify", targets: ["settings-notify"] },
+  ],
+} as const satisfies Record<string, readonly GuideStep[]>;
 
-export type GuideKey = (typeof GUIDE_STEPS)[number]["key"];
+export type GuidePath = keyof typeof GUIDES;
+export type GuideKey = (typeof GUIDES)[GuidePath][number]["key"];
+
+/**
+ * The guide this screen should show, or null. `seen` lists the screens already explained to this
+ * person; it is missing for people who joined before the guides existed or turned them off.
+ */
+export function guideFor(pathname: string, seen: unknown): GuidePath | null {
+  if (!Array.isArray(seen) || !Object.hasOwn(GUIDES, pathname) || seen.includes(pathname)) return null;
+  return pathname as GuidePath;
+}

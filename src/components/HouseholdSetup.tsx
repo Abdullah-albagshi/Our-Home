@@ -13,7 +13,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { signOut, useAuth } from "@/lib/auth";
 import { clearPendingJoinCode, pendingJoinCode } from "@/lib/invite";
 import { useCreateHousehold, useJoinHousehold } from "@/lib/queries";
-import { useOnboarding } from "@/components/Onboarding";
+import { startGuides } from "@/lib/guide-seen";
 
 /** First run: create the household, or join it with the code or invite link from the other person. */
 export function HouseholdSetup() {
@@ -25,7 +25,6 @@ export function HouseholdSetup() {
   const [mode, setMode] = useState<"create" | "join">(() => (pendingJoinCode() ? "join" : "create"));
   const create = useCreateHousehold();
   const join = useJoinHousehold();
-  const startTour = useOnboarding((s) => s.start);
   const error = mode === "create" ? create.error : join.error;
   const busy = create.isPending || join.isPending;
 
@@ -33,7 +32,7 @@ export function HouseholdSetup() {
     e.preventDefault();
     const onSuccess = () => {
       clearPendingJoinCode();
-      startTour();
+      startGuides();
     };
     if (mode === "create") create.mutate({ name: homeName.trim(), displayName: displayName.trim() }, { onSuccess });
     else join.mutate({ code: code.trim(), displayName: displayName.trim() }, { onSuccess });

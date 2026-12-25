@@ -57,3 +57,12 @@ export function detectInstallDevice(ua: string, touchPoints = 0): InstallDevice 
   }
   return null;
 }
+
+/** The iPhone or iPad version as people know it ("27", "18.6"), or null when the browser hides it. */
+export function iosVersion(ua: string): string | null {
+  // Safari's own version is the iOS version; other browsers still report the real iOS number.
+  const safari = /Version\/(\d+(?:\.\d+)?)/.exec(ua);
+  if (safari) return safari[1].replace(/\.0$/, "");
+  const os = /(?:iPhone )?OS (\d+)_(\d+)/.exec(ua);
+  return os ? (os[2] === "0" ? os[1] : `${os[1]}.${os[2]}`) : null;
+}

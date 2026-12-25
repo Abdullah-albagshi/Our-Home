@@ -467,23 +467,24 @@
   "guide": {
     "open": "App guide",
     "progress": "{{n}} of {{total}}",
-    "start": "Start",
     "next": "Next",
     "back": "Back",
     "skip": "Skip",
-    "finish": "Done",
+    "finish": "Got it",
+    "turnOff": "Turn off tips",
+    "restarted": "Each screen will show its tips the next time you open it.",
     "steps": {
       "welcome": {
         "title": "Welcome to Our Home",
-        "body": "One app for running your home together: groceries, spending, tasks, warranties and bills. Everyone in the home sees the same thing, live. Here's a quick look around."
+        "body": "One app for running your home together. Everyone in the home sees the same thing, live. The first time you open each screen, you'll see a short tip about it."
       },
       "today": {
         "title": "What needs you today",
         "body": "Start here each day. Tasks and bills that are due, urgent groceries and things about to expire all show up in this card."
       },
-      "spending": {
-        "title": "This month's spending",
-        "body": "See how much the home has spent, how it compares with last month, and how much of the budget is left."
+      "bell": {
+        "title": "Notifications and chat",
+        "body": "The bell keeps your reminders and updates. Next to it is the home chat."
       },
       "add": {
         "title": "The shared grocery list",
@@ -497,6 +498,18 @@
         "title": "Ready to shop?",
         "body": "With items on your list, two buttons appear up here. Compare shows prices across stores, and shopping mode groups the list by aisle. When you finish, the trip is saved to your spending."
       },
+      "shopping": {
+        "title": "Shop aisle by aisle",
+        "body": "Tap an item as you put it in the cart. Everyone at home sees that you're shopping. When you finish, add prices and save the trip to your spending."
+      },
+      "compare": {
+        "title": "Compare before you go",
+        "body": "See what your list costs at each store. You can compare everything or only some items."
+      },
+      "recurring": {
+        "title": "Groceries on repeat",
+        "body": "Set how often you need something, like milk every week, and it goes on the list by itself."
+      },
       "todos": {
         "title": "Share the tasks",
         "body": "Tap + to add a task. Give it to someone, set a date and reminders, or keep it visible only to you."
@@ -505,45 +518,81 @@
         "title": "Tasks that repeat",
         "body": "Watering plants, cleaning the AC filter: pick from common home tasks and set how often. They come back on their own."
       },
+      "repeating": {
+        "title": "Tasks on repeat",
+        "body": "Set how often a task comes back, and who does it. It shows up in to-dos when it's due."
+      },
       "purchases": {
         "title": "Save every purchase",
         "body": "Tap + to add one yourself. The button above it reads a photo of the receipt and fills in the store, total and items."
       },
-      "food": {
-        "title": "Kitchen",
-        "body": "The pantry tracks what you have and when it expires. Plan the week's meals, and set groceries that repeat."
+      "more": {
+        "title": "Everything else is here",
+        "body": "Kitchen, money, warranties, documents and settings. Each one shows a short tip the first time you open it."
       },
-      "money": {
-        "title": "Money",
-        "body": "The monthly report shows where the money went. Set budgets, keep track of bills and subscriptions, and look back at past purchases."
+      "pantry": {
+        "title": "What you have at home",
+        "body": "Keep track of what's in the kitchen and when it expires. Food you tick off the grocery list is added here by itself."
       },
-      "papers": {
-        "title": "Warranties and documents",
-        "body": "Save warranties, passports, IDs and car papers with their end dates, and get a reminder before they run out. Home maintenance is here too."
+      "meals": {
+        "title": "Plan the week",
+        "body": "Pick a dish for each meal, then send the missing ingredients to the grocery list."
+      },
+      "report": {
+        "title": "Where the money went",
+        "body": "Spending by category for the month, compared with the month before."
+      },
+      "calendar": {
+        "title": "Money, day by day",
+        "body": "See bills, subscriptions and spending on the calendar. Tap a day for its details."
+      },
+      "budgets": {
+        "title": "Set a budget",
+        "body": "Set a limit for the whole month or for one category, and see how much is left."
+      },
+      "bills": {
+        "title": "Never miss a bill",
+        "body": "Add bills and subscriptions with their dates, and get a reminder before each one is due."
+      },
+      "history": {
+        "title": "What you bought before",
+        "body": "Look back at past groceries and purchases, and filter them by date or category."
+      },
+      "warranties": {
+        "title": "Warranties in one place",
+        "body": "Add a product and its start date, attach the receipt, and get a reminder before the warranty ends."
+      },
+      "documents": {
+        "title": "Documents and renewals",
+        "body": "Save passports, IDs and car papers with their end dates, and get a reminder in time to renew."
+      },
+      "maintenance": {
+        "title": "Look after the home",
+        "body": "Add jobs like AC cleaning and how often they're needed. Mark one done and the next date is set."
       },
       "chat": {
-        "title": "Chat and notifications",
-        "body": "The bell keeps your reminders and updates. Next to it is the home chat, for messages, photos and asking about an item on the list."
+        "title": "Your home's chat",
+        "body": "Send messages, photos and stickers. The phone button rings the other person to get their attention."
       },
       "invite": {
         "title": "Invite your family",
         "body": "Send the invite link or the code from here. Once they join, you share everything in the home."
       },
-      "install": {
-        "title": "Put it on your Home Screen",
-        "body": "It opens like any other app, and on iPhone this is what makes notifications work."
-      },
       "notify": {
         "title": "Turn on notifications",
         "body": "Get reminders and updates on this phone. You can choose which kinds you want."
-      },
-      "done": {
-        "title": "You're all set",
-        "body": "Start with your first grocery item. You can open this guide again any time from More."
       }
     }
   },
   "install": {
+    "cardTitle": "Add it to your Home Screen",
+    "cardBody": "Opens like any other app, and gets you notifications.",
+    "show": "Show me how",
+    "later": "Not now",
+    "yourPhone": "Your phone: {{name}}",
+    "iphone": "iPhone",
+    "ipad": "iPad",
+    "android": "Android",
     "now": "Install the app",
     "installed": "The app is already on this phone's Home Screen.",
     "other": "Steps for another phone:",
