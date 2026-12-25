@@ -120,7 +120,7 @@ export default function DashboardPage() {
         <TodayCard />
 
         {/* This month */}
-        <Card className="overflow-hidden">
+        <Card data-guide="spending" className="overflow-hidden">
           <CardContent className="grid gap-4">
             <div className="flex items-start justify-between gap-3">
               <div>

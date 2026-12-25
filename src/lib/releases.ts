@@ -11,9 +11,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
-    version: "1.3.0",
+    version: "1.4.0",
     ar: "تقويم المصاريف: شاهد فواتيرك واشتراكاتك ومصروف كل يوم في شهر واحد، وأضف نتفليكس وشاهد وغيرهما بضغطة.",
     en: "Money calendar: see your bills, subscriptions and each day's spending on one month, and add Netflix, Shahid and others in a tap.",
+  },
+  {
+    version: "1.3.0",
+    ar: "دليل التطبيق: جولة خطوة بخطوة تشرح لك كل شيء، مع خطوات إضافة التطبيق للشاشة الرئيسية حسب جوالك. افتحه من المزيد ← دليل التطبيق.",
+    en: "App guide: a step-by-step tour of everything the app does, plus how to add it to your Home Screen on your phone. Open it from More → App guide.",
   },
   {
     version: "1.2.0",

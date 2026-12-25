@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { AccountSettings } from "@/components/AccountSettings";
 import { ApplePaySettings } from "@/components/ApplePaySettings";
 import { HomeSettings } from "@/components/HomeSettings";
+import { InstallGuide } from "@/components/InstallGuide";
 import { NotificationSettings } from "@/components/NotificationSettings";
 import { ShareSettings } from "@/components/ShareSettings";
 import { SiriWidgetSettings } from "@/components/SiriWidgetSettings";
@@ -172,9 +173,8 @@ export default function SettingsPage() {
           <CardHeader className="flex items-center gap-2 font-semibold">
             <Smartphone className="size-4" /> {t("settings.install")}
           </CardHeader>
-          <CardContent className="grid gap-2 text-sm text-muted-foreground">
-            <p>{t("settings.installIos")}</p>
-            <p>{t("settings.installAndroid")}</p>
+          <CardContent>
+            <InstallGuide />
           </CardContent>
         </Card>
 

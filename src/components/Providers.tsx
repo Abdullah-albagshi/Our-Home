@@ -15,6 +15,7 @@ import { ErrorState, LaunchScreen } from "@/components/States";
 import { useAuth } from "@/lib/auth";
 import { capturePendingJoinCode } from "@/lib/invite";
 import i18n from "@/lib/i18n";
+import { listenForInstallPrompt } from "@/lib/install-prompt";
 import { queryClient, useMembership } from "@/lib/queries";
 import { useAppStore } from "@/lib/store";
 import { cloudEnabled } from "@/lib/supabase";
@@ -81,6 +82,7 @@ export function Providers({ children }: { children: ReactNode }) {
   const hydrate = useAppStore((s) => s.hydrate);
   useEffect(() => {
     hydrate();
+    listenForInstallPrompt();
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
       void navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
     }
