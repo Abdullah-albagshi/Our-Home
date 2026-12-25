@@ -15,6 +15,7 @@ import { STORES, storeInfo, type StoreId } from "@/lib/prices/types";
 import { useGroceries } from "@/lib/queries";
 import { useAppStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
+import { FreeSearch } from "./free-search";
 import { PickDialog } from "./pick-dialog";
 import { StoreBadge, type Row } from "./shared";
 
@@ -72,6 +73,10 @@ export function ComparePage() {
   return (
     <>
       <PageHeader back="/groceries" title={t("compare.title")} subtitle={t("compare.subtitle")} />
+
+      <div className="mb-4 min-w-0">
+        <FreeSearch />
+      </div>
 
       {groceries.isPending ? (
         <LoadingState />

@@ -233,6 +233,20 @@
     "add_other": "Add {{count}} items"
   },
   "compare": {
+    "free": {
+      "title": "Search anything",
+      "subtitle": "Find any product, on your list or not, and see who sells it cheapest.",
+      "placeholder": "e.g. Nutella, diapers, shampoo",
+      "allStores": "All · {{count}}",
+      "byPrice": "Cheapest first",
+      "byMatch": "Best match first",
+      "cheapest": "Cheapest",
+      "none": "No matching products in the live stores. Try another word, or search the apps below.",
+      "storeFailed": "{{store}} didn't answer this time.",
+      "alsoIn": "Search in other apps",
+      "addToList": "Add to list",
+      "added": "Added {{item}} to the list"
+    },
     "chooseItems": "Comparing {{count}} of {{total}}",
     "selectAll": "Select all",
     "clearAll": "Clear",
